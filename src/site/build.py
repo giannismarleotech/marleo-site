@@ -4,6 +4,7 @@ Gebruik: python3 src/site/build.py   (vanuit de repo-root)"""
 import json, os, html, sys, datetime, hashlib
 sys.path.insert(0, os.path.dirname(__file__))
 from extra import UI, DEEP, PORTFOLIO
+from work_previews import render_preview
 from audit_txt import CHK as AUD_CHK, P as AUD_P
 from kb import ART as KB
 from cases import F as CASE_F, C as CASE_C, T as CASE_T
@@ -252,12 +253,16 @@ def work_cards(lang, items, eager=0):
     for i, p in enumerate(items):
         sub, body = p[lang]
         ld = 'eager' if i < eager else 'lazy'
+        preview = p.get('preview_slug')
+        target = '/bekijk/' + preview + '/' if preview else url(lang, 'projecten/' + p.get('slug', slugify(p['name'])))
+        attrs = ' target="_blank" rel="noopener"' if preview else ''
+        label = {'nl': 'Bekijk het voorbeeld', 'en': 'View the preview', 'fr': 'Voir l’aperçu'}[lang] if preview else CASE_T[lang]['view']
         out.append(
-            '<a class="wk rv d%d" href="%s">'
+            '<a class="wk rv d%d" href="%s"%s>'
             '<div class="shot"><img src="/assets/work/%s-720.webp" srcset="/assets/work/%s-720.webp 720w, /assets/work/%s-1440.webp 1440w" sizes="(max-width:700px) 92vw, 46vw" width="1440" height="900" alt="%s" loading="%s" decoding="async">'
             '%s</div>'
             '<div class="meta"><div><div class="sub">%s</div><h3>%s</h3><p>%s</p></div><span class="go">%s %s</span></div></a>' % (
-                i % 2, url(lang, 'projecten/' + p.get('slug', slugify(p['name']))), p['img'], p['img'], p['img'], E(p['name'] + ' website'), ld, phone_mockup(p, 'ph'), E(sub), E(p['name']), E(body), E(CASE_T[lang]['view']), ARROW))
+                i % 2, target, attrs, p['img'], p['img'], p['img'], E(p['name'] + ' website'), ld, phone_mockup(p, 'ph'), E(sub), E(p['name']), E(body), E(label), ARROW))
     return '<div class="work">%s</div>' % ''.join(out)
 
 def band(lang, title=None, body=None):
@@ -408,7 +413,8 @@ def case_page(lang, i):
     host = (p['url'] or '').replace('https://', '').replace('http://', '').rstrip('/')
     prv, nxt = portfolio[(i - 1) % len(portfolio)], portfolio[(i + 1) % len(portfolio)]
     u = UI[lang]
-    visit = ('<div class="acts rise d3"><a class="btn btn-p" href="%s" target="_blank" rel="noopener">%s %s</a></div>' % (E(p['url']), E(ct['live']), EXT)) if p['url'] else ''
+    visit_label = {'nl': 'Bekijk het voorbeeld', 'en': 'View the preview', 'fr': 'Voir l’aperçu'}[lang] if p.get('preview_slug') else ct['live']
+    visit = ('<div class="acts rise d3"><a class="btn btn-p" href="%s" target="_blank" rel="noopener">%s %s</a></div>' % (E(p['url']), E(visit_label), EXT)) if p['url'] else ''
     hero = ('<section class="phero case-hero"><div class="grid-bg"></div><div class="wrap"><nav class="crumb rise" aria-label="breadcrumb"><a href="%s">%s</a><i></i><a href="%s">%s</a><i></i><span>%s</span></nav>'
             '<span class="eyebrow rise">%s · %s</span><h1 class="rise d1">%s</h1><p class="lead rise d2">%s</p>'
             '%s</div></section>') % (
@@ -453,6 +459,9 @@ def write(path, s):
 
 def main():
     _audit_nav()
+    for project in PORTFOLIO:
+        if project.get('preview_slug'):
+            write('/bekijk/' + project['preview_slug'] + '/', render_preview(project))
     urls = []
     for lang in LANGS:
         write(url(lang), home(lang)); urls.append(url(lang))
