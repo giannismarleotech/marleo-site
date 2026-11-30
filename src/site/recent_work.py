@@ -19,6 +19,7 @@ PROJECTS = [
 'nl':'Een website op maat voor laswerken en metaalbewerking, met realisaties in beeld en een duidelijke weg naar een projectaanvraag.',
 'fr':'Un site sur mesure présentant la soudure, le travail du métal et les réalisations, avec un accès clair aux demandes de projet.'}]
 WEBSITE_SECTORS = {
+    'ovh-construct': {'en': 'Metalwork & welding', 'nl': 'Metaalbewerking & laswerken', 'fr': 'Métallerie et soudure'},
     'airmasters': {'en': 'Ventilation & HVAC', 'nl': 'Ventilatie & HVAC', 'fr': 'Ventilation & HVAC'},
     'ab-firestop': {'en': 'Passive fire protection', 'nl': 'Passieve brandbescherming', 'fr': 'Protection incendie passive'},
 }

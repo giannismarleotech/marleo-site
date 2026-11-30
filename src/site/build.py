@@ -5,7 +5,6 @@ import json, os, html, sys, datetime, hashlib
 sys.path.insert(0, os.path.dirname(__file__))
 from extra import UI, DEEP, PORTFOLIO
 from audit_txt import CHK as AUD_CHK, P as AUD_P
-PORTFOLIO = [p for p in PORTFOLIO if p['img'] != 'rani']  # ranipoetsservice.be is tijdelijk offline
 from kb import ART as KB
 from cases import F as CASE_F, C as CASE_C, T as CASE_T
 import re, unicodedata
@@ -21,7 +20,7 @@ from positioning import TEXT as AI_TEXT, apply as apply_positioning, demo as ai_
 apply_positioning(COPY, UI, DEEP)
 from expansion import SLUGS as EXTRA_SLUGS, configure as configure_expansion, render as extra_page, home_resources, case_section
 configure_expansion(COPY)
-from recent_work import PROJECTS as RECENT, listing as recent_listing, detail as recent_detail, WEBSITE_CARDS, website_case_content
+from recent_work import PROJECTS as RECENT, detail as recent_detail, WEBSITE_CARDS, website_case_content
 from operations import COPY as OPS_COPY, showcase as system_showcase, custom as custom_build
 from europe import TEXT as EU_TEXT, homepage as european_home, crm_page
 KEYS = ['ai-infrastructuur', 'development', 'managed-it', 'cloud', 'security', 'websites', 'webshop', 'branding', 'games']
@@ -243,6 +242,11 @@ def svc_cards(lang, keys, cols='g3'):
         '<a class="card rv d%d" href="%s">%s<h3>%s</h3><p>%s</p><span class="more">%s →</span></a>' % (
             i % 3, url(lang, k), icon(k), E(t['labels'][k]), E(t['navDesc'].get(k, '')), E(t['more'])) for i, k in enumerate(keys)))
 
+def phone_mockup(p, frame, alt=''):
+    if p.get('desktop_only'):
+        return ''
+    return '<div class="%s"><img src="/assets/work/%s-m.webp" width="390" height="800" alt="%s" loading="lazy"%s></div>' % (frame, p['img'], E(alt), ' decoding="async"' if frame == 'ph' else '')
+
 def work_cards(lang, items, eager=0):
     out = []
     for i, p in enumerate(items):
@@ -251,9 +255,9 @@ def work_cards(lang, items, eager=0):
         out.append(
             '<a class="wk rv d%d" href="%s">'
             '<div class="shot"><img src="/assets/work/%s-720.webp" srcset="/assets/work/%s-720.webp 720w, /assets/work/%s-1440.webp 1440w" sizes="(max-width:700px) 92vw, 46vw" width="1440" height="900" alt="%s" loading="%s" decoding="async">'
-            '<div class="ph"><img src="/assets/work/%s-m.webp" width="390" height="800" alt="" loading="lazy" decoding="async"></div></div>'
+            '%s</div>'
             '<div class="meta"><div><div class="sub">%s</div><h3>%s</h3><p>%s</p></div><span class="go">%s %s</span></div></a>' % (
-                i % 2, url(lang, 'projecten/' + p.get('slug', slugify(p['name']))), p['img'], p['img'], p['img'], E(p['name'] + ' website'), ld, p['img'], E(sub), E(p['name']), E(body), E(CASE_T[lang]['view']), ARROW))
+                i % 2, url(lang, 'projecten/' + p.get('slug', slugify(p['name']))), p['img'], p['img'], p['img'], E(p['name'] + ' website'), ld, phone_mockup(p, 'ph'), E(sub), E(p['name']), E(body), E(CASE_T[lang]['view']), ARROW))
     return '<div class="work">%s</div>' % ''.join(out)
 
 def band(lang, title=None, body=None):
@@ -324,7 +328,6 @@ def projecten(lang):
     out = phero(lang, 'projecten', p['crumb'], p['title'], p['lead'])
     out += case_section(lang,globals())
     out += '<section class="sec" id="website-work" style="padding-top:0"><div class="wrap">%s%s</div></section>' % (sec_head(u['work'], {'en':'Website work','nl':'Websitewerk','fr':'Réalisations web'}[lang], u['allWorkLead']), work_cards(lang, WEBSITE_CARDS + PORTFOLIO, eager=2))
-    out += recent_listing(lang, globals(), include_websites=False)
     names = {x['name'].lower() for x in PORTFOLIO}
     other = [x for x in p['projects'] if x['title'].lower() not in names and not x['title'].lower().startswith('terraclean')]
     if other:
@@ -394,7 +397,7 @@ def audit_page(lang):
 
 def case_website_shot(p):
     return ('<section class="sec" style="padding-top:0"><div class="wrap"><div class="case-shot rv"><img src="/assets/work/%s-1440.webp" srcset="/assets/work/%s-720.webp 720w, /assets/work/%s-1440.webp 1440w" sizes="(max-width:700px) 92vw, 80vw" width="1440" height="900" alt="%s" fetchpriority="high">'
-            '<div class="case-ph"><img src="/assets/work/%s-m.webp" width="390" height="800" alt="%s" loading="lazy"></div></div></div></section>') % (p['img'], p['img'], p['img'], E(p['name'] + ' – desktop'), p['img'], E(p['name'] + ' – gsm'))
+            '%s</div></div></section>') % (p['img'], p['img'], p['img'], E(p['name'] + ' – desktop'), phone_mockup(p, 'case-ph', p['name'] + ' – gsm'))
 
 def case_page(lang, i):
     portfolio = WEBSITE_CARDS + PORTFOLIO
@@ -402,15 +405,16 @@ def case_page(lang, i):
     sector, _, loc = sub.partition(' · ')
     slug = 'projecten/' + p.get('slug', slugify(p['name']))
     feats = [CASE_F[k][li] for k in CASE_C.get(p['img'], [])] + [CASE_F[k][li] for k in ('mobile', 'seo', 'ssl')]
-    host = p['url'].replace('https://', '').replace('http://', '').rstrip('/')
+    host = (p['url'] or '').replace('https://', '').replace('http://', '').rstrip('/')
     prv, nxt = portfolio[(i - 1) % len(portfolio)], portfolio[(i + 1) % len(portfolio)]
     u = UI[lang]
+    visit = ('<div class="acts rise d3"><a class="btn btn-p" href="%s" target="_blank" rel="noopener">%s %s</a></div>' % (E(p['url']), E(ct['live']), EXT)) if p['url'] else ''
     hero = ('<section class="phero case-hero"><div class="grid-bg"></div><div class="wrap"><nav class="crumb rise" aria-label="breadcrumb"><a href="%s">%s</a><i></i><a href="%s">%s</a><i></i><span>%s</span></nav>'
             '<span class="eyebrow rise">%s · %s</span><h1 class="rise d1">%s</h1><p class="lead rise d2">%s</p>'
-            '<div class="acts rise d3"><a class="btn btn-p" href="%s" target="_blank" rel="noopener">%s %s</a></div></div></section>') % (
-            url(lang), E(u['home']), url(lang, 'projecten'), E(COPY[lang]['labels'].get('projecten', u['work'])), E(p['name']), E(ct['case']), E(sector), E(p['name']), E(body), E(p['url']), E(ct['live']), EXT)
+            '%s</div></section>') % (
+            url(lang), E(u['home']), url(lang, 'projecten'), E(COPY[lang]['labels'].get('projecten', u['work'])), E(p['name']), E(ct['case']), E(sector), E(p['name']), E(body), visit)
     shot = case_website_shot(p)
-    facts = ''.join('<div><span>%s</span><b>%s</b></div>' % (E(k), E(v)) for k, v in ((ct['client'], p['name']), (ct['sector'], sector), (ct['loc'], loc or '–'), (ct['site'], host)))
+    facts = ''.join('<div><span>%s</span><b>%s</b></div>' % (E(k), E(v)) for k, v in ((ct['client'], p['name']), (ct['sector'], sector), (ct['loc'], loc or '–'), (ct['site'], host)) if v)
     detail = ('<section class="sec" style="padding-top:0"><div class="wrap split"><div class="rv"><div class="case-facts">%s</div><h2 style="margin-top:28px">%s</h2><ul class="checks">%s</ul></div>'
               '<div class="rv"><p class="lead" style="margin-bottom:22px">%s</p><h2>%s</h2><ul class="checks">%s</ul></div></div></section>') % (
               facts, E(ct['scope']), ''.join('<li>%s</li>' % E(x) for x in ct['scopeV']), E(ct['intro'] % p['name']), E(ct['built']), ''.join('<li>%s</li>' % E(x) for x in feats))

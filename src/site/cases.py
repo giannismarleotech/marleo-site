@@ -46,7 +46,7 @@ C = {
  'elena': ['services', 'prices', 'booking'],
  'tcc': ['calc3d', 'services', 'quote'],
  'paindumie': ['tables', 'dashboard', 'menu'],
- 'nava': ['multilang', 'menu', 'tables', 'takeaway'],
+ 'nava': ['multilang', 'menu', 'takeaway'],
  'terraclean': ['services', 'quote', 'logo', 'print'],
  'rani': ['services', 'regions', 'whatsapp'],
  'trusttap': ['nfc', 'card', 'logo'],
