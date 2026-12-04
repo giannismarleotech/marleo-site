@@ -462,7 +462,9 @@ def main():
     for project in PORTFOLIO:
         if project.get('preview_slug'):
             write('/bekijk/' + project['preview_slug'] + '/', render_preview(project))
-    urls = []
+    campaign=open(os.path.join(ROOT,'src/site/business-boost.html'),encoding='utf-8').read().replace('__LOGO__',LOGO)
+    write('/business-boost/', campaign)
+    urls = ['/business-boost/']
     for lang in LANGS:
         write(url(lang), home(lang)); urls.append(url(lang))
         write(url(lang,'solutions/custom-crm'),crm_page(lang,globals())); urls.append(url(lang,'solutions/custom-crm'))
