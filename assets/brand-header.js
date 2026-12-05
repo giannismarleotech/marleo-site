@@ -25,3 +25,27 @@
  document.addEventListener('visibilitychange',function(){if(document.hidden)reset()});
  reduced.addEventListener('change',reset);fine.addEventListener('change',reset);
 })();
+
+/* Public brand opener. Never delays navigation, forms or access to content. */
+(function(){
+ 'use strict';
+ var reduced=matchMedia('(prefers-reduced-motion: reduce)'),intro=null,timer;
+ var css=document.createElement('link');css.rel='stylesheet';css.href='/assets/brand-motion.css?v=20261205';document.head.appendChild(css);
+ function remove(){if(intro){intro.remove();intro=null;}clearTimeout(timer);}
+ function start(){
+  if(reduced.matches||document.hidden||location.hash)return;
+  try{if(sessionStorage.getItem('marleo-intro-seen'))return;sessionStorage.setItem('marleo-intro-seen','1');}catch(e){return;}
+  var source=document.querySelector('.hdr .logo svg');if(!source)return;
+  intro=document.createElement('div');intro.className='ml-intro';intro.setAttribute('aria-hidden','true');
+  var brand=document.createElement('div');brand.className='ml-intro-brand';var icon=source.cloneNode(true);
+  icon.querySelectorAll('[id]').forEach(function(n){var old=n.id;n.id='intro-'+old;icon.querySelectorAll('[stroke],[fill]').forEach(function(p){['stroke','fill'].forEach(function(a){if(p.getAttribute(a)==='url(#'+old+')')p.setAttribute(a,'url(#intro-'+old+')');});});});
+  brand.appendChild(icon);var word=document.createElement('div');word.className='ml-intro-word';word.innerHTML='marleo<span>.tech</span>';brand.appendChild(word);intro.appendChild(brand);document.body.appendChild(intro);
+  timer=setTimeout(remove,1400);
+ }
+ css.addEventListener('load',start,{once:true});
+ document.addEventListener('pointerdown',remove,{passive:true});document.addEventListener('keydown',remove);
+ window.addEventListener('pageshow',function(e){if(e.persisted)remove();});
+ document.addEventListener('visibilitychange',function(){if(document.hidden)remove();});
+ reduced.addEventListener('change',function(){if(reduced.matches)remove();});
+ document.addEventListener('click',function(e){var a=e.target.closest('a,button');if(!a||reduced.matches)return;a.classList.remove('ml-press');requestAnimationFrame(function(){a.classList.add('ml-press');setTimeout(function(){a.classList.remove('ml-press');},260);});});
+})();

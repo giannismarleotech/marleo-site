@@ -1,0 +1,25 @@
+/* Lightweight motion for the public website. Navigation stays native. */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:ml-page-out 180ms ease both}
+::view-transition-new(root){animation:ml-page-in 360ms cubic-bezier(.22,1,.36,1) both}
+@keyframes ml-page-out{to{opacity:0;transform:translateY(-5px)}}
+@keyframes ml-page-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.ml-intro{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;pointer-events:none;background:#09090f;animation:ml-intro-away 420ms ease 900ms forwards}
+.ml-intro::before{content:"";position:absolute;width:min(70vw,560px);aspect-ratio:1;border-radius:50%;background:radial-gradient(ellipse,#ff682a13, #f2268310 35%,transparent 68%);animation:ml-halo 1100ms ease-out both}
+.ml-intro-brand{display:flex;align-items:center;gap:22px;animation:ml-brand-in 700ms cubic-bezier(.2,.8,.2,1) both}
+.ml-intro svg{width:72px;height:82px;overflow:visible}.ml-intro svg path{stroke-dasharray:120;stroke-dashoffset:120;animation:ml-draw 750ms cubic-bezier(.4,0,.2,1) forwards}.ml-intro svg path+path{animation-delay:120ms}
+.ml-intro-word{color:#faf8fc;font:650 clamp(25px,5vw,39px)/1.1 Inter,Arial,sans-serif;letter-spacing:-1.3px}.ml-intro-word span{background:linear-gradient(100deg,#ff8a2b,#ff2a86);color:transparent;background-clip:text}
+@keyframes ml-draw{to{stroke-dashoffset:0}}
+@keyframes ml-brand-in{from{opacity:0;transform:translateY(12px) scale(.93)}to{opacity:1;transform:none}}
+@keyframes ml-halo{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1.15)}}
+@keyframes ml-intro-away{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:no-preference){
+ .logo svg{transition:transform 420ms cubic-bezier(.2,.8,.2,1),filter 420ms ease}
+ .logo:hover svg{transform:rotate(-7deg) scale(1.06);filter:drop-shadow(0 0 8px #fa367650)}
+ a.btn,button.btn{transition:transform 220ms ease,box-shadow 250ms ease,background-color 250ms ease}
+ a.btn:active,button.btn:active{transform:scale(.97)}
+ .nav a{transition:color 180ms ease,background-color 180ms ease}
+ .ml-press{animation:ml-press 240ms ease-out}
+ @keyframes ml-press{50%{filter:brightness(1.17)}}
+}
+@media(prefers-reduced-motion:reduce){.ml-intro{display:none}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
