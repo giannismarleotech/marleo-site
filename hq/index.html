@@ -977,6 +977,7 @@ var MENU_ADMIN=[
   ['quotes','Offertes',IC.doc],
   ['catalog','Catalogus',IC.cat],
   ['expenses','Uitgaven',IC.exp],
+  ['personal','Persoonlijke post',IC.doc],
   ['vat','BTW-overzicht',IC.vat],
   ['SEC','Beheer'],
   ['customers','Klanten',IC.cust],
@@ -1000,7 +1001,7 @@ function go(v){
   if(v==='dagstart'){ showDagstart(true); return; }
   VIEW=v;
   document.querySelectorAll('#navmenu button').forEach(function(b){b.classList.toggle('active',b.dataset.v===v)});
-  var R={dashboard:rDash,pipeline:rPipeline,leads:rLeads,aanvragen:rAanvragen,outreach:rOutreach,invoices:rInvoices,expenses:rExpenses,vat:rVat,reports:rReports,customers:rCustomers,custpage:rCustPage,tasks:rTasks,notes:rNotes,documents:rDocuments,agenda:rAgenda,board:rBoard,timetrack:rTimetrack,quotes:rQuotes,catalog:rCatalog,emails:rEmails,settings:rSettings,cportal:rCPortal,cinvoices:rCInvoices,ctickets:rCTickets};
+  var R={personal:window.rPersonal,dashboard:rDash,pipeline:rPipeline,leads:rLeads,aanvragen:rAanvragen,outreach:rOutreach,invoices:rInvoices,expenses:rExpenses,vat:rVat,reports:rReports,customers:rCustomers,custpage:rCustPage,tasks:rTasks,notes:rNotes,documents:rDocuments,agenda:rAgenda,board:rBoard,timetrack:rTimetrack,quotes:rQuotes,catalog:rCatalog,emails:rEmails,settings:rSettings,cportal:rCPortal,cinvoices:rCInvoices,ctickets:rCTickets};
   (R[v]||rDash)();window.scrollTo(0,0);
   if(typeof updateSyncBadge==='function')setTimeout(updateSyncBadge,50);
 }
@@ -6570,6 +6571,7 @@ var GROUPS=[
  ['Klanten zoeken',[['leads','Leads zoeken','search','Zaken zonder goede website vinden'],['newco','Nieuwe bedrijven','building','Pas opgerichte bedrijven'],['aanvragen','Site-aanvragen','inbox','Wat binnenkwam via marleo.tech'],['pipeline','Pipeline','funnel','Al je leads en hun status']]],
  ['Contacteren',[['outreach','Contactlijst','send','Leads één voor één contacteren'],['whatsapp','WhatsApp','msg','Berichten en WhatsApp-ronde'],['mailreeks','Automatische mails','mail','Mailreeks die zelf verstuurt'],['campagnes','Campagnes','mega','Mailcampagnes'],['social','Social media','insta','Posts en stories']]],
  ['Klanten',[['customers','Klanten','users','Klantenfiches en dossiers'],['agenda','Agenda','cal','Afspraken en boekingen'],['board','Takenbord','kanban','Taken per kolom'],['tasks','Takenlijst','checksq','Alle taken als lijst'],['quotes','Offertes','file','Offertes maken en opvolgen']]],
+ ['Privé', [['personal','Persoonlijke post','folder','Persoonlijke facturen en brieven controleren']]],
  ['Geld',[['invoices','Facturen','receipt','Facturen, voorschotten en eindfacturen'],['bank','Bank','bank','Betalingen afpunten'],['expenses','Uitgaven','card','Kosten en aankopen'],['vat','Btw-overzicht','euro','Btw per kwartaal'],['catalog','Producten & prijzen','box','Je vaste diensten en prijzen']]],
  ['Cijfers',[['analytics','Websitestatistieken','activity','Bezoekers, bronnen, pagina’s en acties'],['stats','Statistieken','chart','Omzet en groei'],['reports','Rapporten','file','Jaaroverzicht'],['monitor','Websites','monitor','Staan de klantsites online']]],
  ['Meer',[['notes','Notities','pen',''],['documents','Documenten','folder',''],['emails','Mailsjablonen','layout',''],['timetrack','Tijdregistratie','clock',''],['settings','Instellingen','cog','Koppelingen en bedrijfsgegevens']]]
@@ -6707,5 +6709,7 @@ async function rAnalytics(){
 <link rel="stylesheet" href="sales-workstation.css?v=20261125">
 <script src="assistant.js?v=20261125-hud"></script>
 <script src="invoice-reminders.js?v=20261130-stages"></script>
+<link rel="stylesheet" href="personal.css?v=20261205">
+<script src="personal.js?v=20261205"></script>
 </body>
 </html>
