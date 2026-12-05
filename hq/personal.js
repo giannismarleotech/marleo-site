@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const scanEnabled=false;
+const scanEnabled=true;
 let rows=[],filter='review',busy=false,active=null,epoch=0;
 const labels={review:'Te controleren',payable:'Te betalen',paid:'Betaald',archive:'Bewaard'};
 const $=id=>document.getElementById(id),safe=v=>esc(String(v??'')),money=(n,c='EUR')=>new Intl.NumberFormat('nl-BE',{style:'currency',currency:c}).format(n);
