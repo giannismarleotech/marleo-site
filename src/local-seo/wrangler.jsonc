@@ -1,0 +1,8 @@
+{
+  "name": "marleo-local-services",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-06",
+  "workers_dev": true,
+  "assets": {"directory": "./data", "binding": "ASSETS", "run_worker_first": true},
+  "vars": {"INDEX_REVIEWED": "false"}
+}

@@ -4,3 +4,5 @@ social/_template/package.json
 
 __pycache__/
 *.py[cod]
+src/local-seo/data/
+src/local-seo/.wrangler/
