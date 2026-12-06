@@ -50,3 +50,11 @@ assert.equal((await get(path,reviewed)).headers.get('x-robots-tag'),'index, foll
 assert.equal((await get(path,reviewed,'https://preview.example')).headers.get('x-robots-tag'),'noindex, follow');
 assert.equal((await get('/locations/sitemap-be-9999.xml',reviewed)).status,404);
 console.log(`${checked} source records checked; four-language routes, ten services, duplicates, redirects, 404s and indexation gates passed.`);
+
+const nlDirectory=await (await get('/locations/nl/')).text();
+assert(nlDirectory.includes('België'));assert(nlDirectory.includes('Duitsland'));
+const pagingRedirect=await get('/locations/nl/be?page=1');
+assert.equal(pagingRedirect.headers.get('location'),'https://marleo.tech/locations/nl/be/?page=1');
+const head=await worker.fetch(new Request('https://marleo.tech/locations/nl/',{method:'HEAD'}),env);
+assert.equal(head.status,200);assert.equal(await head.text(),'');
+assert.equal(head.headers.get('x-robots-tag'),'noindex, follow');

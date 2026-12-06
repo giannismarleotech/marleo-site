@@ -3,8 +3,9 @@
 ## Current release boundary
 
 The main website has 30 new international pages in English, Dutch, French and
-German. This module is separate and has **not been deployed or routed to the
-domain**. It does not change HQ, forms, existing URLs or the main sitemap.
+German. The module was deployed on 2026-12-06 and is routed at
+`https://marleo.tech/locations/*` through Cloudflare. The main website remains
+on GitHub Pages; HQ, forms and existing paths retain their origin.
 
 The user confirmed on 6 December 2026 that Marleo also visits clients outside
 Belgium by appointment. The public wording now reflects remote delivery and
@@ -63,7 +64,7 @@ The remaining European languages have not been translated.
 All imported records start unverified. `INDEX_REVIEWED` defaults to false and
 `reviews.json` is empty. Drafts have both a `noindex, follow` meta tag and an
 X-Robots-Tag. Drafts are excluded from sitemaps. Preview hosts remain noindex
-even when the release flag is enabled. No deployment route is configured.
+even when the release flag is enabled. The production route is configured in the Cloudflare dashboard.
 
 To release an individual page, verify its municipality classification and add
 public, factual, locally useful content to `reviews.json` keyed by official ID,
@@ -111,10 +112,11 @@ Cloudflare Worker with sharded data assets, isolated to `/locations/*` once a
 route is explicitly configured. It does not migrate or proxy the full website.
 
 Cloudflare CLI access and preview publication were explicitly authorized by the
-user on 2026-12-06 after an initial automatic approval rejection. The CLI has
-no active account login; authentication is still required. No account, zone,
-billing or DNS changes have been made. Complete preview QA and data/content
-validation before indexation.
+user on 2026-12-06 after an initial automatic approval rejection. CLI authentication is unavailable in this environment. Publication was completed through the signed-in Cloudflare dashboard using
+the existing GitHub connection and an explicitly approved build token. The four
+apex GitHub Pages A records were switched to Proxied; mail records were unchanged.
+The production location page, root website and HQ login were verified. Complete
+data/content validation before indexation.
 
 ## Shared Marleo presentation
 

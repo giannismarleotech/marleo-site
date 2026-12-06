@@ -9,6 +9,7 @@ const text = {
  de:{directory:'Standorte',choose:'Wählen Sie Ihren Standort',area:'Lokales Gebiet',services:'Leistungen',title:'Digitale Dienstleistungen',back:'Alle Standorte',contact:'Projekt besprechen',subject:'Projektanfrage',brief:'Beschreiben Sie Ihre Ziele, bestehenden Systeme und gewünschten Termine. Wir arbeiten aus der Ferne oder nach Vereinbarung vor Ort; Anreise, Umfang und Arbeitssprache stimmen wir vorher ab.',source:'Ortsdaten',note:'Bearbeitung von Eurostat-Daten. Eurostat ist für diese Bearbeitung nicht verantwortlich.',privacy:'Datenschutz (Niederländisch)'}
 };
 export function bucket(id,modulus=64){let h=2166136261;for(const b of new TextEncoder().encode(id))h=Math.imul(h^b,16777619)>>>0;return String(h%modulus);}
+const regionName = (lang,country) => new Intl.DisplayNames([lang],{type:'region'}).of(country==='el'?'GR':country.toUpperCase());
 const local = (lang,country='',slug='',service='') => '/locations/'+lang+'/'+[country,slug,service].filter(Boolean).join('/')+((country||slug||service)?'/':'');
 const json = async (env,path) => {const r=await env.ASSETS.fetch(new Request('https://assets.internal/'+path));return r.ok?r.json():null;};
 const response = (body,status=200,type='text/html; charset=utf-8',indexable=false) => new Response(body,{status,headers:{'Content-Type':type,'X-Robots-Tag':indexable?'index, follow':'noindex, follow','Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff'}});
@@ -37,12 +38,13 @@ function shell({lang,path,title,description,body,alternates,indexable=false,sche
  return response(markup,200,'text/html; charset=utf-8',indexable);
 }
 export default {async fetch(request,env){
+ if(request.method==='HEAD'){const result=await this.fetch(new Request(request.url,{method:'GET',headers:request.headers}),env);return new Response(null,{status:result.status,headers:result.headers});}
  const url=new URL(request.url);let parts;
  try{parts=decodeURIComponent(url.pathname).split('/').filter(Boolean);}catch{return response('Invalid URL',400);}
  if(!['GET','HEAD'].includes(request.method))return response('Method not allowed',405);
  if(parts[0]!=='locations')return response('Not found',404);
  if(parts.length===1)return Response.redirect(ORIGIN+local('en'),308);
- if(!url.pathname.endsWith('/') && !url.pathname.endsWith('.xml'))return Response.redirect(ORIGIN+url.pathname+'/',308);
+ if(!url.pathname.endsWith('/') && !url.pathname.endsWith('.xml'))return Response.redirect(url.origin+url.pathname+'/'+url.search,308);
  const registry=await json(env,'registry.json');if(!registry)return response('Temporarily unavailable',503);
  // Prebuilt, partitioned sitemaps avoid scanning millions of records per request.
  if(parts[1]==='sitemap.xml' || /^sitemap-[a-z]{2}-[0-9]+\.xml$/.test(parts[1])){
@@ -57,11 +59,11 @@ export default {async fetch(request,env){
  const t=text[lang];const allContent=await json(env,'content.json');const content=allContent?.[lang];const theme=(await json(env,'theme.json'))?.[lang];
  if(!content)return response('Temporarily unavailable',503);
  if(!country){
-  const body='<section class="wrap intl-section intl-markets">'+Object.entries(registry.countries).filter(([,v])=>v.count).map(([c,v])=>`<a href="${local(lang,c)}">${esc(v.name)}</a>`).join('')+'</section>';
+  const body='<section class="wrap intl-section intl-markets">'+Object.entries(registry.countries).filter(([,v])=>v.count).map(([c,v])=>`<a href="${local(lang,c)}">${esc(regionName(lang,c))}</a>`).join('')+'</section>';
   return shell({lang,theme,path:local(lang),title:t.directory,description:t.choose,body,alternates:l=>local(l)});
  }
  const countryData=registry.countries[country];if(!countryData?.count)return response('Not found',404);
- const countryName=new Intl.DisplayNames([lang],{type:'region'}).of(country==='el'?'GR':country.toUpperCase());
+ const countryName=regionName(lang,country);
  if(!slug){
   const n=Number(url.searchParams.get('page')||'0');if(!Number.isInteger(n)||n<0||n>=countryData.pages)return response('Not found',404);
   const list=await json(env,country+'/list-'+n+'.json');if(!list)return response('Temporarily unavailable',503);
@@ -82,7 +84,7 @@ export default {async fetch(request,env){
  const indexable=Boolean(live&&review);
  const completeTranslations=LANGS.every(l=>reviewFor(reviews,id,l,service));
  const subject=t.subject+' — '+record.name+' — '+(selected?.name||t.title);
- let body=`<section class="wrap intl-section"><p>${esc(record.name)} · ${esc(countryName)}</p><p>${esc(content.labels.about)}</p></section>`;
+ let body=`<nav class="wrap intl-section" aria-label="Breadcrumb"><a href="${local(lang)}">${esc(t.directory)}</a> / <a href="${local(lang,country)}">${esc(countryName)}</a> / <a href="${local(lang,country,slug)}">${esc(record.name)}</a>${selected?' / '+esc(selected.name):''}</nav><section class="wrap intl-section"><p>${esc(record.name)} · ${esc(countryName)}</p><p>${esc(content.labels.about)}</p></section>`;
  if(review)body+='<section class="wrap intl-section">'+review.sections.map(s=>`<article><h2>${esc(s.heading)}</h2><p>${esc(s.body)}</p></article>`).join('')+'</section>';
  if(selected)body+=`<section class="wrap intl-section"><h2>${esc(selected.name)}</h2><p>${esc(selected.lead)}</p><a href="${ORIGIN+selected.url}">${esc(content.labels.detail)}</a></section>`;
  else body+='<section class="wrap intl-section"><h2>'+esc(t.services)+'</h2><div class="intl-services">'+Object.entries(content.services).map(([k,s])=>`<article><h3><a href="${local(lang,country,slug,k)}">${esc(s.name)} — ${esc(record.name)}</a></h3><p>${esc(s.lead)}</p></article>`).join('')+'</div></section>';
