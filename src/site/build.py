@@ -24,6 +24,7 @@ configure_expansion(COPY)
 from recent_work import PROJECTS as RECENT, detail as recent_detail, WEBSITE_CARDS, website_case_content
 from operations import COPY as OPS_COPY, showcase as system_showcase, custom as custom_build
 from europe import TEXT as EU_TEXT, homepage as european_home, crm_page
+from international import build as build_international, ROOTS as INTERNATIONAL_ROOTS, DE as GERMAN_SERVICES
 KEYS = ['ai-infrastructuur', 'development', 'managed-it', 'cloud', 'security', 'websites', 'webshop', 'branding', 'games']
 
 for lang in LANGS:
@@ -112,7 +113,7 @@ LDJSON = '<script type="application/ld+json">' + json.dumps({
   "areaServed":{"@type":"Place","name":"Europe"},
   "contactPoint":{"@type":"ContactPoint","contactType":"sales","email":"info@marleo.tech","availableLanguage":["English","Dutch","French"]},
   "sameAs":["https://instagram.com/marleo.tech"]},
- {"@type":"WebSite","@id":SITE+"/#website","name":"Marleo","alternateName":"marleo.tech","url":SITE+"/","inLanguage":["en","nl","fr"],"publisher":{"@id":SITE+"/#organization"}}
+ {"@type":"WebSite","@id":SITE+"/#website","name":"Marleo","alternateName":"marleo.tech","url":SITE+"/","inLanguage":["en","nl","fr","de"],"publisher":{"@id":SITE+"/#organization"}}
  ]},ensure_ascii=False)+'</script>'
 
 def head(lang, slug, title, desc):
@@ -124,11 +125,14 @@ def head(lang, slug, title, desc):
     nodes=[{'@type':'WebPage','@id':page_url+'#webpage','url':page_url,'name':title,'description':desc,'inLanguage':lang,'isPartOf':{'@id':SITE+'/#website'},'about':{'@id':SITE+'/#organization'}}]
     if slug:
         nodes.append({'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':1,'name':{'en':'Home','nl':'Home','fr':'Accueil'}[lang],'item':SITE+url(lang)},{'@type':'ListItem','position':2,'name':title.split(' | ')[0],'item':page_url}]})
-    if slug in ('ai-infrastructuur','development','managed-it','cloud','security','solutions/custom-crm') or (slug in CATALOG_SLUGS and slug!='product'):
+    if slug in ('ai-infrastructuur','development','managed-it','cloud','security','solutions/custom-crm','websites','webshop','branding','games') or (slug in CATALOG_SLUGS and slug!='product'):
         nodes.append({'@type':'Service','@id':page_url+'#service','name':title.split(' | ')[0],'url':page_url,'description':desc,'provider':{'@id':SITE+'/#organization'},'areaServed':{'@type':'Place','name':'Europe'},'audience':{'@type':'BusinessAudience','audienceType':'Organisations'}})
     page_ld='<script type="application/ld+json">'+json.dumps({'@context':'https://schema.org','@graph':nodes},ensure_ascii=False)+'</script>'
     alts = ''.join('<link rel="alternate" hreflang="%s" href="%s%s">' % (l, SITE, url(l, slug)) for l in LANGS)
     alts += '<link rel="alternate" hreflang="x-default" href="%s%s">' % (SITE, url('en', slug))
+    de_key='custom-crm' if slug=='solutions/custom-crm' else slug
+    if de_key in GERMAN_SERVICES:
+        alts += '<link rel="alternate" hreflang="de" href="%s/de/leistungen/%s/">' % (SITE,de_key)
     if slug.startswith('kennisbank'): alts = ''
     ui = dict(UI[lang]); ui['dom'] = dict(DOM_UI[lang]); ui['dom']['ctaHref'] = url(lang, 'contact')
     keep = {k: ui[k] for k in ('sent', 'sending', 'err', 'required', 'dom')}
@@ -203,6 +207,8 @@ def footer(lang):
             links.append('<li><a href="%s">%s</a></li>' % (url(lang, 'website-audit'), E(AUD_P[lang]['title'])))
             if lang == 'nl': links.append('<li><a href="/kennisbank/">Kennisbank</a></li>')
         cols += '<div><h4>%s</h4><ul>%s</ul></div>' % (E(col['head']), ''.join(links))
+    region_label={'en':'Markets & services','nl':'Landen & diensten','fr':'Pays et services'}[lang]
+    cols += '<div><h4>%s</h4><ul><li><a href="%s">%s</a></li><li><a href="/de/" lang="de">Deutsch</a></li></ul></div>' % (region_label,INTERNATIONAL_ROOTS[lang],region_label)
     soc = ''.join('<a href="%s" aria-label="%s">%s</a>' % (h, n, s) for n, (h, s) in SOC.items())
     return ('<footer class="ftr"><div class="wrap"><div class="top"><div><a class="logo" href="%s">%s<span>marleo<span class="gt">.tech</span></span></a>'
             '<p class="claim">%s</p><div class="soc">%s</div></div>%s</div>'
@@ -489,6 +495,7 @@ def main():
     write('/kennisbank/', kb_index()); urls.append('/kennisbank/')
     for a in KB:
         write('/kennisbank/%s/' % a['slug'], kb_article(a)); urls.append('/kennisbank/%s/' % a['slug'])
+    urls.extend(build_international(globals()))
     write('/en/', home('en'))
     import xml.etree.ElementTree as ET
     previous={}
