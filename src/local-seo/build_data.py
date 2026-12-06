@@ -57,7 +57,7 @@ def main(source):
    if not re.fullmatch(r'[A-Z]{2}_[A-Za-z0-9_-]+',id):raise ValueError(('Invalid ID',id))
    native=str(row[4]).strip();latin=str(row[5] or native).strip()
    record={'id':id,'country':code.lower(),'name':native,'latinName':latin,
-    'slug':slug(latin)+'--'+id.lower(),'regionCode':str(row[1] or '').strip(),
+    'slug':(slug(native) if re.search(r'[a-zA-Z]',native) else slug(latin))+'--'+id.lower(),'regionCode':str(row[1] or '').strip(),
     'period':str(row[0]),'municipalityVerified':False}
    if id in records:
     if records[id]!=record:raise ValueError(('Conflicting duplicate',id))
@@ -88,6 +88,8 @@ def main(source):
   content[lang]={'labels':LABELS[lang], 'services':{k:{'name':n,'lead':lead,'url':u}
    for k,n,lead,u in services(lang,vars(site))}}
  write(OUT/'content.json',content)
+ from location_theme import theme
+ write(OUT/'theme.json',{lang:theme(vars(site),lang) for lang in content})
  snapshot_path=Path(__file__).resolve().parent/'snapshot.json.gz'
  snapshot_path.write_bytes(gzip.compress(json.dumps({'registry':registry,'records':snapshot,'content':content},ensure_ascii=False,separators=(',',':')).encode(),mtime=0))
  report={'records':total,'coveredCountries':sum(c['count']>0 for c in registry['countries'].values()),

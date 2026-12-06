@@ -110,7 +110,17 @@ would exceed its 1 GB published-site limit. This module prepares a dedicated
 Cloudflare Worker with sharded data assets, isolated to `/locations/*` once a
 route is explicitly configured. It does not migrate or proxy the full website.
 
-Authentication checking with the Cloudflare CLI was rejected by automatic
-approval review on 2026-12-06. No Cloudflare session, account, zone, billing or
-DNS was changed. Obtain explicit authorization before checking that access or
-deploying. Complete preview QA and data/content validation before indexation.
+Cloudflare CLI access and preview publication were explicitly authorized by the
+user on 2026-12-06 after an initial automatic approval rejection. The CLI has
+no active account login; authentication is still required. No account, zone,
+billing or DNS changes have been made. Complete preview QA and data/content
+validation before indexation.
+
+## Shared Marleo presentation
+
+The location renderer reuses the main site’s actual SVG mark, navigation,
+mobile drawer, footer, Inter font, European theme and motion assets through
+src/site/location_theme.py. The same presentation is applied to the 30 public
+international pages. Desktop and 390-pixel mobile samples were inspected.
+Country names are localized; native Latin-script place names are preferred
+for slugs, with official IDs retained for disambiguation.

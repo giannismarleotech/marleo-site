@@ -87,7 +87,8 @@ def render(lang,country,g,service=None):
   html+=f'<section class="wrap intl-section"><h2>{x["services"]}</h2><div class="intl-services">'+''.join(f'<article id="{k}"><h3><a href="{u}">{E(n)}</a></h3><p>{E(lead)}</p><a href="{u}">{E(x["detail"])}</a></article>' for k,n,lead,u in services(lang,g))+'</div></section>'
  html+=f'<section class="wrap intl-section"><h2>{E(x["countriesHead"])}</h2><div class="intl-markets">'+''.join(f'<a href="{route(lang,c)}"'+(' aria-current="page"' if c==country else '')+f'>{E(x["countries"][i])}</a>' for i,c in enumerate(COUNTRIES))+'</div></section>'
  html+=f'<section class="wrap intl-section intl-columns"><article><h2>{E(x["brief"])}</h2><p>{E(x["countryBrief"])}</p><a class="btn btn-p" href="{contact}">{E(x["contact"])}</a></article><article><h2>{E(x["faq"])}</h2><h3>{E(x["faqQ"])}</h3><p>{E(x["faqA"])}</p><a href="{proof}">{E(x["proof"])}</a></article></section></main><footer class="wrap intl-footer"><span>Marleo · Graaf van Hoornestraat 2B · 9850 Nevele · Belgium</span><a href="mailto:info@marleo.tech">info@marleo.tech</a><a href="/privacy/">{E(x["privacy"])}</a></footer></body></html>'
- return path,html
+ from location_theme import enhance
+ return path,enhance(html,g,lang,langs)
 
 def build(g):
  paths=[]

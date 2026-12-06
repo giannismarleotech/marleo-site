@@ -28,7 +28,7 @@ for(const [country,meta] of Object.entries(registry.countries)){
  for(const lang of ['en','nl','fr','de']){
   const base='/locations/'+lang+'/'+country+'/'+r.slug+'/';
   const response=await get(base);assert.equal(response.status,200);assert.equal(response.headers.get('x-robots-tag'),'noindex, follow');
-  const html=await response.text();assert(html.includes('<html lang="'+lang+'"'));assert(html.includes('rel="canonical" href="https://marleo.tech'+base+'"'));
+  const html=await response.text();assert(html.includes('class="local-pages"'));assert(html.includes('/assets/europe.css'));assert(html.includes('class="ftr"'));assert(html.includes('class="burger"'));assert(html.includes('class="sheet"'));assert(html.includes('<html lang="'+lang+'"'));assert(html.includes('rel="canonical" href="https://marleo.tech'+base+'"'));
   for(const service of ['websites','webshop','branding','ai-infrastructuur','development','custom-crm','managed-it','cloud','security','games']){
    const detail=await get(base+service+'/');assert.equal(detail.status,200);assert.equal(detail.headers.get('x-robots-tag'),'noindex, follow');
   }

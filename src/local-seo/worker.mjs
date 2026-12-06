@@ -21,11 +21,20 @@ function reviewFor(reviews,id,lang,service=''){
   r.sections.reduce((n,s)=>n+s.body.trim().split(/\s+/).length,0)>=120 &&
   Array.isArray(r?.evidenceUrls) && r.evidenceUrls.some(u=>/^https:\/\//.test(u)) ? r:null;
 }
-function shell({lang,path,title,description,body,alternates,indexable=false,schema=[]}){
+function shell({lang,path,title,description,body,alternates,indexable=false,schema=[],theme,lead=description}){
  const t=text[lang];
  const alts=alternates?LANGS.map(l=>`<link rel="alternate" hreflang="${l}" href="${ORIGIN+alternates(l)}">`).join('')+`<link rel="alternate" hreflang="x-default" href="${ORIGIN+alternates('en')}">`:'';
  const structured=JSON.stringify({'@context':'https://schema.org','@graph':schema}).replace(/</g,'\\u003c');
- return response(`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Marleo</title><meta name="description" content="${esc(description)}"><meta name="robots" content="${indexable?'index, follow':'noindex, follow'}"><link rel="canonical" href="${ORIGIN+path}">${alts}<meta property="og:title" content="${esc(title)} | Marleo"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${ORIGIN+path}"><meta property="og:image" content="${ORIGIN}/assets/og.jpg"><link rel="icon" href="${ORIGIN}/favicon.svg"><link rel="stylesheet" href="${ORIGIN}/assets/site.css"><link rel="stylesheet" href="${ORIGIN}/assets/international.css"><script type="application/ld+json">${structured}</script></head><body><header class="hdr intl-nav"><div class="wrap"><a class="logo" href="${ORIGIN}"><img width="28" height="32" src="${ORIGIN}/favicon.svg" alt=""><span>marleo<span class="gt">.tech</span></span></a><nav aria-label="Language">${LANGS.map(l=>`<a lang="${l}" href="${alternates?alternates(l):local(l)}"${l===lang?' aria-current="page"':''}>${l.toUpperCase()}</a>`).join('')}</nav></div></header><main><section class="wrap intl-hero"><a href="${local(lang)}">${esc(t.back)}</a><h1>${esc(title)}</h1><p class="lead">${esc(description)}</p></section>${body}</main><footer class="wrap intl-footer"><span>Marleo · Nevele, Belgium</span><a href="mailto:info@marleo.tech">info@marleo.tech</a><a href="${ORIGIN}/privacy/">${esc(t.privacy)}</a></footer></body></html>`,200,'text/html; charset=utf-8',indexable);
+ let markup=`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Marleo</title><meta name="description" content="${esc(description)}"><meta name="robots" content="${indexable?'index, follow':'noindex, follow'}"><link rel="canonical" href="${ORIGIN+path}">${alts}<meta property="og:title" content="${esc(title)} | Marleo"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${ORIGIN+path}"><meta property="og:image" content="${ORIGIN}/assets/og.jpg"><link rel="icon" href="${ORIGIN}/favicon.svg"><link rel="stylesheet" href="${ORIGIN}/assets/site.css"><link rel="stylesheet" href="${ORIGIN}/assets/international.css"><script type="application/ld+json">${structured}</script></head><body><header class="hdr intl-nav"><div class="wrap"><a class="logo" href="${ORIGIN}"><img width="28" height="32" src="${ORIGIN}/favicon.svg" alt=""><span>marleo<span class="gt">.tech</span></span></a><nav aria-label="Language">${LANGS.map(l=>`<a lang="${l}" href="${alternates?alternates(l):local(l)}"${l===lang?' aria-current="page"':''}>${l.toUpperCase()}</a>`).join('')}</nav></div></header><main><section class="wrap intl-hero"><a href="${local(lang)}">${esc(t.back)}</a><h1>${esc(title)}</h1><p class="lead">${esc(lead)}</p></section>${body}</main><footer class="wrap intl-footer"><span>Marleo · Nevele, Belgium</span><a href="mailto:info@marleo.tech">info@marleo.tech</a><a href="${ORIGIN}/privacy/">${esc(t.privacy)}</a></footer></body></html>`;
+ if(theme){
+  const links=LANGS.map(l=>`<a href="${alternates?alternates(l):local(l)}" hreflang="${l}"${l===lang?' class="on" aria-current="true"':''}>${l.toUpperCase()}</a>`).join('');
+  const absolute=m=>m.replace(/(href|src)="\/(?!\/|locations\/)/g,'$1="'+ORIGIN+'/');
+  markup=markup.replace(/<header[\s\S]*?<\/header>/,absolute(theme.header.replaceAll('__LOCAL_LANGS__',links))).replace(/<footer[\s\S]*?<\/footer>/,absolute(theme.footer));
+  markup=markup.replace('<body>','<body class="local-pages">').replace('<main>','<main id="main" class="eu-inner">');
+  markup=markup.replace('<h1>','<div class="local-signature" aria-hidden="true">'+theme.mark+'<span>marleo<span class="gt">.tech</span></span></div><h1>');
+  markup=markup.replace('</head>',`<link rel="preload" href="${ORIGIN}/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${ORIGIN}/assets/ai-positioning.css"><link rel="stylesheet" href="${ORIGIN}/assets/europe.css"><link rel="stylesheet" href="${ORIGIN}/assets/local-pages.css?v=20261206"><link rel="stylesheet" href="${ORIGIN}/assets/brand-motion.css"><script defer src="${ORIGIN}/assets/site.js"></script><script defer src="${ORIGIN}/assets/brand-header.js"></script></head>`);
+ }
+ return response(markup,200,'text/html; charset=utf-8',indexable);
 }
 export default {async fetch(request,env){
  const url=new URL(request.url);let parts;
@@ -45,19 +54,20 @@ export default {async fetch(request,env){
  }
  const [,lang,country,slug,service]=parts;
  if(!LANGS.includes(lang)||parts.length>5)return response('Not found',404);
- const t=text[lang];const allContent=await json(env,'content.json');const content=allContent?.[lang];
+ const t=text[lang];const allContent=await json(env,'content.json');const content=allContent?.[lang];const theme=(await json(env,'theme.json'))?.[lang];
  if(!content)return response('Temporarily unavailable',503);
  if(!country){
   const body='<section class="wrap intl-section intl-markets">'+Object.entries(registry.countries).filter(([,v])=>v.count).map(([c,v])=>`<a href="${local(lang,c)}">${esc(v.name)}</a>`).join('')+'</section>';
-  return shell({lang,path:local(lang),title:t.directory,description:t.choose,body,alternates:l=>local(l)});
+  return shell({lang,theme,path:local(lang),title:t.directory,description:t.choose,body,alternates:l=>local(l)});
  }
  const countryData=registry.countries[country];if(!countryData?.count)return response('Not found',404);
+ const countryName=new Intl.DisplayNames([lang],{type:'region'}).of(country==='el'?'GR':country.toUpperCase());
  if(!slug){
   const n=Number(url.searchParams.get('page')||'0');if(!Number.isInteger(n)||n<0||n>=countryData.pages)return response('Not found',404);
   const list=await json(env,country+'/list-'+n+'.json');if(!list)return response('Temporarily unavailable',503);
   const listPath=local(lang,country)+(n?'?page='+n:'');
   const body='<section class="wrap intl-section intl-markets">'+list.map(r=>`<a href="${local(lang,country,r.slug)}">${esc(r.name)}</a>`).join('')+'</section><nav class="wrap intl-section" aria-label="Pagination">'+(n?`<a href="${local(lang,country)}${n>1?'?page='+(n-1):''}">← ${n}</a> `:'')+(n+1<countryData.pages?`<a href="${local(lang,country)}?page=${n+1}">${n+2} →</a>`:'')+'</nav>';
-  return shell({lang,path:listPath,title:t.directory+' — '+countryData.name,description:t.choose,body,alternates:l=>local(l,country)+(n?'?page='+n:'')});
+  return shell({lang,theme,path:listPath,title:t.directory+' — '+countryName,description:t.choose,body,alternates:l=>local(l,country)+(n?'?page='+n:'')});
  }
  const id=slug.split('--').at(-1).toUpperCase();if(!id.startsWith(country.toUpperCase()+'_')||!/^[A-Z]{2}_[A-Z0-9_-]+$/.test(id))return response('Not found',404);
  const record=(await json(env,country+'/'+bucket(id)+'.json'))?.[id];
@@ -65,18 +75,19 @@ export default {async fetch(request,env){
  if(slug!==record.slug)return Response.redirect(ORIGIN+local(lang,country,record.slug,service),308);
  const path=local(lang,country,slug,service);const selected=service?content.services[service]:null;
  const title=(selected?.name||t.title)+' — '+record.name;
- const description=(title+'. '+(selected?.lead||content.labels.about)).slice(0,177)+'…';
+ const rawDescription=title+'. '+(selected?.lead||content.labels.about);
+ const description=rawDescription.length>180?rawDescription.slice(0,177)+'…':rawDescription;
  const reviews=await json(env,'reviews/'+country+'/'+bucket(id,256)+'.json')||{};const review=reviewFor(reviews,id,lang,service);
  const live=url.origin===ORIGIN && env.INDEX_REVIEWED==='true';
  const indexable=Boolean(live&&review);
  const completeTranslations=LANGS.every(l=>reviewFor(reviews,id,l,service));
  const subject=t.subject+' — '+record.name+' — '+(selected?.name||t.title);
- let body=`<section class="wrap intl-section"><p>${esc(record.name)} · ${esc(countryData.name)}</p><p>${esc(content.labels.about)}</p></section>`;
+ let body=`<section class="wrap intl-section"><p>${esc(record.name)} · ${esc(countryName)}</p><p>${esc(content.labels.about)}</p></section>`;
  if(review)body+='<section class="wrap intl-section">'+review.sections.map(s=>`<article><h2>${esc(s.heading)}</h2><p>${esc(s.body)}</p></article>`).join('')+'</section>';
  if(selected)body+=`<section class="wrap intl-section"><h2>${esc(selected.name)}</h2><p>${esc(selected.lead)}</p><a href="${ORIGIN+selected.url}">${esc(content.labels.detail)}</a></section>`;
  else body+='<section class="wrap intl-section"><h2>'+esc(t.services)+'</h2><div class="intl-services">'+Object.entries(content.services).map(([k,s])=>`<article><h3><a href="${local(lang,country,slug,k)}">${esc(s.name)} — ${esc(record.name)}</a></h3><p>${esc(s.lead)}</p></article>`).join('')+'</div></section>';
  body+=`<section class="wrap intl-section"><h2>${esc(t.contact)}</h2><p>${esc(t.brief)}</p><a class="btn btn-p" href="mailto:info@marleo.tech?subject=${encodeURIComponent(subject)}">${esc(t.contact)}</a></section><section class="wrap intl-section"><small>${esc(t.source)}: <a href="${registry.sourcePage}">Eurostat LAU</a> · ${esc(record.id)} · ${esc(record.period)}. ${esc(t.note)}</small></section>`;
- const schema=[{'@type':'WebPage',url:ORIGIN+path,name:title,inLanguage:lang},{'@type':'BreadcrumbList',itemListElement:[{name:t.directory,item:ORIGIN+local(lang)},{name:countryData.name,item:ORIGIN+local(lang,country)},{name:record.name,item:ORIGIN+local(lang,country,slug)},...(service?[{name:selected.name,item:ORIGIN+path}]:[])].map((x,i)=>({'@type':'ListItem',position:i+1,...x}))}];
+ const schema=[{'@type':'WebPage',url:ORIGIN+path,name:title,inLanguage:lang},{'@type':'BreadcrumbList',itemListElement:[{name:t.directory,item:ORIGIN+local(lang)},{name:countryName,item:ORIGIN+local(lang,country)},{name:record.name,item:ORIGIN+local(lang,country,slug)},...(service?[{name:selected.name,item:ORIGIN+path}]:[])].map((x,i)=>({'@type':'ListItem',position:i+1,...x}))}];
  if(selected)schema.push({'@type':'Service',name:selected.name,url:ORIGIN+path,provider:{'@id':ORIGIN+'/#organization'},areaServed:{'@type':'Place',name:record.name}});
- return shell({lang,path,title,description,body,indexable,schema,alternates:(!indexable||completeTranslations)?l=>local(l,country,slug,service):null});
+ return shell({lang,theme,path,title,description,lead:selected?.lead||content.labels.about,body,indexable,schema,alternates:(!indexable||completeTranslations)?l=>local(l,country,slug,service):null});
 }};
