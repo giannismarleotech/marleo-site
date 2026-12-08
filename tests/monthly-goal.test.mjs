@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {monthlyGoal,brusselsDate} from '../hq/monthly-goal-core.mjs';
+const iv=(amount,extra={})=>({date:'2026-12-01',type:'factuur',status:'openstaand',lines:[{q:1,p:amount}],...extra});
+const list=[iv(10000),iv(1000,{type:'creditnota'}),iv(9000,{type:'offerte'}),iv(9000,{status:'concept'}),iv(9000,{status:'geannuleerd'}),iv(9000,{date:'2026-12-20'}),iv(9000,{date:'2026-11-30'})];
+let g=monthlyGoal(list,'2026-12',25000,'2026-12-08');assert.equal(g.achieved,9000);assert.equal(g.remaining,16000);assert.equal(g.remainingDays,24);assert.equal(g.daily,666.67);assert.equal(g.count,2);
+assert.equal(monthlyGoal([iv(27000)],'2026-12',25000,'2026-12-31').daily,0);
+assert.equal(monthlyGoal([],'2026-12',25000,'2026-12-31').daily,25000);
+assert.equal(monthlyGoal([],'2026-12',25000,'2027-01-01').daily,null);
+assert.equal(monthlyGoal([],'2028-02',25000,'2028-02-01').remainingDays,29);
+assert.equal(monthlyGoal([],'2027-01',25000,'2026-12-08').remainingDays,31);
+assert.equal(monthlyGoal([iv(-1000,{type:'creditnota'})],'2026-12',25000,'2026-12-08').achieved,-1000);
+assert.equal(brusselsDate(new Date('2026-12-31T23:30:00Z')),'2027-01-01');
+assert.throws(()=>monthlyGoal([],'2026-13'));assert.throws(()=>monthlyGoal([],'2026-12',0));
+console.log('Monthly goal: credit notes, exclusions, month boundaries, leap year, exceeded goal and Brussels timezone passed.');

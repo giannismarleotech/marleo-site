@@ -1,0 +1,12 @@
+const {JSDOM}=require(process.env.HQ_JSDOM_MODULE||'jsdom');
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const dom=new JSDOM('<div class="cc-quick-nav"></div>',{runScripts:'outside-only',url:'https://marleo.tech/hq/'}),w=dom.window;
+w.SESSION={role:'admin'};w.CLOUD={uid:'owner-fixture'};w.VIEW='controlcenter';w.DATA={invoices:[],settings:{}};w.setInterval=()=>0;let saved=0;w.saveData=()=>saved++;w.toast=()=>{};
+vm.runInContext(fs.readFileSync('hq/monthly-goal-core.mjs','utf8').replace(/export /g,''),dom.getInternalVMContext());
+vm.runInContext("const OWNER='owner-fixture';\n"+fs.readFileSync('hq/monthly-goal.js','utf8').replace(/^import .*\n/gm,''),dom.getInternalVMContext());
+w.MarleoMonthlyGoal.mount();assert.equal(w.document.querySelectorAll('#monthly-goal').length,1);assert(w.document.querySelector('.mg-total').textContent.includes('25.000'));
+const form=w.document.querySelector('#mg-form');form.elements.target.value='30000';form.dispatchEvent(new w.Event('submit',{cancelable:true}));assert.equal(saved,1);assert.equal(Object.values(w.DATA.settings.monthlyGoals)[0],30000);
+w.MarleoMonthlyGoal.mount();assert.equal(w.document.querySelectorAll('#monthly-goal').length,1);
+w.DATA.invoices=[{type:'factuur',status:'betaald',date:vm.runInContext('brusselsDate()',dom.getInternalVMContext()),lines:[{q:1,p:10000}]}];w.MarleoMonthlyGoal.mount();assert(w.document.querySelector('.mg-total').textContent.includes('10.000'));
+w.document.querySelector('#monthly-goal').remove();w.SESSION.role='client';w.MarleoMonthlyGoal.mount();assert.equal(w.document.querySelector('#monthly-goal'),null);
+console.log('Goal UI: owner-only mounting, one bar, saved monthly override and invoice refresh passed.');
