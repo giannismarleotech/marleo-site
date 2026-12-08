@@ -24,3 +24,17 @@ test('Brussels aliases are accepted only in an own address, never merely as a pr
 test('a search finishes with evidence while Gemini would return MODEL_BUSY',async()=>{let calls=0;const writes=[];await executeJob({job:{id:'search',kind:'search',input:{criteria:{region:'Gent',sector:'machinebouw',limit:4}}},store:{stopped:async()=>false,update:async(id,v)=>writes.push(structuredClone(v))},search:{find:async()=>({results:[ruled],credits:1})},provider:{generate(){calls++;throw Object.assign(Error('busy'),{code:'MODEL_BUSY'})}}});assert.equal(calls,0);assert.equal(writes.at(-1).status,'completed');assert.equal(writes.at(-1).output.results.length,1);assert.equal(writes.at(-1).output.selectionMethod,'website-evidence-rules');});
 
 test('own contact forms count as contact channels without inventing an email address',()=>{const formHtml=html.replace('</main>','<form action="/contact"><input type="email" name="email"></form></main>');const id=companyMetadata(formHtml,source.url);assert.equal(id.contactForm,true);const noTel={...identity,telephone:''};const s={...ruled,identity:noTel,evidence:[{url:'https://demo.example.com/contact',text:'Demo Metaal 9000 Gent',identity:{...id,telephone:''}}]};assert.equal(selectCompanies([s],{region:'Gent',sector:'machinebouw'},isCompanySource).results[0].contactUrl,'https://demo.example.com/contact');});
+
+test('marketplaces and support organisations cannot impersonate factories',()=>{
+ for(const [name,activity] of [
+ ['Overnamemarkt','Wij bieden bedrijven te koop met productiecapaciteit.'],
+ ['Sociale InnovatieFabriek','De Sociale InnovatieFabriek ondersteunt sociaal innovatoren en sociaal ondernemers.'],
+ ['Factory Network','Our customers manufacture aircraft.'],
+ ['Fabriek Studio','Wij ontwerpen websites.'],
+ ['Business Market','A manufacturer of bread is offered for sale.']]){
+  const id={...identity,name,activity};const s={...ruled,identity:id,evidence:[{...ruled.evidence[0],identity:id}]};
+  assert.equal(selectCompanies([s],{region:'Gent',sector:'fabriek'},isCompanySource).results.length,0,name);
+ }
+ const id={...identity,activity:'Wij produceren metalen onderdelen in onze fabriek.'};
+ assert.equal(selectCompanies([{...ruled,identity:id}],{region:'Gent',sector:'fabriek'},isCompanySource).results.length,1);
+});

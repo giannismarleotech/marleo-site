@@ -24,7 +24,24 @@ export function companyMetadata(html,url){
 export function regionAliases(region){return String(region||'').split(/[,;]|\s+(?:en|of|or)\s+/i).map(norm).map(s=>s.replace(/^(rond|regio|omgeving|in de buurt van|in) /,'')).filter(s=>s.length>=3).flatMap(s=>/^(brussel|brussels|bruxelles)$/.test(s)?['brussel','brussels','bruxelles']:/^(gent|ghent)$/.test(s)?['gent','ghent']:/^(belgie|belgium|belgique)$/.test(s)?['belgie','belgium','belgique']:[s]);}
 const inRegion=(text,region)=>regionAliases(region).some(s=>(' '+norm(text)+' ').includes(' '+s+' '));
 export function sectorPattern(sector){const s=norm(sector);if(/machinebouw|machine builder|mechanical engineering/.test(s))return /machinebouw\w*|machine builders?|mechanical engineering|construction de machines|fabrication de machines|custom[\w\s-]{0,30}machines|machines op maat|cnc[\w\s-]{0,12}machines/i;if(/metaal|metal/.test(s))return /metaal\w*|metal\w*|steel fabrication|staal\w*|lassen|welding/i;if(/productie|manufactur|fabriek|fabrikant|industrie/.test(s))return /productie\w*|manufactur\w*|fabriek\w*|fabrikant\w*|fabrication|produi(?:t|sons|re)|we produc\w*/i;if(/bouw|construct/.test(s))return /bouwbedrijf|aannemer\w*|construction|renovatie\w*|renovation\w*/i;if(/logistiek|logistic|transport/.test(s))return /logistiek\w*|logistics|transport\w*|warehous\w*/i;const words=s.split(' ').filter(w=>w.length>=4&&!['bedrijven','bedrijf','sector'].includes(w));return words.length?new RegExp('\\b(?:'+words.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\w*','i'):null;}
-function activityEvidence(text,sector){const pattern=sectorPattern(sector),match=pattern&&text.match(pattern);if(!match)return '';const at=match.index;return text.slice(Math.max(0,at-70),Math.min(text.length,at+match[0].length+130)).trim();}
+// Sector words alone (including a company name) never establish operating activity.
+export function unsuitableBusiness(identity){
+ const text=norm((identity?.name||'')+' '+(identity?.activity||'').slice(0,3500));
+ return /\b(overnameplatform|overnamemarkt|bedrijven te koop|bedrijf te koop|businesses for sale|business for sale|acquisition marketplace|bedrijvengids|ledenorganisatie|brancheorganisatie|vereniging|federatie|association|chamber of commerce|vzw|asbl)\b/.test(text)||/ondersteunt.{0,50}(innovatoren|ondernemers)|ondersteunen.{0,50}(innovatoren|ondernemers)|platform.{0,50}(overnames|bedrijfsovernames|ondernemers)|accompagne.{0,40}entrepreneurs/.test(text);
+}
+function activityEvidence(text,sector,name=''){
+ const pattern=sectorPattern(sector);if(!pattern)return '';
+ const industrial=/productie|manufactur|fabriek|fabrikant|industrie|machinebouw|metaal|metal/.test(norm(sector));
+ // Search complete statements, strip identity so InnovatieFabriek cannot match fabriek.
+ const withoutName=name?text.split(name).join(' '):text;
+ for(const sentence of withoutName.split(/(?<=[.!?;])\s+|[\n\r]+/)){
+  const match=sentence.match(pattern);if(!match)continue;
+  if(/\b(klanten|our customers|our clients|te koop|overname|for sale|portfolio|partners|ondernemers|innovatoren)\b/i.test(sentence))continue;
+  if(industrial&&!/\b(wij|we|ons|onze|our|nous|notre|nos)\b.{0,100}\b(producer\w*|produc\w*|manufactur\w*|fabric\w*|bouwen|bouwt|ontwikkel\w*|ontwerp\w*|maken|assembl\w*|usine|fabriek|production|productie|machines op maat)|\b(manufacturer of|fabricant de|producent van|fabrikant van|gespecialiseerd in|speciali[sz]ed in|speciali[sz]es in|specialiste de)\b/i.test(sentence))continue;
+  const at=match.index;return sentence.slice(Math.max(0,at-100),Math.min(sentence.length,at+match[0].length+180)).trim();
+ }
+ return '';
+}
 function addressEvidence(s,region){
  for(const e of s.evidence||[]){if(e.identity?.address&&inRegion(e.identity.address,region))return {text:e.identity.address,url:e.url};}
  // An address must contain a postal code and occur on the official home/contact page.
@@ -36,9 +53,9 @@ export function selectCompanies(sources,criteria,isCompanySource){
  const results=[],rejected=[],seen=new Set();
  for(const s of sources){let reason='';const id=s.identity||s.evidence?.[0]?.identity;const all=(s.evidence||[]).map(e=>e.text).join(' ');
   if(!s.pageRead)reason='Bedrijfswebsite kon niet worden gelezen.';
-  else if(!isCompanySource(s)||id?.article||/\b(vereniging|federatie|bedrijvengids|brancheorganisatie|association|chamber of commerce|members directory)\b/i.test((id?.activity||'').slice(0,2000)))reason='Artikel, gids, vereniging of andere ongeschikte bron.';
+  else if(!isCompanySource(s)||id?.article||unsuitableBusiness(id)||/\b(vereniging|federatie|bedrijvengids|brancheorganisatie|association|chamber of commerce|members directory)\b/i.test((id?.activity||'').slice(0,2000)))reason='Artikel, gids, vereniging of andere ongeschikte bron.';
   else if(!id?.name)reason='Geen voldoende duidelijke eigen bedrijfsidentiteit op de website.';
-  const activity=activityEvidence(id?.activity||'',criteria.sector),address=addressEvidence(s,criteria.region);
+  const activity=activityEvidence(id?.activity||'',criteria.sector,id?.name),address=addressEvidence(s,criteria.region);
   if(!reason&&!activity)reason='Gevraagde activiteit niet bevestigd op de eigen bedrijfspagina.';
   if(!reason&&!address)reason='Geen eigen vestigingsadres in de gevraagde regio aangetroffen.';
   const domain=s.domain||host(s.url),ownEmail=new RegExp('[A-Z0-9._%+-]+@(?:[A-Z0-9-]+\\.)*'+domain.replace(/\./g,'\\.')+'\\b','i').test(all);
@@ -46,7 +63,7 @@ export function selectCompanies(sources,criteria,isCompanySource){
   if(!reason&&!ownEmail&&!id.telephone&&!contactPage)reason='Geen eigen zakelijk contactgegeven bevestigd.';
   if(!reason&&/CRM software|AI solutions|IT services|IT consultancy|webdesign|software development/i.test((id.activity||'').slice(0,1600)))reason='Aanbieder van vergelijkbare IT-diensten; geen passende eindklant.';
   if(reason){rejected.push({domain,reason});continue;}if(seen.has(domain))continue;seen.add(domain);
-  results.push({...s,title:id.name,name:id.name,status:'company_candidate',excerpt:activity,fitReason:'Eigen bedrijfspagina vermeldt '+criteria.sector+'; een eigen vestigingsadres past bij '+criteria.region+'.',activityQuote:activity,activitySource:s.url,regionQuote:address.text,regionSource:address.url,opportunity:'Nog te onderzoeken: '+(criteria.need||'welk administratief of operationeel proces tijd kost')+'. Geen bevestigde behoefte of koopintentie.',questions:['Hoe wordt dit proces vandaag opgevolgd?','Waar ontstaan handwerk, fouten of vertragingen?'],contactUrl:contactPage?.url||'',selectionMethod:'website-evidence-rules',verification:'Bedrijfswebsite gecontroleerd; geen registercontrole of bevestigde interesse.'});
+  results.push({...s,title:id.name,name:id.name,status:'company_candidate',excerpt:activity,fitReason:'Eigen operationele activiteit past bij '+criteria.sector+'; een eigen vestigingsadres past bij '+criteria.region+'.',activityQuote:activity,activitySource:s.url,regionQuote:address.text,regionSource:address.url,opportunity:'Nog te onderzoeken: '+(criteria.need||'welk administratief of operationeel proces tijd kost')+'. Geen bevestigde behoefte of koopintentie.',questions:['Hoe wordt dit proces vandaag opgevolgd?','Waar ontstaan handwerk, fouten of vertragingen?'],contactUrl:contactPage?.url||'',qualificationVersion:3,selectionMethod:'website-evidence-rules',verification:'Bedrijfswebsite gecontroleerd; geen registercontrole of bevestigde interesse.'});
  }
  return {results:results.slice(0,Math.min(4,criteria.limit||4)),rejected,selectionMethod:'website-evidence-rules',model:null,summary:'Selectie op eigen bedrijfsidentiteit, activiteit, vestigingsadres en contactgegeven. Geen AI-aanvraag nodig.'};
 }
