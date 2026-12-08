@@ -413,6 +413,9 @@ def case_website_shot(p):
 def case_page(lang, i):
     portfolio = WEBSITE_CARDS + PORTFOLIO
     p = portfolio[i]; ct = CASE_T[lang]; li = ['nl', 'en', 'fr'].index(lang); sub, body = p[lang]
+    if p.get('slug') == 'het-verkoopbureau':
+        from verkoopbureau import render
+        return render(lang,globals())
     sector, _, loc = sub.partition(' · ')
     slug = 'projecten/' + p.get('slug', slugify(p['name']))
     feats = [CASE_F[k][li] for k in CASE_C.get(p['img'], [])] + [CASE_F[k][li] for k in ('mobile', 'seo', 'ssl')]

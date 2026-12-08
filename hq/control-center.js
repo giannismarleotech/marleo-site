@@ -1,4 +1,4 @@
-import {checked} from './prospects.js?v=20261208';
+import {checked} from './prospects.js?v=20261208-cards';
 import './monthly-goal.js?v=20261208-3';
 import './operations.js?v=20261125-1';
 import './autopilot.js?v=20261125-office3d2';

@@ -156,6 +156,11 @@ DEEP = {
 # ---------------------------------------------------------------------------
 # Portfolio: client website projects and available public links. img = key in shots folder (s_<img>_d.png / _m.png)
 PORTFOLIO = [
+ dict(name='Het Verkoopbureau', slug='het-verkoopbureau', url='https://crm-het-verkoopbureau.giannismarleotech.workers.dev/', img='het-verkoopbureau', desktop_only=True,
+  nl=('CRM op maat · B2B sales', 'Een centrale werkplek voor prospecten, campagnes, bellijsten, gesprekregistratie en commerciële opvolging.'),
+  en=('Custom CRM · B2B sales', 'A central workspace for prospects, campaigns, call lists, conversation logging and sales follow-up.'),
+  fr=('CRM sur mesure · Vente B2B', 'Un espace central pour les prospects, campagnes, listes d’appels, échanges et suivi commercial.')),
+
  dict(name='Nabili Air', url='https://nabili-air.be/', img='nabili-air',
   nl=('Airless spuitwerken · Deinze', 'Een donkere website met werffoto’s en uitleg over airless spuitwerken voor muren, plafonds en gevels.'),
   en=('Airless spraying · Deinze', 'A dark website with project photography and a guide to airless finishes for walls, ceilings and façades.'),
