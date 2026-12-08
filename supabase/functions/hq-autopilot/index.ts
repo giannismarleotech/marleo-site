@@ -1,3 +1,4 @@
+import {createCloudProvider} from '../hq-agent-run/cloud-provider.mjs';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {createClient} from 'npm:@supabase/supabase-js@2.108.2';
 import {createSearch} from '../hq-agent-jobs/search.mjs';
@@ -31,10 +32,10 @@ Deno.serve(async(req:Request)=>{
   const inserted=await db.from('hq_agent_jobs').insert({user_id:OWNER,client_request_id:crypto.randomUUID(),kind:'search',title:('Automatische zoekronde · '+criteria.sector+' · '+criteria.region).slice(0,250),input:{criteria,automatic:true},status:'queued'}).select().single();
   if(inserted.error?.code==='23505')return reply({ok:true,skipped:'active_job'});const job=checked(inserted);
   const task=async()=>{
-   const history=checked(await db.from('hq_agent_jobs').select('output').eq('user_id',OWNER).eq('kind','search').eq('status','completed').order('created_at',{ascending:false}).limit(600));
-   const seen=history.flatMap((j:any)=>(j.output?.results||[]).map((r:any)=>r.domain));
+   const history=checked(await db.from('hq_agent_jobs').select('results:output->results').eq('user_id',OWNER).eq('kind','search').eq('status','completed').order('created_at',{ascending:false}).limit(600));
+   const seen=history.flatMap((j:any)=>(j.results||[]).map((r:any)=>r.domain));
    const store={stopped:async(id:string)=>{const [j,c]=await Promise.all([db.from('hq_agent_jobs').select('status').eq('id',id).eq('user_id',OWNER).single(),db.from('hq_autopilot').select('enabled').eq('user_id',OWNER).single()]);return checked(j).status==='stopped'||!checked(c).enabled;},update:async(id:string,v:any)=>{if(v.status==='completed'){Object.assign(v.output,deduplicate(v.output.results,seen));v.output.automatic=true;}checked(await db.from('hq_agent_jobs').update(v).eq('id',id).eq('user_id',OWNER).neq('status','stopped'));}};
-   await executeJob({job,store,provider:null,search,reader});
+   const budget=AbortSignal.timeout(125000);const provider=createCloudProvider({groqKey:Deno.env.get('GROQ_API_KEY'),geminiKey:Deno.env.get('GEMINI_API_KEY'),geminiModel:Deno.env.get('MARLEO_AGENT_MODEL'),fetcher:(url:any,options:any)=>fetch(url,{...options,signal:AbortSignal.any([budget,options.signal])})});await executeJob({job,store,provider,search,reader});
    const done=checked(await db.from('hq_agent_jobs').select('status,output,error_code').eq('id',job.id).single());
    if(done.status==='running'){checked(await db.from('hq_agent_jobs').update({status:'stopped',step:'Automatisering gepauzeerd',finished_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',job.id).eq('user_id',OWNER));}
    const quota=['SEARCH_QUOTA','SEARCH_KEY','SEARCH_KEY_MISSING'].includes(done.error_code);
