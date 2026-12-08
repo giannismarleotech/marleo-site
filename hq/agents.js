@@ -1,4 +1,4 @@
-import {renderProspects,profile,editProfile,checked} from './prospects.js?v=20261208-stability';
+import {renderProspects,profile,editProfile,checked} from './prospects.js?v=20261208-directory';
 import {OWNER,ROLES,sourceUrl,buildMessages,recordFingerprint,normalizeSources,dueRecords,newTask,parseCompletion} from './agents-core.js?v=20261125-research';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LABELS={new:'Nog te benaderen',emailed:'E-mail gestuurd',replied:'Reactie ontvangen',meeting:'Gesprek gepland',proposal:'Voorstel besproken',won:'Opdracht bevestigd',closed:'Afgesloten'};

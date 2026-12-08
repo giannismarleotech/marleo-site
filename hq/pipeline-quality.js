@@ -1,7 +1,7 @@
 /* Missing search data is not evidence that a company has no website. */
 (function(){
  function valid(value){try{var raw=String(value||'').trim();if(!raw||/\s/.test(raw))return '';var u=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);return /^https?:$/.test(u.protocol)&&u.hostname.includes('.')&&!u.username&&!u.password?u.href:'';}catch(e){return '';}}
- window.pipelineWebsite=function(d){var direct=valid(d.website);if(direct)return direct;var note=/Website:\s*(https?:\/\/[^\s<>]+)/i.exec(d.note||'');if(note&&valid(note[1]))return valid(note[1]);var c=d.customerId&&(window.DATA?.customers||[]).find(function(c){return c.id===d.customerId;});return c?valid(c.website):'';};
+ window.pipelineWebsite=function(d){if(window.MarleoDirectory)return MarleoDirectory.website(d)||MarleoDirectory.website(MarleoDirectory.customer(d)||{});var direct=valid(d.website);if(direct)return direct;var note=/Website:\s*(https?:\/\/[^\s<>]+)/i.exec(d.note||'');if(note&&valid(note[1]))return valid(note[1]);var c=d.customerId&&(window.DATA?.customers||[]).find(function(c){return c.id===d.customerId;});return c?valid(c.website):'';};
  window.pipelineWebsiteLabel=function(d){return pipelineWebsite(d)?'Website geregistreerd · kwaliteit nog te controleren':'Website nog te controleren';};
  window.leadHasWeb=function(d){return !!pipelineWebsite(d);};
  window.leadSituation=function(d){return pipelineWebsite(d)?'ok':'unknown';};

@@ -694,7 +694,7 @@ async function cloudPull(initial){
     if(newest)CLOUD.lastPull=newest;
     if(pushBack){cloudPushChanged()}
     if(changed){migrate(DATA);_saveDataLocal();
-      if(!initial){toast('☁️ Bijgewerkt vanaf een ander toestel');if(typeof VIEW!=='undefined'&&VIEW&&!document.querySelector('.modal-backdrop.open'))go(VIEW)}}
+      if(!initial&&window.hqDataUpdated)hqDataUpdated()}
     cloudSetStatus('☁️ Gesynchroniseerd '+new Date().toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'}));
   }catch(e){cloudSetStatus('Sync-fout: '+(e.message||e),true)}
   CLOUD.busy=false;
@@ -6702,8 +6702,9 @@ async function rAnalytics(){
 }
 (function(){var i=MENU_ADMIN.findIndex(function(m){return m[0]==='analytics'});if(i>=0)MENU_ADMIN[i][1]='Websitestatistieken'})();
 </script>
-<script src="pipeline-quality.js?v=20261208-1"></script>
-<script src="enterprise.js?v=20261208-stability"></script>
+<script src="pipeline-quality.js?v=20261208-2"></script>
+<script src="crm-directory.js?v=20261208-1"></script>
+<script src="enterprise.js?v=20261208-directory"></script>
 <script src="bank-manual.js"></script>
 <link rel="stylesheet" href="seo.css">
 <script type="module" src="seo.mjs"></script>
