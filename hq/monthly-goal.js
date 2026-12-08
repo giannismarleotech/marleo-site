@@ -54,3 +54,15 @@ function renderYear(){
 const content=document.getElementById('mainArea');if(content)new MutationObserver(mount).observe(content,{childList:true});
 const oldLogout=window.logout;window.logout=function(){document.getElementById('mg-mini')?.remove();pinned=false;selected=brusselsDate().slice(0,7);return oldLogout.apply(this,arguments);};
 mount();
+
+// Goals must work even when a separate agents import fails or arrives later.
+if(!MENU_ADMIN.some(item=>item[0]==='goals'))MENU_ADMIN.unshift(['goals','Doelen',window.IC?.dash||'']);
+const goalGo=window.go;window.go=function(view){
+ if(view==='goals'&&allowed()){
+  VIEW=view;render();
+  document.querySelectorAll('#navmenu [data-v]').forEach(button=>button.classList.toggle('active',button.dataset.v===view));
+  document.getElementById('sidebar')?.classList.remove('open');window.scrollTo(0,0);return;
+ }
+ const result=goalGo.apply(this,arguments);mount();return result;
+};
+if(allowed()){buildMenu();mount();}

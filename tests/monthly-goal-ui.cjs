@@ -2,7 +2,7 @@ const {JSDOM}=require(process.env.HQ_JSDOM_MODULE||'jsdom');
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 (async()=>{
 const dom=new JSDOM('<main id="mainArea"><h1>Control Center</h1></main>',{runScripts:'outside-only',url:'https://marleo.tech/hq/'}),w=dom.window;
-w.SESSION={role:'admin'};w.CLOUD={uid:'owner-fixture'};w.VIEW='controlcenter';w.DATA={invoices:[],settings:{}};w.setInterval=()=>0;let saved=0;w.saveData=()=>saved++;w.toast=()=>{};w.logout=()=>{w.SESSION=null;};w.main=()=>w.document.querySelector('main');w.go=v=>{w.VIEW=v;if(v==='goals')w.MarleoMonthlyGoal.render();else w.main().innerHTML='<h1>'+v+'</h1>';};
+w.MENU_ADMIN=[];w.buildMenu=()=>{};w.scrollTo=()=>{};w.SESSION={role:'admin'};w.CLOUD={uid:'owner-fixture'};w.VIEW='controlcenter';w.DATA={invoices:[],settings:{}};w.setInterval=()=>0;let saved=0;w.saveData=()=>saved++;w.toast=()=>{};w.logout=()=>{w.SESSION=null;};w.main=()=>w.document.querySelector('main');w.go=v=>{w.VIEW=v;if(v==='goals')w.MarleoMonthlyGoal.render();else w.main().innerHTML='<h1>'+v+'</h1>';};
 vm.runInContext(fs.readFileSync('hq/monthly-goal-core.mjs','utf8').replace(/export /g,''),dom.getInternalVMContext());
 vm.runInContext("const OWNER='owner-fixture';\n"+fs.readFileSync('hq/monthly-goal.js','utf8').replace(/^import .*\n/gm,''),dom.getInternalVMContext());
 assert.equal(w.document.querySelectorAll('#mg-mini').length,1);assert.equal(w.document.querySelector('#monthly-goal'),null);

@@ -1,4 +1,4 @@
-import './monthly-goal.js?v=20261208-2';
+import './monthly-goal.js?v=20261208-3';
 import './operations.js?v=20261125-1';
 import './autopilot.js?v=20261125-office3d2';
 import {OWNER,ROLES,recordFingerprint} from './agents-core.js?v=20261125-research';
