@@ -2284,7 +2284,7 @@ function vDeal(id){
   '<div><div class="lbl">Plaats</div>'+esc(d.plaats||', ')+'</div>'+
   '<div><div class="lbl">Categorie</div>'+esc(d.cat||', ')+'</div>'+
   (d.rating?'<div><div class="lbl">Rating</div>'+esc(String(d.rating))+'\u2605'+(d.reviews?' ('+esc(String(d.reviews))+')':'')+'</div>':'')+
-  (d.online?'<div><div class="lbl">Online</div>'+esc(d.online)+'</div>':'')+
+  (d.online?'<div><div class="lbl">Online</div>'+esc(pipelineWebsiteLabel(d))+'</div>':'')+
   (d.prio?'<div><div class="lbl">Prioriteit</div>'+esc(String(d.prio))+'</div>':'')+
   '<div><div class="lbl">Laatste contact</div>'+(d.laatstContact?fmtD(d.laatstContact):'nog niet')+(d.kanaal?' \u00b7 '+esc(d.kanaal):'')+'</div>'+
   '<div><div class="lbl">Volgende actie</div>'+(d.volgendeActie?esc(d.volgendeActie):', ')+(d.follow?' ('+fmtD(d.follow)+')':'')+'</div>'+
@@ -2495,7 +2495,7 @@ function rLeads(){
     var known=lfIsKnown(l);
     var col=lfScoreColor(l.score);
     var flags=(l.flags||[]).slice(0,4).map(function(f){return '<span class="pill concept">'+esc(f)+'</span>'}).join('');
-    var web=l.website?(l.siteSource==='gevonden'?'<span class="pill lead" title="Niet op hun Google-profiel, gevonden via hun naam">\ud83d\udd0e zelf gevonden</span> ':'')+'<a href="'+esc(l.website)+'" target="_blank" rel="noopener" style="color:#60A5FA">'+esc(l.website.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''))+'</a>':'<span class="pill vervallen">geen website</span>';
+    var web=l.website?(l.siteSource==='gevonden'?'<span class="pill lead" title="Niet op hun Google-profiel, gevonden via hun naam">\ud83d\udd0e zelf gevonden</span> ':'')+'<a href="'+esc(l.website)+'" target="_blank" rel="noopener" style="color:#60A5FA">'+esc(l.website.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''))+'</a>':'<span class="pill">Website nog te controleren</span>';
     var meta=(l.info&&l.info.mail?'<span class="hint">'+esc(l.info.mail)+(l.info.cms?' \u00b7 '+esc(l.info.cms):'')+'</span>':'')+(l.rating?'<span class="hint"> \u00b7 '+esc(l.rating)+'\u2605 ('+(l.reviews||0)+')</span>':'');
     var waTxt=l.tel?(typeof waMsg==='function'?waMsg(Object.assign({},l,{segment:LFMODE==='it'?'it':'web'})):''):'';
     var waUrl=l.tel?'https://wa.me/'+telDigits(l.tel)+'?text='+encodeURIComponent(waTxt):'';
@@ -2548,7 +2548,7 @@ var list=(Array.isArray(j)?j:(j.leads||j.results||[])).slice(0,n);
   }catch(e){toast('Leadfinder-fout: '+e.message,true)}
   LEADS_BUSY=false;rLeads();
 }
-function lfOnline(l){if(l.mode==='it')return 'IT-risico '+l.score+'/100';return !l.website?'Geen website':l.score>=70?'Kapotte/zeer zwakke website':l.score>=40?'Verouderde website':'Website ok'}
+function lfOnline(l){return pipelineWebsiteLabel(l)}
 async function lfAdd(i,silent){
   var l=LEADS[i];if(!l||lfIsKnown(l)){if(!silent)toast('Staat al in je CRM');return}
   var o={id:nid('deal'),naam:l.naam,tel:l.tel||'',email:'',plaats:l.plaats||'',cat:(l.mode==='it'?'IT & security \u00b7 ':'')+(l.cat||''),stage:'nieuw',value:l.mode==='it'?990:279,
@@ -2789,7 +2789,7 @@ function dealCard(d){
   var contact=d.kanaal?'<span class="cbadge" title="'+esc(d.kanaal)+(d.laatstContact?' op '+fmtD(d.laatstContact):'')+'">'+(ico[d.kanaal]||'✓')+'</span>':'';
   var days=d.laatstContact?Math.floor((new Date(t)-new Date(d.laatstContact))/864e5):null;
   return '<div class="dealcard'+(late?' late':'')+'" draggable="true" ondragstart="pipeDrag(event,\''+d.id+'\')" onclick="vDeal(\''+d.id+'\')">'+
-  '<b>'+esc(d.naam)+'</b> '+contact+(d.kanaal==='Website'?'<span class="pill hoog" style="font-size:.6rem;margin-left:4px">aanvraag</span>':'')+'<div class="dmeta">'+esc(d.cat||'')+(d.plaats?' · '+esc(d.plaats):'')+(d.online?' · '+esc(d.online):'')+'</div>'+
+  '<b>'+esc(d.naam)+'</b> '+contact+(d.kanaal==='Website'?'<span class="pill hoog" style="font-size:.6rem;margin-left:4px">aanvraag</span>':'')+'<div class="dmeta">'+esc(d.cat||'')+(d.plaats?' · '+esc(d.plaats):'')+(d.online?' · '+esc(pipelineWebsiteLabel(d)):'')+'</div>'+
   '<div class="drow"><span>'+eur(d.value)+'</span>'+(d.follow?'<span class="'+(late?'flate':'fok')+'">⏰ '+fmtD(d.follow)+'</span>':(days!==null?'<span class="fok">'+days+'d geleden</span>':''))+'</div>'+
   (d.volgendeActie?'<div class="dnext">→ '+esc(d.volgendeActie)+'</div>':'')+
   '<div class="dacts">'+(d.tel?(isMobile(d.tel)?'<button title="WhatsApp" onclick="quickContact(event,\''+d.id+'\',\'WhatsApp\')">💬</button>':'')+'<button title="Gebeld" onclick="quickContact(event,\''+d.id+'\',\'Gebeld\')">📞</button>':'')+(d.email?'<button title="Mail" onclick="quickContact(event,\''+d.id+'\',\'E-mail\')">✉</button>':'')+(d.stage!=='gewonnen'&&d.stage!=='verloren'?'<button title="Volgende fase" onclick="quickNext(event,\''+d.id+'\')">→</button>':'')+'</div></div>';
@@ -4152,7 +4152,7 @@ function newcoDel(id){DATA.newco=(DATA.newco||[]).filter(function(x){return x.id
 function newcoToDeal(id){var x=newcoGet(id);if(!x)return;
   var d={id:nid('deal'),naam:x.name,tel:'',email:'',plaats:x.city||'',cat:'Nieuw bedrijf · '+(x.sector||''),stage:'nieuw',value:279,segment:'web',vat:x.vat,
     note:'Pas gestart'+(x.start?' op '+fmtD(x.start):'')+'. '+(x.sector||'')+(x.street?'\n'+x.street+', '+x.zip+' '+x.city:''),
-    online:'Nieuw bedrijf, wellicht nog geen website',prio:'Normaal',follow:today(),
+    online:'Website nog te controleren',prio:'Normaal',follow:today(),
     log:[{t:Date.now(),txt:'🏢 Uit "Nieuwe bedrijven" (KBO), gestart '+(x.start?fmtD(x.start):'?')}],created:Date.now()};
   DATA.deals.push(d);x.status='gecontacteerd';saveData();cloudPushChanged&&cloudPushChanged();logAct('Nieuw bedrijf naar pipeline: '+x.name);toast('✅ '+x.name+' staat in je pipeline');rNewco();
 }
@@ -4626,7 +4626,7 @@ function p3Row(d){var r=dealRegion(d);var seg=(typeof dealSeg==='function')?deal
   var fo=dFollow(d);var next=fo?'<span class="'+(fo<=t?'late':'')+'">⏰ '+fmtD(fo).slice(0,5)+'</span> '+esc(d.volgendeActie||'Opvolgen'):(dOpen(d)?(d.stage==='nieuw'&&!dContacted(d)?'<span class="no">→ Eerste bericht sturen</span>':(dDue(d)?'<span class="late">→ Opvolgen (geen reactie)</span>':'<span class="sb">+ volgende stap plannen</span>')):'<span class="sb">–</span>');
   var place=[r.stad,r.be?provShort(r.prov):r.land].filter(Boolean).join(' · ');
   return '<div class="p3r"><div class="bar" style="background:'+col+'"></div>'+
-   '<div class="c1" style="min-width:0"><div class="nm" onclick="vDeal(\''+id+'\')" title="'+esc(d.naam)+'">'+esc(d.naam)+'</div><div class="sb">📍 '+esc(place||'?')+(d.cat?' · '+esc(d.cat):'')+(d.value?' · '+eur(d.value):'')+'</div></div>'+
+   '<div class="c1" style="min-width:0"><div class="nm" onclick="vDeal(\''+id+'\')" title="'+esc(d.naam)+'">'+esc(d.naam)+'</div><div class="sb">📍 '+esc(place||'?')+(d.cat?' · '+esc(d.cat):'')+(d.value?' · '+eur(d.value):'')+'</div><div class="sb">'+pipelineWebsiteHTML(d)+'</div></div>'+
    '<div class="c2"><select onchange="pipeStageSet(\''+id+'\',this.value)">'+STAGES.map(function(s){return '<option value="'+s[0]+'" '+(s[0]===d.stage?'selected':'')+'>'+s[1]+'</option>'}).join('')+'</select></div>'+
    '<div class="c3" style="min-width:0">'+contact+'</div>'+
    '<div class="c4" style="min-width:0"><div class="nx" onclick="pUpd(\''+id+'\')">'+next+'</div>'+(n?'<div class="nt" onclick="pUpd(\''+id+'\')" title="'+esc(n.note)+'">📝 '+esc(n.note)+'</div>':'')+'</div>'+
@@ -6273,7 +6273,7 @@ function wrStart(){WR.mode=document.getElementById('wr_mode').value;WR.seg=docum
   WR.list=wrQueue().slice(0,WR.max);WR.i=0;WR.sent=0;if(!WR.list.length){toast('Geen leads met gsm-nummer in deze selectie');return}closeM();setTimeout(wrShow,60)}
 function wrShow(){var d=WR.list[WR.i];if(!d){wrDone();return}
   var msg=WR.mode==='opvolgen'?wrFollowMsg(d):waMsg(d);
-  var info=[d.cat,d.plaats||leadCity(d),d.rating?('★ '+d.rating+(d.reviews?' ('+d.reviews+')':'')):'',d.website?'site: '+String(d.website).replace(/^https?:\/\//,'').slice(0,40):'geen website'].filter(Boolean).join(' · ');
+  var info=[d.cat,d.plaats||leadCity(d),d.rating?('★ '+d.rating+(d.reviews?' ('+d.reviews+')':'')):'',pipelineWebsiteLabel(d)].filter(Boolean).join(' · ');
   var last=(d.contacten||[]).slice(-1)[0];
   openM('💬 '+(WR.i+1)+' / '+WR.list.length+' · '+esc(d.naam),
   '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px"><div class="hint" style="margin:0">'+esc(info)+'</div><div class="hint" style="margin:0">📱 '+esc(d.tel)+'</div></div>'+
@@ -6702,6 +6702,7 @@ async function rAnalytics(){
 }
 (function(){var i=MENU_ADMIN.findIndex(function(m){return m[0]==='analytics'});if(i>=0)MENU_ADMIN[i][1]='Websitestatistieken'})();
 </script>
+<script src="pipeline-quality.js?v=20261208-1"></script>
 <script src="enterprise.js?v=20261208-stability"></script>
 <script src="bank-manual.js"></script>
 <link rel="stylesheet" href="seo.css">
