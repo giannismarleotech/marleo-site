@@ -105,3 +105,5 @@ window.go=function(v){
  document.getElementById('sidebar')?.classList.remove('open');window.scrollTo(0,0);
 };
 if(owner()){buildMenu();if(new URLSearchParams(location.search).get('view')==='websiteleads')go('websiteleads');}
+
+import('./website-contact-search.js?v=20261209-contacts2');
