@@ -201,3 +201,10 @@ html[data-hq-ui="clarity"] #sidebar .brand b{color:var(--text)!important;font-si
 html[data-hq-ui="clarity"] #sidebar .brand{border-bottom-color:var(--line)!important}
 html[data-hq-ui="clarity"] :is(.cc-kicker,.lf-kicker,.dossier-eyebrow){color:var(--orange)!important}
 html[data-hq-ui="clarity"][data-theme="light"] :is(.cc-kicker,.lf-kicker,.dossier-eyebrow){color:#9a461c!important}
+
+html[data-hq-ui="clarity"] #mainArea .btn:not(.subtle):not(.danger),
+html[data-hq-ui="clarity"] #mBox .btn:not(.subtle):not(.danger){
+ background:linear-gradient(100deg,#ff8a2b,#ff2a86)!important;color:#211321!important;border-color:#ff6089!important
+}
+html[data-hq-ui="clarity"] #mainArea .btn.subtle{background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line)!important}
+html[data-hq-ui="clarity"][data-theme="dark"] #mainArea .cc-kicker{color:#ff8a2b!important}
