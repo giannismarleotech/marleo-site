@@ -16,7 +16,7 @@
 }
 html[data-hq-ui] body{background:var(--bg)!important;color:var(--text)!important;font-family:var(--body)!important;font-size:15px!important;line-height:1.6!important}
 html[data-hq-ui] :is(#mainArea,#pipeline-workspace,.cc-workspace,.gh-workspace,.pr-workspace,.ag-workspace,.cd-workspace,.lf,.ep-workspace){
- --text:inherit;--muted:#5e566d; color:var(--text)!important;font-family:var(--body)!important;
+ color:var(--text)!important;font-family:var(--body)!important;
 }
 html[data-hq-ui] #mainArea{background:var(--bg)!important;max-width:none!important;width:100%;min-width:0;padding:30px 32px 90px!important}
 html[data-hq-ui] #appView.active{grid-template-columns:252px minmax(0,1fr)}
