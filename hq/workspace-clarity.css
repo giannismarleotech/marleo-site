@@ -208,3 +208,101 @@ html[data-hq-ui="clarity"] #mBox .btn:not(.subtle):not(.danger){
 }
 html[data-hq-ui="clarity"] #mainArea .btn.subtle{background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line)!important}
 html[data-hq-ui="clarity"][data-theme="dark"] #mainArea .cc-kicker{color:#ff8a2b!important}
+
+/* Control refinement: clear action hierarchy, calmer light surfaces, visible states. */
+html[data-hq-ui="clarity"][data-theme="light"]{
+ --bg:#f1eef2!important;--bg2:#ffffff!important;--panel:#fffdfd!important;--panel2:#ece6ed!important;
+ --text:#2c2130!important;--muted:#65566a!important;--line:#d5c7d7!important
+}
+html[data-hq-ui="clarity"][data-theme="light"] #growth-prospects{
+ --gh-ink:#2c2130;--gh-muted:#65566a;--gh-surface:#fffdfd;--gh-input:#fff;--gh-selected:#fff1f6;--gh-line:#d5c7d7;--gh-accent:#8e2450
+}
+html[data-hq-ui="clarity"] #mainArea .btn,
+html[data-hq-ui="clarity"] #mBox .btn,
+html[data-hq-ui="clarity"] #pipeline-workspace button:not(.pw-name):not(.pw-tab){
+ min-height:44px;padding:11px 17px!important;border-radius:11px!important;
+ font-size:14px!important;font-weight:650!important;line-height:1.35!important;
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ cursor:pointer;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease!important;
+ transform:none!important
+}
+html[data-hq-ui="clarity"] #mainArea .btn:not(.subtle):not(.danger),
+html[data-hq-ui="clarity"] #mBox .btn:not(.subtle):not(.danger),
+html[data-hq-ui="clarity"] #pipeline-workspace .pw-primary{
+ background:linear-gradient(105deg,#ff9b46,#ff4b92)!important;
+ color:#28101e!important;border:1px solid #ed6798!important;
+ box-shadow:0 3px 10px #ed39841a!important;font-weight:750!important
+}
+html[data-hq-ui="clarity"] #mainArea .btn.subtle,
+html[data-hq-ui="clarity"] #mBox .btn.subtle,
+html[data-hq-ui="clarity"] #pipeline-workspace button:not(.pw-primary):not(.pw-name):not(.pw-tab){
+ background:var(--bg2)!important;color:var(--text)!important;border:1px solid var(--line)!important;
+ box-shadow:0 1px 2px #24102908!important
+}
+html[data-hq-ui="clarity"] #mainArea .btn.subtle:hover,
+html[data-hq-ui="clarity"] #mBox .btn.subtle:hover,
+html[data-hq-ui="clarity"] #pipeline-workspace button:not(.pw-primary):not(.pw-name):not(.pw-tab):hover{
+ background:var(--panel2)!important;border-color:#c25b8c!important;box-shadow:0 0 0 1px #c25b8c33!important
+}
+html[data-hq-ui="clarity"] #mainArea .btn:not(.subtle):not(.danger):hover,
+html[data-hq-ui="clarity"] #mBox .btn:not(.subtle):not(.danger):hover{
+ filter:none;background:linear-gradient(105deg,#ffac64,#ff69a3)!important;box-shadow:0 4px 14px #f440872e!important
+}
+html[data-hq-ui="clarity"] #mainArea button:disabled,
+html[data-hq-ui="clarity"] #mBox button:disabled{
+ opacity:.45!important;cursor:not-allowed!important;box-shadow:none!important;filter:grayscale(.4)!important
+}
+html[data-hq-ui="clarity"] #mainArea button:focus-visible,
+html[data-hq-ui="clarity"] #mBox button:focus-visible{
+ outline:3px solid #e34b8a!important;outline-offset:3px!important
+}
+html[data-hq-ui="clarity"] #mainArea .btn.danger,
+html[data-hq-ui="clarity"] #mBox .btn.danger{
+ background:#a92b43!important;color:white!important;border-color:#a92b43!important
+}
+html[data-hq-ui="clarity"] #mainArea :is(.cc-quick-nav,.dossier-tabs,.pr-view-tabs,.cd-tabs){
+ background:var(--panel2)!important;border:1px solid var(--line);border-radius:13px;
+ padding:6px;gap:6px!important
+}
+html[data-hq-ui="clarity"] #mainArea :is(.cc-quick-nav,.dossier-tabs,.pr-view-tabs,.cd-tabs) button{
+ min-height:42px;padding:10px 15px;border:1px solid transparent!important;
+ border-radius:8px;background:transparent!important;color:var(--muted)!important;font-size:14px;font-weight:600;cursor:pointer
+}
+html[data-hq-ui="clarity"] #mainArea :is(.cc-quick-nav,.dossier-tabs,.pr-view-tabs,.cd-tabs) button:hover{
+ background:var(--panel)!important;color:var(--text)!important
+}
+html[data-hq-ui="clarity"] #mainArea :is(.dossier-tabs,.pr-view-tabs,.cd-tabs) button[aria-pressed=true],
+html[data-hq-ui="clarity"] #pipeline-workspace button[aria-pressed=true]{
+ background:#f9dfeb!important;color:#812447!important;border-color:#c05382!important;
+ box-shadow:inset 0 -3px #d13c7c!important;font-weight:750!important
+}
+html[data-hq-ui="clarity"][data-theme="dark"] #mainArea :is(.dossier-tabs,.pr-view-tabs,.cd-tabs) button[aria-pressed=true],
+html[data-hq-ui="clarity"][data-theme="dark"] #pipeline-workspace button[aria-pressed=true]{
+ background:#432237!important;color:#ffe0ef!important;border-color:#cb729c!important
+}
+html[data-hq-ui="clarity"] #growth-prospects :is(input,textarea,select){
+ min-height:46px;border-radius:11px!important;border-width:1px!important;
+ box-shadow:inset 0 1px 2px #24102905!important
+}
+html[data-hq-ui="clarity"] #growth-prospects :is(input,textarea,select):focus{
+ outline:3px solid #e4488b33!important;outline-offset:1px;border-color:#c83c7b!important
+}
+html[data-hq-ui="clarity"] #growth-prospects .gh-company{transition:border-color .15s,background .15s!important}
+html[data-hq-ui="clarity"] #growth-prospects .gh-company:hover{border-color:#d25c90!important}
+html[data-hq-ui="clarity"][data-theme="light"] #growth-prospects .gh-company[aria-pressed=true]{
+ background:#fff1f6!important;box-shadow:inset 4px 0 #ff8a2b,0 3px 14px #bc487215!important
+}
+html[data-hq-ui="clarity"][data-theme="light"] #growth-prospects .gh-tags span{
+ background:#f2e7ee!important;color:#773653!important;border-color:#ddc8d6!important
+}
+html[data-hq-ui="clarity"] #growth-prospects .gh-detail-actions{padding-bottom:18px;border-color:var(--gh-line)!important}
+html[data-hq-ui="clarity"] #growth-prospects .gh-detail-actions>b{font-size:15px!important}
+html[data-hq-ui="clarity"] #themeBtn,
+html[data-hq-ui="clarity"] #theme{
+ background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line)!important;
+ border-radius:10px;padding:9px 12px;min-height:40px;font-size:13px;font-weight:650;cursor:pointer
+}
+@media(max-width:600px){
+ html[data-hq-ui="clarity"] #mainArea .btn,html[data-hq-ui="clarity"] #mBox .btn{min-height:46px}
+ html[data-hq-ui="clarity"] #mainArea :is(.cc-quick-nav,.dossier-tabs,.pr-view-tabs,.cd-tabs){overflow-x:auto;max-width:100%}
+}
