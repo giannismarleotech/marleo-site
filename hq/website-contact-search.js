@@ -1,5 +1,5 @@
-import './europe-search.js?v=20261209-europe';
-import {mountLocation,openOutreach} from './europe-prospects.js?v=20261209-europe';
+import './europe-search.js?v=20261209-website-offer';
+import {mountLocation,openOutreach} from './europe-prospects.js?v=20261209-website-offer';
 
 /* Belgian location picker and source-linked contacts for the existing website finder. */
 const provinces={'10000':'Antwerpen','20001':'Vlaams-Brabant','20002':'Waals-Brabant','30000':'West-Vlaanderen','40000':'Oost-Vlaanderen','50000':'Henegouwen','60000':'Luik','70000':'Limburg','80000':'Luxemburg','90000':'Namen'};
