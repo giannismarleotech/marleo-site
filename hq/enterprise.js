@@ -99,4 +99,4 @@ var controlStyles=document.createElement("link");controlStyles.rel="stylesheet";
 var websiteStyles=document.createElement("link");websiteStyles.rel="stylesheet";websiteStyles.href="websites.css?v=20261123-sites";document.head.append(websiteStyles);
 
 // Refresh the shared theme after all legacy workspace styles are registered.
-function refreshMarleoTheme(){const marleoTheme=document.querySelector('link[href*="workspace-clarity.css"]');if(marleoTheme)marleoTheme.href='workspace-clarity.css?v=20261209-mobile8';}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refreshMarleoTheme,{once:true});else refreshMarleoTheme();
+function refreshMarleoTheme(){const marleoTheme=document.querySelector('link[href*="workspace-clarity.css"]');if(marleoTheme)marleoTheme.href='workspace-clarity.css?v=20261209-polish9';}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refreshMarleoTheme,{once:true});else refreshMarleoTheme();
