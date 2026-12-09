@@ -1,0 +1,78 @@
+/* Marleo HQ clarity: bright working surfaces, original brand accents. */
+:root[data-theme=light]{--bg:#f5f3f5;--bg2:#ffffff;--panel:#ffffff;--panel2:#f6f2f5;--line:#ded6df;--text:#241d29;--muted:#62566a;--track:#ebe3ec;--orange:#ff8a2b;--pink:#ff2a86;--red:#ef4056;--grad:linear-gradient(105deg,#ff8a2b,#ff2a86);--blue:#8e2257;--cc-surface:#fff;--cc-border:#ded6df;--cc-muted:#62566a;--cc-accent:#a51d59;color-scheme:light}
+:root[data-theme=light] body{background:#f5f3f5!important;color:#241d29!important;font-size:15px;line-height:1.65}
+:root[data-theme=light] #appView.active{grid-template-columns:264px minmax(0,1fr)}
+:root[data-theme=light] #sidebar{background:#fff!important;border-right:1px solid #ded6df!important;padding:24px 16px}
+:root[data-theme=light] #sidebar .brand{border-bottom:3px solid transparent;border-image:linear-gradient(90deg,#ff8a2b,#ff2a86) 1;padding-bottom:24px}
+:root[data-theme=light] #navmenu{padding:8px 0}
+:root[data-theme=light] #navmenu button{font-size:14px!important;font-weight:550;min-height:44px;color:#514359!important;padding:11px 14px!important;border-radius:10px;line-height:1.4;transition:background .15s ease}
+:root[data-theme=light] #navmenu button:hover{background:#f8edf3!important;transform:none}
+:root[data-theme=light] #navmenu button.active{background:linear-gradient(100deg,#fff1e5,#ffe9f2)!important;color:#8b1f50!important;box-shadow:inset 4px 0 #f43c80!important;font-weight:750}
+:root[data-theme=light] #navmenu :is(.navsec,.cc-nav-label,.navsec-btn){font-size:11px!important;letter-spacing:.08em!important;color:#716078!important;line-height:1.6}
+:root[data-theme=light] .cc-nav-badge{background:#fbe2ee;color:#8b1f50;font-size:11px}
+:root[data-theme=light] #mainArea{width:100%;min-width:0;max-width:1800px;padding:32px 36px 100px!important}
+:root[data-theme=light] :is(.cc-workspace,.gh-workspace,.pr-workspace,.ag-workspace,.cd-workspace,.lf,.ep-workspace){color:#241d29!important;font-size:15px}
+:root[data-theme=light] :is(.panelbox,.stat,.card,.cc-panel,.cc-metric,.cc-job,.cc-agent,.cc-attention-item,.ag-card,.pr-company-card,.pr-detail,.cd-row,.cd-empty,.lf-search,.lf-results,.lf-company-detail,.lf-company-row,.lf-empty,.gh-detail,.gh-company,.gh-counters,.ap-office,.ap-desk,.ap-schedule,.ops-item,.ops-cards>div,.sw-panel,.mg-card,.modal,.modal-box,.login-card,#mBox,#mBody,#mFoot){background:#fff!important;color:#241d29!important;border-color:#ded6df!important;border-radius:14px;box-shadow:0 3px 14px #39223d06!important}
+:root[data-theme=light] :is(h1,h2,h3,h4){color:#241d29!important;letter-spacing:-.025em}
+:root[data-theme=light] :is(.cc-workspace,.gh-workspace,.pr-workspace,.ag-workspace,.cd-workspace,.lf,.ep-workspace,.panelbox,.mg-card) :is(p,small,label,summary){color:#62566a!important}
+:root[data-theme=light] :is(.cc-workspace,.gh-workspace,.pr-workspace,.ag-workspace,.cd-workspace,.lf,.mg-card) :is(b,strong){color:#241d29!important}
+:root[data-theme=light] :is(.gh-heading,.cc-head,.topbar){gap:22px;margin-bottom:24px}
+:root[data-theme=light] :is(.cc-head,.topbar){padding-bottom:22px;border-bottom:1px solid #ded6df}
+:root[data-theme=light] :is(.cc-kicker,.cd-kicker,.lf-kicker,.dossier-eyebrow){color:#a51d59!important;font-size:12px!important;font-weight:700;letter-spacing:.12em}
+:root[data-theme=light] :is(.cc-head h1,.topbar h2){font-size:clamp(28px,2.5vw,38px);font-weight:650;line-height:1.2}
+:root[data-theme=light] :is(.cc-head p,.gh-heading p,.sub){font-size:15px!important;color:#62566a!important;max-width:760px}
+:root[data-theme=light] :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:#fff!important;color:#241d29!important;border:1px solid #bfb2c4!important;font-size:15px!important;line-height:1.5;border-radius:9px;padding:12px 14px;max-width:100%;box-sizing:border-box}
+:root[data-theme=light] :is(input,textarea)::placeholder{color:#74667c!important}
+:root[data-theme=light] :is(button,input,select,textarea,a,summary):focus-visible{outline:3px solid #a51d59!important;outline-offset:3px}
+:root[data-theme=light] .btn{background:linear-gradient(105deg,#ff8a2b,#ff2a86)!important;color:#211321!important;border:1px solid #ef6794!important;font-size:14px;font-weight:750;padding:12px 18px;min-height:44px;border-radius:10px;box-shadow:none!important;text-shadow:none}
+:root[data-theme=light] .btn.subtle{background:#fff!important;color:#692d50!important;border:1px solid #d6bdcd!important;font-weight:650}
+:root[data-theme=light] .btn.danger{background:#a12640!important;color:#fff!important;border-color:#a12640!important}
+:root[data-theme=light] .btn:disabled{opacity:.55;cursor:not-allowed}
+:root[data-theme=light] :is(.cc-quick-nav button,.cd-tabs button,.pr-view-tabs button,.lf-presets button,.dossier-tabs button){background:#fff!important;color:#514359!important;border:1px solid #d6c9da!important;font-size:14px;min-height:44px;border-radius:9px}
+:root[data-theme=light] :is(.cd-tabs,.pr-view-tabs,.dossier-tabs) [aria-pressed=true]{background:#ffedf5!important;color:#8b1f50!important;border-color:#bd3d76!important}
+:root[data-theme=light] :is(.gh-company,.lf-company-row)[aria-pressed=true]{background:#fff2f7!important;border:2px solid #b62b68!important;box-shadow:inset 4px 0 #ff2a86!important}
+:root[data-theme=light] :is(.gh-tags span,.pr-chips span,.lf-offer){background:#ffedf5!important;color:#84234f!important;font-size:12px!important;border:1px solid #efd0df}
+:root[data-theme=light] :is(.gh-status,.gh-avatar){background:#fff0e4;color:#8a4319;font-size:12px}
+:root[data-theme=light] :is(.cc-state,.pr-badge){font-size:12px;line-height:1.5;background:#f1edf4;color:#514359;border-color:#d6c9da}
+:root[data-theme=light] .cc-state.running{background:#fff0e4!important;color:#8a4319!important;border-color:#edc39e!important}
+:root[data-theme=light] :is(.cc-state.completed,.pr-verified){background:#e8f5ed!important;color:#1f633d!important;border-color:#b9ddc7!important}
+:root[data-theme=light] :is(.cc-state.failed,.cc-error,.cc-error-box){background:#ffedf0!important;color:#9c1e39!important;border-color:#efb9c4!important}
+:root[data-theme=light] .cc-state.queued{background:#f0eafa!important;color:#60338c!important}
+:root[data-theme=light] table{background:#fff!important;border-color:#ded6df!important}
+:root[data-theme=light] th{background:#f5edf3!important;color:#594461!important;font-size:12px;padding:15px 18px;letter-spacing:.05em}
+:root[data-theme=light] td{color:#302638!important;font-size:14px;padding:16px 18px;border-color:#e8e0ea!important;line-height:1.6}
+:root[data-theme=light] tbody tr:hover{background:#fff4f8!important}
+:root[data-theme=light] :is(.gh-detail,.company-dossier,.cd-row,.lf,.pr-detail) a{color:#8e2257!important;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+:root[data-theme=light] .gh-research-status{background:#fff4e9;border-color:#edccb1;padding:20px 24px}
+:root[data-theme=light] .gh-research-status p{font-size:14px}
+:root[data-theme=light] .gh-counters>span{font-size:13px;color:#62566a;padding:20px}
+:root[data-theme=light] .gh-counters b{font-size:30px}
+:root[data-theme=light] #growth-prospects{--text:#241d29;--muted:#62566a;--panel:#fff;--line:#ded6df}
+:root[data-theme=light] #growth-prospects .gh-detail{background:#fff!important;padding:26px}
+:root[data-theme=light] #growth-prospects .gh-company{background:#fff!important;border-color:#ded6df!important}
+:root[data-theme=light] #growth-prospects .gh-company[aria-pressed=true]{background:#fff2f7!important;border-color:#b62b68!important}
+:root[data-theme=light] #growth-prospects :is(.gh-company-meta,.gh-next,.gh-company-top small){font-size:13px;color:#62566a}
+:root[data-theme=light] #growth-prospects .dossier-grid section{background:#f8f5f8!important;border:1px solid #e0d5e3!important}
+:root[data-theme=light] #growth-prospects .dossier-grid p{font-size:15px!important;line-height:1.75}
+:root[data-theme=light] #growth-prospects .dossier-grid h3{font-size:16px}
+:root[data-theme=light] #growth-prospects .dossier-disclaimer{font-size:13px}
+:root[data-theme=light] #growth-prospects .dossier-sources{background:#f8f5f8;border-color:#e0d5e3}
+:root[data-theme=light] #growth-prospects .company-dossier a{color:#8e2257!important;font-size:14px}
+:root[data-theme=light] #growth-prospects #gh-follow label{font-size:14px}
+:root[data-theme=light] :is(#cc-office-section,.gh-diagnostics,#cc-extra-tools){background:#fff;border:1px solid #ded6df;border-radius:14px;padding:20px 24px;margin:26px 0}
+:root[data-theme=light] :is(#cc-office-section,.gh-diagnostics,#cc-extra-tools)>summary{font-size:17px;font-weight:700;color:#241d29!important;cursor:pointer;line-height:1.5}
+:root[data-theme=light] :is(#cc-office-section,.gh-diagnostics,#cc-extra-tools)[open]>summary{padding-bottom:22px;margin-bottom:18px;border-bottom:1px solid #ded6df}
+:root[data-theme=light] #cc-office-section .ap-office{margin:0;padding:0!important;border:0!important}
+:root[data-theme=light] .cc-quick-nav{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));position:relative!important;top:auto!important;background:transparent;gap:12px}
+:root[data-theme=light] .cc-shortcuts button{color:#8e2257;font-size:14px}
+:root[data-theme=light] :is(.cc-agent p,.cc-job strong,.cc-attention-item b){font-size:15px}
+:root[data-theme=light] :is(.cc-agent>small,.cc-job small,.cc-timeline time,.cc-timeline span){color:#62566a;font-size:12px}
+:root[data-theme=light] .cc-result-draft pre{color:#302638;font-size:15px}
+:root[data-theme=light] .mg-mini{background:#fff!important;border:1px solid #ded6df;border-left:4px solid #ff2a86;border-radius:10px;font-size:13px}
+:root[data-theme=light] .mg-card :is(.mg-total span,.mg-status,.mg-head label,.mg-card details){color:#62566a}
+:root[data-theme=light] #hq-health-strip{font-size:13px;background:#edf6f0;color:#265d3c}
+:root[data-theme=light] #hq-health-strip.has-errors{background:#fff1df;color:#80501d}
+:root[data-theme=light] .mobilebar{background:#fff!important;color:#241d29!important}
+@media(max-width:1050px){:root[data-theme=light] #appView.active{grid-template-columns:232px minmax(0,1fr)}:root[data-theme=light] #mainArea{padding:26px 22px 100px!important}}
+@media(max-width:850px){:root[data-theme=light] #appView.active{display:block}:root[data-theme=light] #mainArea{padding:20px 16px 110px!important}:root[data-theme=light] #sidebar{padding:20px 14px}:root[data-theme=light] #growth-prospects .gh-detail{padding:18px}:root[data-theme=light] :is(#cc-office-section,.gh-diagnostics,#cc-extra-tools){padding:18px}:root[data-theme=light] .cc-quick-nav{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){:root[data-theme=light] *{scroll-behavior:auto!important;transition:none!important}}

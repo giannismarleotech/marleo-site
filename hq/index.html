@@ -2038,7 +2038,8 @@ function dienstPdf(which){
   '</style></head><body>'+svgdef+
   '<div class="noprint"><button onclick="window.print()">\uD83D\uDCC4 Opslaan als PDF</button><button class="alt" onclick="window.close()">\u2715</button></div>'+
   lijst.map(function(d){return dienstBrochureHTML(d,co);}).join('')+
-  '</body></html>';
+  '<link rel="stylesheet" href="brand-clarity.css?v=20261209-1">
+</body></html>';
   var w=window.open('','_blank');
   if(!w){toast('Sta pop-ups toe om de brochure te maken',true);return;}
   w.document.write(html);w.document.close();
@@ -4223,9 +4224,9 @@ function newcoMsg(id){var x=newcoGet(id);if(!x)return;
    demo standaard vanuit profielinfo
    =================================================================== */
 /* ---- thema ---- */
-function curTheme(){return DATA.settings?.uiEdition==='softmarleo3'?(DATA.settings.theme2||'light'):'light'}
+function curTheme(){return DATA.settings?.uiEdition==='marleo-clarity-1'?(DATA.settings.theme2||'light'):'light'}
 function applyTheme(t){t=t||curTheme();document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark');
-  DATA.settings=DATA.settings||{};DATA.settings.theme2=t;DATA.settings.uiEdition='softmarleo3';}
+  DATA.settings=DATA.settings||{};DATA.settings.theme2=t;DATA.settings.uiEdition='marleo-clarity-1';}
 function toggleTheme(){var t=curTheme()==='dark'?'light':'dark';applyTheme(t);try{saveData()}catch(e){}var b=document.getElementById('themeBtn');if(b)b.textContent=t==='dark'?'☀️ Licht':'🌙 Donker';toast(t==='dark'?'Donker thema':'Licht thema')}
 applyTheme();
 (function(){try{var raw=localStorage.getItem(LS_KEY);}catch(e){}applyTheme()})();
@@ -6747,7 +6748,7 @@ async function rAnalytics(){
 <link rel="stylesheet" href="daylight.css?v=20261208-1">
 <link rel="stylesheet" href="soft-marleo.css?v=20261208-soft1">
 <script src="health.js?v=20261208-growth1"></script>
-<script src="enterprise.js?v=20261208-searchfix"></script>
+<script src="enterprise.js?v=20261209-clarity"></script>
 <script src="bank-manual.js"></script>
 <link rel="stylesheet" href="seo.css">
 <script type="module" src="seo.mjs"></script>
