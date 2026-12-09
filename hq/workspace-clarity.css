@@ -92,3 +92,55 @@ html[data-hq-ui] #mainArea:has(#pipeline-workspace){background:var(--bg)!importa
  html[data-hq-ui] #sidebar{width:252px}
  html[data-hq-ui] #pipeline-workspace table{min-width:0!important}
 }
+
+/* Dark edition: reset local light tokens as well as root tokens. */
+html[data-hq-ui="clarity"][data-theme="dark"]{
+ --hq-dark-bg:#19161f;--hq-dark-surface:#24202c;--hq-dark-raised:#302a3a;
+ --hq-dark-text:#f2edf7;--hq-dark-muted:#c6bbd1;--hq-dark-border:#54465f;
+ --bg:var(--hq-dark-bg)!important;--bg2:var(--hq-dark-surface)!important;
+ --panel:var(--hq-dark-surface)!important;--panel2:var(--hq-dark-raised)!important;
+ --text:var(--hq-dark-text)!important;--muted:var(--hq-dark-muted)!important;--line:var(--hq-dark-border)!important;
+ --blue:#f1a4cd!important;--cc-accent:#f1a4cd!important;--cc-surface:var(--hq-dark-surface)!important;
+}
+html[data-hq-ui][data-theme="dark"] :is(#mainArea,#pipeline-workspace,#growth-prospects,.hq-control-shell,.cc-workspace,.gh-workspace,.pr-workspace,.ag-workspace,.cd-workspace,.lf,.ep-workspace,.company-dossier,.mg-card){
+ --bg:var(--hq-dark-bg)!important;--bg2:var(--hq-dark-surface)!important;
+ --panel:var(--hq-dark-surface)!important;--panel2:var(--hq-dark-raised)!important;
+ --text:var(--hq-dark-text)!important;--muted:var(--hq-dark-muted)!important;
+ --line:var(--hq-dark-border)!important;--cc-surface:var(--hq-dark-surface)!important;
+ --cc-muted:var(--hq-dark-muted)!important;--cc-border:var(--hq-dark-border)!important;
+ --cc-accent:#f1a4cd!important;--blue:#f1a4cd!important;
+}
+html[data-hq-ui][data-theme="dark"] :is(#mainArea,#pipeline-workspace){background:var(--hq-dark-bg)!important;color:var(--hq-dark-text)!important}
+html[data-hq-ui][data-theme="dark"] :is(.pw-table,.pw-tools,.pw-activity,.pw-tab,.pw-table tr,#pipeline-workspace details,#pipeline-contact-status,.company-dossier,.dossier-sources,.lf-history,.gh-research-status,.cc-result-draft,.cc-result-draft pre,.ap-bottom>div,.ops-panel){
+ background:var(--hq-dark-surface)!important;color:var(--hq-dark-text)!important;border-color:var(--hq-dark-border)!important
+}
+html[data-hq-ui][data-theme="dark"] :is(.dossier-grid section,.pw-metrics>div,.pw-table th){background:var(--hq-dark-raised)!important;color:var(--hq-dark-text)!important}
+html[data-hq-ui][data-theme="dark"] :is(.cc-workspace,.gh-workspace,.pr-workspace,.ag-workspace,.cd-workspace,.lf,.panelbox,.mg-card,.company-dossier,#pipeline-workspace) :is(p,small,label,summary,.pw-sub,.pw-contact){color:var(--hq-dark-muted)!important}
+html[data-hq-ui][data-theme="dark"] :is(.pw-name,.pw-tab strong,.pw-metrics strong,.dossier-size,.stat .val){color:var(--hq-dark-text)!important;-webkit-text-fill-color:var(--hq-dark-text)!important}
+html[data-hq-ui][data-theme="dark"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select){
+ background:#201b28!important;color:#f2edf7!important;border:1px solid #84718f!important
+}
+html[data-hq-ui][data-theme="dark"] :is(input,textarea)::placeholder{color:#b6a8c4!important;opacity:1}
+html[data-hq-ui][data-theme="dark"] :is(.btn.subtle,.tab,.iconbtn,.cc-quick-nav button,.cd-tabs button,.pr-view-tabs button,.lf-presets button,.dossier-tabs button,#pipeline-workspace button){
+ background:#302938!important;color:#eee5f6!important;border-color:#685775!important
+}
+html[data-hq-ui][data-theme="dark"] :is(.btn,.tab.active,#pipeline-workspace .pw-primary){background:#a92562!important;color:#fff!important;border-color:#d36094!important}
+html[data-hq-ui][data-theme="dark"] #pipeline-workspace .pw-name{background:transparent!important;border:0!important;color:#f2edf7!important}
+html[data-hq-ui][data-theme="dark"] #navmenu button.active,
+html[data-hq-ui][data-theme="dark"] :is(.gh-company,.lf-company-row)[aria-pressed=true],
+html[data-hq-ui][data-theme="dark"] :is(.cd-tabs,.pr-view-tabs,.dossier-tabs,#pipeline-workspace) [aria-pressed=true]{
+ background:#48243c!important;color:#ffd2e7!important;border-color:#c56898!important;box-shadow:inset 3px 0 #e778aa!important
+}
+html[data-hq-ui][data-theme="dark"] :is(.pill.betaald,.pill.actief,.pill.klaar,.cc-state.completed,.pr-verified,.pw-badge.contacted,.pw-badge.won){background:#203e34!important;color:#a6e9c9!important;border-color:#598a75!important}
+html[data-hq-ui][data-theme="dark"] :is(.pill.openstaand,.pill.open,.cc-state.running,.pw-badge.pending){background:#463621!important;color:#f7d39b!important;border-color:#9c7d4d!important}
+html[data-hq-ui][data-theme="dark"] :is(.pill.vervallen,.pill.hoog,.cc-state.failed,.login-err,.health-error,.pw-overdue){background:#492633!important;color:#ffc1cf!important;border-color:#aa6376!important}
+html[data-hq-ui][data-theme="dark"] :is(.pill.lead,.pill.bezig,.pw-badge.todo,.pw-badge){background:#28374b!important;color:#c0dafa!important;border-color:#617b9e!important}
+html[data-hq-ui][data-theme="dark"] .pw-badge.conversation{background:#3e2f52!important;color:#e3c5ff!important;border-color:#9072b0!important}
+html[data-hq-ui][data-theme="dark"] :is(.badge,.tag,.gh-tags span,.pr-chips span,.lf-offer,.cc-state.queued){background:#3c2c46!important;color:#e4cbe9!important;border-color:#7e628e!important}
+html[data-hq-ui][data-theme="dark"] :is(.gh-detail,.company-dossier,.cd-row,.lf,.pr-detail,.panelbox) a:not(.btn){color:#f1a4cd!important}
+html[data-hq-ui][data-theme="dark"] #hq-health-strip{background:#203e34!important;color:#bce9d3!important;border-color:#598a75!important}
+html[data-hq-ui][data-theme="dark"] #hq-health-strip.has-errors{background:#463621!important;color:#f7d39b!important;border-color:#9c7d4d!important}
+html[data-hq-ui][data-theme="dark"] .ap-floor-real{background:linear-gradient(135deg,#292432,#35303e)!important;border-color:#685775!important}
+html[data-hq-ui][data-theme="dark"] .ap-3d-label{background:#302938!important;color:#eee5f6!important;border-color:#84718f!important}
+html[data-hq-ui][data-theme="dark"] .modal-backdrop{background:#09060dbb!important}
+html[data-hq-ui][data-theme="dark"] :is(button,input,select,textarea,a,summary):focus-visible{outline-color:#f1a4cd!important}
