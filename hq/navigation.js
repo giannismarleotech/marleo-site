@@ -65,3 +65,12 @@ for(const name of ['setStage','logContact','setVolgende']){
 }
 
 const customerBefore=window.vCustomer;if(customerBefore)window.vCustomer=function(id){movingCustomer=id!==window.CUSTVIEW;try{return customerBefore.apply(this,arguments);}finally{movingCustomer=false;}};
+
+const transitions=new WeakMap();
+function gentleReveal(element){
+ if(!element?.animate||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ transitions.get(element)?.cancel();
+ transitions.set(element,element.animate([{opacity:.82},{opacity:1}],{duration:140,easing:'ease-out'}));
+}
+const animatedGo=window.go;window.go=function(view){const before=window.VIEW,result=animatedGo.apply(this,arguments);if(before!==window.VIEW)gentleReveal(document.getElementById('mainArea'));return result;};
+const animatedOpen=window.openM;window.openM=function(title){const opening=!modalOpen(),previous=document.getElementById('mTitle')?.textContent,result=animatedOpen.apply(this,arguments);if(opening||previous!==title)gentleReveal(document.getElementById('mBox'));return result;};
