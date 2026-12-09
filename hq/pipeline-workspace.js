@@ -152,7 +152,7 @@ function render(){
  activity.querySelectorAll('[data-confirm-event]').forEach(b=>b.onclick=()=>window.MarleoContacts?.confirm(b.dataset.confirmEvent));
  }
 
- showActivity();
+ if(pipelineView==='reports')showActivity();
  const results=root.querySelector('#pw-results');
  function list(){
  const q=query.toLowerCase().trim();
