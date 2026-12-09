@@ -34,7 +34,7 @@ function decorate(){
  const root=main(),loc=document.getElementById('lf_loc');
  if(!loc)return;
  loc.placeholder='Kies een gemeente hieronder of typ een plaats';loc.autocomplete='off';
- const picker=mountLocation(loc,{countryCode:window.MarleoSearchCountry||'BE',onChange:m=>{window.MarleoSearchCountry=m.countryCode;}});
+ const picker=mountLocation(loc,{countryCode:window.MarleoSearchCountry||lfCfg().lastCountry||'BE',onChange:m=>{window.MarleoSearchCountry=m.countryCode;lfCfg().lastCountry=m.countryCode;}});
  const filter=document.createElement('label');filter.style.cssText='display:block;margin:16px 0;max-width:320px';filter.innerHTML='Contactgegevens<select id="ws-contact-filter">'+[['all','Alle bedrijven'],['phone','Met telefoonnummer'],['email','Met e-mailadres'],['both','Met telefoon én e-mail']].map(([v,n])=>'<option value="'+v+'"'+(contactFilter===v?' selected':'')+'>'+n+'</option>').join('')+'</select>';picker.after(filter);
  document.getElementById('ws-contact-filter').onchange=e=>{contactFilter=e.target.value;window.rLeads();};
  root.querySelectorAll('.leadcard').forEach((card,i)=>{
