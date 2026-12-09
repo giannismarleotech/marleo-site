@@ -7,9 +7,21 @@ export function contactState(d){
  let key=d.stage==='gewonnen'?'won':d.stage==='verloren'?'lost':pending.length?'pending':['gesprek','demo','offerte'].includes(d.stage)||confirmed.some(e=>e.direction==='in')?'conversation':confirmed.length||d.laatstContact||d.stage==='gecontacteerd'?'contacted':'todo';
  return {key,pending,last:confirmed[0]||null,manual:!confirmed.length&&!!d.laatstContact};
 }
+export function dailyActivity(deals,day){
+ const seen=new Set(),rows=[];
+ for(const d of deals)for(const e of d.contactEvents||[]){
+ if(!e.id||seen.has(e.id)||!e.at)continue;
+ const date=new Date(e.at);if(isNaN(date))continue;
+ const local=date.toLocaleDateString('sv-SE',{timeZone:'Europe/Brussels'});
+ if(local!==day)continue;seen.add(e.id);rows.push({...e,dealId:d.id,company:d.naam});
+ }
+ rows.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+ const sent=rows.filter(e=>e.direction!=='in'&&['sent','delivered','read','confirmed'].includes(e.status));
+ return {rows,sent,companies:new Set(sent.map(e=>e.dealId)).size,replies:rows.filter(e=>e.direction==='in'&&e.status==='received').length,pending:rows.filter(e=>e.status==='opened').length};
+}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=s=>{if(!s)return 'Nog geen contact';const d=new Date(s);return isNaN(d)?'Datum onbekend':d.toLocaleDateString('nl-BE',{day:'2-digit',month:'short',year:'numeric'});};
-let filter='active',query='',dueOnly=false,focus=false;
+let filter='active',query='',dueOnly=false,focus=false,activityDay=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Brussels'});
 const css=`
 #mainArea:has(#pipeline-workspace){width:auto!important;max-width:none!important;min-width:0!important;padding:28px!important;background:#f5f4f7!important;color:#272333!important}
 #pipeline-workspace{--text:#272333;--muted:#665e70;--line:#e4dfe8;--card:#fff;--bg:#f5f4f7;color:#272333;font:14px/1.5 Inter,Arial,sans-serif;max-width:none;width:100%;padding-top:30px}
@@ -41,6 +53,12 @@ const css=`
 .pw-badge{display:inline-block;padding:5px 9px;border-radius:7px;font-size:12px;font-weight:650;background:#edf0f7;color:#465474}
 .pw-badge.pending{background:#fff0d9;color:#865719}.pw-badge.contacted{background:#e5f3ed;color:#226649}.pw-badge.conversation{background:#efe7fa;color:#70419c}.pw-badge.won{background:#dff3ea;color:#226649}
 .pw-overdue{color:#a12750;font-weight:600}.pw-next{max-width:290px;font-size:13px}
+.pw-activity{background:#fff;border:1px solid #e4dfe8;border-radius:14px;padding:20px;margin:0 0 20px}
+.pw-activity-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pw-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.pw-metrics div{background:#f7f4f8;border-radius:10px;padding:12px}.pw-metrics strong{display:block;font-size:25px;color:#a92161}
+#pipeline-workspace input[type=date]{background:white;color:#302838;border:1px solid #dcd5e0;border-radius:9px;padding:8px;font:inherit}
+@media(max-width:600px){.pw-metrics{grid-template-columns:repeat(2,1fr)}}
 .pw-empty{text-align:center;padding:50px 18px!important}
 #pipeline-workspace details{background:white;border:1px solid #e4dfe8;border-radius:12px;margin-top:18px;padding:12px 16px}
 #pipeline-workspace summary{cursor:pointer;color:#66586f}
@@ -57,7 +75,14 @@ function render(){
  document.body.classList.toggle('pw-focus',focus);
  const deals=DATA.deals||[],today=new Date().toLocaleDateString('en-CA'),states=new Map(deals.map(d=>[d,contactState(d)]));
  const count=k=>deals.filter(d=>states.get(d).key===k).length;
- root.innerHTML='<section id="pipeline-workspace"><header class="pw-head"><div><p>MARLEO · SALES WORKSPACE</p><h1>Jouw pipeline</h1><p>Wie moet je contacteren? Wie wacht op opvolging? Alles in één overzicht.</p></div><div class="pw-actions"><button data-command="focus">'+(focus?'Normaal scherm':'Volledig scherm')+'</button><button data-command="search">Klanten zoeken</button><button class="pw-primary" data-command="new">+ Bedrijf toevoegen</button></div></header><nav class="pw-tabs" aria-label="Contactstatus">'+['todo','pending','contacted','conversation'].map(k=>'<button class="pw-tab" data-filter="'+k+'" aria-pressed="'+(filter===k)+'">'+labels[k]+'<strong>'+count(k)+'</strong></button>').join('')+'</nav><div class="pw-tools"><input id="pw-search" type="search" aria-label="Zoek bedrijf, telefoon of e-mail" placeholder="Zoek bedrijf, telefoon, e-mail of gemeente…" value="'+esc(query)+'"><button data-filter="active">Alle actieve ('+deals.filter(d=>!['won','lost'].includes(states.get(d).key)).length+')</button><button data-filter="won">Klanten ('+count('won')+')</button><button data-filter="lost">Afgesloten ('+count('lost')+')</button><label><input id="pw-due" type="checkbox" '+(dueOnly?'checked':'')+'> Opvolging vandaag</label></div><div id="pw-results"></div><details><summary>Contactregistratie &amp; synchronisatie</summary><div id="pipeline-contact-status"></div><button data-command="sync">Nu synchroniseren</button><button data-command="mailbox">Mailbox koppelen</button></details></section>';
+ root.innerHTML='<section id="pipeline-workspace"><header class="pw-head"><div><p>MARLEO · SALES WORKSPACE</p><h1>Jouw pipeline</h1><p>Wie moet je contacteren? Wie wacht op opvolging? Alles in één overzicht.</p></div><div class="pw-actions"><button data-command="focus">'+(focus?'Normaal scherm':'Volledig scherm')+'</button><button data-command="search">Klanten zoeken</button><button class="pw-primary" data-command="new">+ Bedrijf toevoegen</button></div></header><div id="pw-activity" class="pw-activity"></div><nav class="pw-tabs" aria-label="Contactstatus">'+['todo','pending','contacted','conversation'].map(k=>'<button class="pw-tab" data-filter="'+k+'" aria-pressed="'+(filter===k)+'">'+labels[k]+'<strong>'+count(k)+'</strong></button>').join('')+'</nav><div class="pw-tools"><input id="pw-search" type="search" aria-label="Zoek bedrijf, telefoon of e-mail" placeholder="Zoek bedrijf, telefoon, e-mail of gemeente…" value="'+esc(query)+'"><button data-filter="active">Alle actieve ('+deals.filter(d=>!['won','lost'].includes(states.get(d).key)).length+')</button><button data-filter="won">Klanten ('+count('won')+')</button><button data-filter="lost">Afgesloten ('+count('lost')+')</button><label><input id="pw-due" type="checkbox" '+(dueOnly?'checked':'')+'> Opvolging vandaag</label></div><div id="pw-results"></div><details><summary>Contactregistratie &amp; synchronisatie</summary><div id="pipeline-contact-status"></div><button data-command="sync">Nu synchroniseren</button><button data-command="mailbox">Mailbox koppelen</button></details></section>';
+ const activity=root.querySelector('#pw-activity');
+ function showActivity(){
+ const a=dailyActivity(deals,activityDay),channel=k=>a.sent.filter(e=>e.channel===k).length;
+ activity.innerHTML='<div class="pw-activity-head"><div><strong>Jouw contactactiviteit per dag</strong><p>Bevestigde verzendingen en ontvangen reacties · Belgische tijd</p></div><label>Datum <input id="pw-day" type="date" aria-label="Datum contactactiviteit" value="'+esc(activityDay)+'"></label></div><div class="pw-metrics"><div>Verstuurde berichten<strong>'+a.sent.length+'</strong><span class="pw-sub">WhatsApp '+channel('whatsapp')+' · E-mail '+channel('email')+'</span></div><div>Bedrijven bereikt<strong>'+a.companies+'</strong><span class="pw-sub">Unieke bedrijven aangeschreven</span></div><div>Reacties ontvangen<strong>'+a.replies+'</strong><span class="pw-sub">Via gekoppelde kanalen</span></div><div>Nog te bevestigen<strong>'+a.pending+'</strong><span class="pw-sub">Niet meegeteld als verstuurd</span></div></div><details><summary>Alle activiteit op '+esc(date(activityDay))+' ('+a.rows.length+')</summary>'+(a.rows.length?'<table class="pw-table"><thead><tr><th>Tijdstip</th><th>Bedrijf</th><th>Kanaal & status</th><th>Bericht / bron</th></tr></thead><tbody>'+a.rows.map(e=>'<tr><td>'+esc(new Date(e.at).toLocaleTimeString('nl-BE',{timeZone:'Europe/Brussels',hour:'2-digit',minute:'2-digit'}))+'</td><td>'+esc(e.company)+'</td><td>'+esc(e.channel)+'<span class="pw-sub">'+esc(({opened:'Geopend · onbevestigd',not_sent:'Niet verstuurd',confirmed:'Verstuurd · door jou bevestigd',sent:'Verstuurd',delivered:'Afgeleverd',read:'Gelezen',received:'Reactie ontvangen',failed:'Verzending mislukt'})[e.status]||e.status)+'</span></td><td>'+esc(e.subject||String(e.text||'').slice(0,180)||'Geen berichttekst beschikbaar')+'<span class="pw-sub">'+esc(e.source||'CRM-registratie')+'</span></td></tr>').join('')+'</tbody></table>':'<p>Geen contactgebeurtenissen geregistreerd op deze datum.</p>')+'</details><p class="pw-sub">Oude contacten zonder verzendregistratie en berichten buiten gekoppelde kanalen zijn niet in deze dagtotalen opgenomen. Handmatig bevestigde berichten tellen op de bevestigingsdatum.</p>';
+ activity.querySelector('#pw-day').onchange=e=>{if(e.target.value){activityDay=e.target.value;showActivity();}};
+ }
+ showActivity();
  const results=root.querySelector('#pw-results');
  function list(){
  const q=query.toLowerCase().trim();
