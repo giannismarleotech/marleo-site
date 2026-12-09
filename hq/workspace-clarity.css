@@ -144,3 +144,9 @@ html[data-hq-ui][data-theme="dark"] .ap-floor-real{background:linear-gradient(13
 html[data-hq-ui][data-theme="dark"] .ap-3d-label{background:#302938!important;color:#eee5f6!important;border-color:#84718f!important}
 html[data-hq-ui][data-theme="dark"] .modal-backdrop{background:#09060dbb!important}
 html[data-hq-ui][data-theme="dark"] :is(button,input,select,textarea,a,summary):focus-visible{outline-color:#f1a4cd!important}
+
+/* Updating a record must not shift the page or replay dialog entrance motion. */
+html[data-hq-ui]{scrollbar-gutter:stable}
+html[data-hq-ui] #mBox{animation:none!important}
+html[data-hq-ui] #hq-data-refresh{position:fixed;bottom:22px;right:24px;z-index:80;max-width:min(420px,calc(100vw - 32px));margin:0;box-shadow:0 6px 24px #21132f22!important}
+@media(max-width:860px){html[data-hq-ui] #hq-data-refresh{bottom:88px;right:16px}}
