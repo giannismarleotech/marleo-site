@@ -37,7 +37,7 @@ async function retryJob(job){try{await start({kind:job.kind,resumeJobId:job.id})
 function apply(job,silent=false){if(!owner())return;const r=(DATA.agentWorkspaces||[]).find(r=>r.id===job.output?.recordId);if(!r){toast('Het oorspronkelijke dossier is niet beschikbaar.',true);return;}if(recordFingerprint(r)!==job.output.fingerprint){toast('Het dossier is gewijzigd. Open en controleer de concepten hier; bestaande dossiergegevens worden niet overschreven.',true);return;}if(job.output.research?.sources)r.sources=job.output.research.sources;r.researchInfo=job.output.research?{...job.output.research,sources:undefined}:r.researchInfo;r.outputs={...r.outputs,...job.output.outputs};r.updated=Date.now();DATA.agentAppliedJobs=DATA.agentAppliedJobs||[];if(!applied(job.id))DATA.agentAppliedJobs.push({id:job.id,recordId:r.id,appliedAt:Date.now()});saveData();if(!silent){toast('Concepten opgeslagen. Controleer ze in het dossier.');renderJob(job);refreshView();}}
 function importSource(source){if(!owner()||source.status!=='company_candidate')return;if(source.dossier?.status!=='qualified'){toast('Dit resultaat moet eerst als bedrijfsdossier worden gecontroleerd.',true);return;}const known=window.MarleoDirectory?.customer({company:source.name||source.title,website:source.url});if(known){vCustomer(known.id);toast('Dit bedrijf staat al bij je klanten.');return;}if(window.MarleoDirectory?.listing(source.url)){toast('Dit is een gids of sociaal profiel, geen officiële bedrijfswebsite.',true);return;}const name=source.name||source.title;DATA.agentWorkspaces=DATA.agentWorkspaces||[];const domain=url=>{try{return new URL(url).hostname.replace(/^www\./,'');}catch{return '';}};const existing=DATA.agentWorkspaces.find(r=>r.company.toLowerCase()===name.toLowerCase()||(source.domain&&domain(r.website)===source.domain)||(r.sources||[]).some(s=>domain(s.url)===source.domain));if(existing){window.MarleoAgents?.open(existing.id);return;}const id=crypto.randomUUID();DATA.agentWorkspaces.push({id,company:name,website:source.url,dossier:source.dossier,prospect:{evidenceUrl:source.activitySource||source.url,checkMethod:source.selectionMethod==='website-evidence-rules'&&source.activityQuote&&source.regionQuote&&source.evidence?.length?'website-evidence-rules':null,checkedAt:source.selectionMethod==='website-evidence-rules'&&source.activityQuote&&source.regionQuote&&source.evidence?.length?new Date().toISOString():null,description:source.excerpt||'',contactUrl:source.contactUrl||'',need:source.opportunity||'',services:[],size:source.dossier?.size?.minimum>=1000?'1000+':source.dossier?.size?.minimum>=250?'250–999':source.dossier?.size?.minimum>=50?'50–249':'Onbekend'},relationship:'prospect',stage:'new',contactStatus:'Nog te benaderen',facts:'',notes:'Geselecteerd op sector en regio. AI/CRM-behoefte en interesse zijn nog niet bevestigd.',sources:(source.evidence?.length?source.evidence:[{url:source.url,text:source.excerpt}]).map(s=>({id:crypto.randomUUID(),url:s.url,text:String(s.text||'').slice(0,6000),method:source.selectionMethod==='website-evidence-rules'?'fetch':'search',retrievedAt:new Date().toISOString()})),outputs:{},created:Date.now(),updated:Date.now()});saveData();toast('Bedrijfsdossier aangemaakt: '+name);window.MarleoAgents?.open(id);}
 async function startDossier(r,roles,options={}){r=(DATA.agentWorkspaces||[]).find(x=>x.id===r.id)||r;return start({...options,kind:roles.length>1?'workflow':roles[0],recordId:r.id,record:{company:r.company,website:r.website,relationship:r.relationship,stage:r.stage,language:r.language||'nl',facts:r.facts,notes:r.notes,sources:r.sources,outputs:{research:r.outputs?.research?{text:r.outputs.research.text}:null}}},true);}
-function decorateNav(){if(!owner())return;document.body.classList.add('hq-control-shell');const nav=document.getElementById('navmenu');if(!nav)return;const buttons=[...nav.querySelectorAll('button[data-v]')],map=new Map(buttons.map(b=>[b.dataset.v,b]));const groups=[['Verkoop & marketing',['pipeline','leads','outreach','mailreeks','aanvragen','emails']],['Planning & uitvoering',['agenda','board','tasks','timetrack','notes','documents','dagstart']],['Financiën',['dashboard','reports','quotes','catalog','expenses','vat']],['Beheer & systemen',[]]];nav.replaceChildren();map.delete('leads');for(const key of ['controlcenter','pipeline','leadfinder','agents','goals','websites','customers','invoices']){const button=map.get(key);if(button){nav.append(button);map.delete(key);}}for(const [title,keys] of groups){const entries=keys.length?keys.map(k=>map.get(k)).filter(Boolean):[...map.values()];if(!entries.length)continue;const details=document.createElement('div');details.className='cc-nav-group';const summary=document.createElement('div');summary.className='cc-nav-label';summary.textContent=title;details.append(summary);for(const b of entries){details.append(b);map.delete(b.dataset.v);}nav.append(details);}nav.querySelectorAll('button[data-v]').forEach(b=>b.classList.toggle('active',b.dataset.v===VIEW));}
+function decorateNav(){if(!owner())return;document.body.classList.add('hq-control-shell');const nav=document.getElementById('navmenu');if(!nav)return;const buttons=[...nav.querySelectorAll('button[data-v]')],map=new Map(buttons.map(b=>[b.dataset.v,b]));const groups=[['Verkoop & marketing',['pipeline','leads','outreach','mailreeks','aanvragen','emails']],['Planning & uitvoering',['agenda','board','tasks','timetrack','notes','documents','dagstart']],['Financiën',['dashboard','reports','quotes','catalog','expenses','vat']],['Beheer & systemen',[]]];nav.replaceChildren();map.delete('leads');for(const key of ['controlcenter','pipeline','leadfinder','websiteleads','agents','goals','websites','customers','invoices']){const button=map.get(key);if(button){nav.append(button);map.delete(key);}}for(const [title,keys] of groups){const entries=keys.length?keys.map(k=>map.get(k)).filter(Boolean):[...map.values()];if(!entries.length)continue;const details=document.createElement('div');details.className='cc-nav-group';const summary=document.createElement('div');summary.className='cc-nav-label';summary.textContent=title;details.append(summary);for(const b of entries){details.append(b);map.delete(b.dataset.v);}nav.append(details);}nav.querySelectorAll('button[data-v]').forEach(b=>b.classList.toggle('active',b.dataset.v===VIEW));}
 configureFinder({snapshot:()=>({jobs,error,searchConfigured}),search:criteria=>start({kind:'search',criteria},true),refresh:loadJobs,save:importSource});
 if(!MENU_ADMIN.some(x=>x[0]==='leadfinder'))MENU_ADMIN.unshift(['leadfinder','Klanten zoeken',window.IC?.cust||'']);
 const pipelineMenu=MENU_ADMIN.find(x=>x[0]==='pipeline');if(pipelineMenu)pipelineMenu[1]='Bedrijven & opvolging';
@@ -50,3 +50,51 @@ const previousLogout=window.logout;window.logout=function(){jobs=[];cursor=null;
 window.MarleoControl={state:()=>({modalJob}),restore:value=>{modalJob=value?.modalJob||null;},startDossier,openJob,showSearch,saveProspect:importSource,refresh:loadJobs};
 if(owner()){buildMenu();if(VIEW==='dashboard')go(new URLSearchParams(location.search).get('view')==='leadfinder'?'leadfinder':'controlcenter');}
 setInterval(()=>{if(owner()&&!document.hidden&&(VIEW==='controlcenter'||VIEW==='leadfinder'||VIEW==='agents'||active().length||modalJob)&&(VIEW==='controlcenter'||VIEW==='leadfinder'||active().length||modalJob||++idlePoll%6===0))loadJobs();},5000);
+
+/* Website prospecting retains the original Places search and indexed card actions. */
+if(!MENU_ADMIN.some(x=>x[0]==='websiteleads'))MENU_ADMIN.push(['websiteleads','Websiteklanten',window.IC?.cust||'']);
+let websiteFilter='all';
+const originalWebsiteRender=window.rLeads;
+const websiteCategory=l=>!l.website?'missing':Number(l.score)>=40?'renew':'review';
+window.rLeads=function(){
+ const result=originalWebsiteRender.apply(this,arguments);
+ if(window.VIEW!=='websiteleads')return result;
+ const root=main(),heading=root.querySelector('h2'),sub=root.querySelector('.topbar .sub');
+ if(heading)heading.textContent='Websiteklanten zoeken';
+ if(sub)sub.textContent='Vind bedrijven per branche en gemeente. Controleer hun website en bewaar passende prospects.';
+ root.querySelector('.tabs')?.remove();
+ root.querySelector('.topbar > button')?.remove();
+ const panels=root.querySelectorAll('.panelbox');
+ const hint=panels[0]?.querySelector('.hint');
+ if(hint)hint.textContent='Geen website gevonden is nog geen bevestiging. Vernieuwingskansen zijn scansignalen, geen vastgestelde koopintentie. Controleer de bedrijfsidentiteit, website en bronnen vóór contact.';
+ const labels={all:'Alle resultaten',missing:'Geen website gevonden',renew:'Mogelijke vernieuwing',review:'Overige / controleren'};
+ const bar=document.createElement('div');bar.className='tabs';bar.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:16px 0';
+ for(const [key,label] of Object.entries(labels)){
+  const b=document.createElement('button');b.className='btn subtle';b.type='button';
+  b.textContent=label+' ('+LEADS.filter(l=>key==='all'||websiteCategory(l)===key).length+')';
+  b.setAttribute('aria-pressed',String(websiteFilter===key));if(websiteFilter===key)b.style.borderColor='var(--pink)';
+  b.onclick=()=>{websiteFilter=key;window.rLeads()};bar.append(b);
+ }
+ panels[0]?.after(bar);
+ const cards=root.querySelectorAll('.leadcard');
+ cards.forEach((card,i)=>{
+  const lead=LEADS[i],category=websiteCategory(lead);card.hidden=websiteFilter!=='all'&&websiteFilter!==category;
+  const badge=document.createElement('p');badge.className='pill';badge.textContent=labels[category];card.prepend(badge);
+  const known=lfIsKnown(lead);
+  if(known){const note=document.createElement('p');note.className='hint';note.textContent='Reeds in je CRM: volg het bestaande dossier op.';card.append(note);}
+ });
+ const resultsTitle=panels[1]?.querySelector('h3');
+ if(resultsTitle)resultsTitle.textContent=LEADS.filter(l=>websiteFilter==='all'||websiteCategory(l)===websiteFilter).length+' bedrijven in deze selectie';
+ window.MarleoMonthlyGoal?.mount();
+ return result;
+};
+const beforeWebsiteGo=window.go;
+window.go=function(v){
+ if(v!=='websiteleads')return beforeWebsiteGo.apply(this,arguments);
+ if(!owner())return beforeWebsiteGo('cportal');
+ VIEW=v;LFMODE='web';document.body.classList.remove('hq-leadfinder');
+ window.rLeads();decorateNav();
+ document.querySelectorAll('#navmenu button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));
+ document.getElementById('sidebar')?.classList.remove('open');window.scrollTo(0,0);
+};
+if(owner())buildMenu();
