@@ -1,3 +1,5 @@
+import './europe-search.js?v=20261209-europe';
+import {mountLocation,openOutreach} from './europe-prospects.js?v=20261209-europe';
 
 /* Belgian location picker and source-linked contacts for the existing website finder. */
 const provinces={'10000':'Antwerpen','20001':'Vlaams-Brabant','20002':'Waals-Brabant','30000':'West-Vlaanderen','40000':'Oost-Vlaanderen','50000':'Henegouwen','60000':'Luik','70000':'Limburg','80000':'Luxemburg','90000':'Namen'};
@@ -32,13 +34,7 @@ function decorate(){
  const root=main(),loc=document.getElementById('lf_loc');
  if(!loc)return;
  loc.placeholder='Kies een gemeente hieronder of typ een plaats';loc.autocomplete='off';
- const picker=document.createElement('details');picker.id='ws-towns';picker.className='panelbox';
- picker.innerHTML='<summary style="cursor:pointer;font-weight:700">Kies een Belgische gemeente</summary><p id="ws-chosen" role="status">565 gemeenten beschikbaar, zoeken in Nederlands, Frans of Duits.</p><div style="display:flex;flex-wrap:wrap;gap:12px"><label style="flex:1 1 200px">Gemeente zoeken<input id="ws-town-search" type="search" placeholder="Bijvoorbeeld Gent, Liège, Eupen…" value="'+escape(townSearch)+'"></label><label style="flex:1 1 150px">Gewest<select id="ws-region"><option value="">Alle gewesten</option>'+Object.entries(regions).map(([v,n])=>'<option value="'+v+'"'+(region===v?' selected':'')+'>'+n+'</option>').join('')+'</select></label><label style="flex:1 1 150px">Provincie<select id="ws-province"><option value="">Alle provincies</option>'+Object.entries(provinces).map(([v,n])=>'<option value="'+v+'"'+(province===v?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div><p id="ws-town-count" role="status"></p><div id="ws-town-options" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;max-height:300px;overflow:auto;padding:6px"></div><p class="hint">Gemeentegrenzen: REFNIS 2025. <a href="https://belgium-in-maps.be/en/data/municipality-profile-data/" target="_blank" rel="noopener noreferrer">Bron gemeentelijst</a>. Google kan ook bedrijven uit de omgeving tonen: controleer het adres.</p>';
- root.querySelector('.panelbox')?.after(picker);
- document.getElementById('ws-town-search').oninput=e=>{townSearch=e.target.value;choices();};
- document.getElementById('ws-region').onchange=e=>{region=e.target.value;province='';document.getElementById('ws-province').value='';choices();};
- document.getElementById('ws-province').onchange=e=>{province=e.target.value;choices();};
- picker.open=!loc.value.trim();choices();
+ const picker=mountLocation(loc,{countryCode:window.MarleoSearchCountry||'BE',onChange:m=>{window.MarleoSearchCountry=m.countryCode;}});
  const filter=document.createElement('label');filter.style.cssText='display:block;margin:16px 0;max-width:320px';filter.innerHTML='Contactgegevens<select id="ws-contact-filter">'+[['all','Alle bedrijven'],['phone','Met telefoonnummer'],['email','Met e-mailadres'],['both','Met telefoon én e-mail']].map(([v,n])=>'<option value="'+v+'"'+(contactFilter===v?' selected':'')+'>'+n+'</option>').join('')+'</select>';picker.after(filter);
  document.getElementById('ws-contact-filter').onchange=e=>{contactFilter=e.target.value;window.rLeads();};
  root.querySelectorAll('.leadcard').forEach((card,i)=>{
@@ -59,7 +55,7 @@ function decorate(){
   }
   for(const [kind,label] of [['phone','Telefoonnummer'],['email','E-mailadres']])if(!cs.some(c=>c.kind===kind)){const p=document.createElement('p');p.className='hint';p.textContent=label+': niet gevonden in de gecontroleerde bronnen';section.append(p);}
   if(l.info?.checkedAt){const p=document.createElement('p');p.className='hint';p.textContent='Gecontroleerd: '+new Date(l.info.checkedAt).toLocaleString('nl-BE');section.append(p);}
-  card.querySelector('.lc-acts')?.before(section);
+  const pitch=document.createElement('button');pitch.type='button';pitch.className='btn subtle';pitch.textContent='Pitch & belscript · '+(l.info?.language==='en'?'EN':'NL');pitch.onclick=()=>openOutreach(l);section.append(pitch);card.querySelector('.lc-acts')?.before(section);
  });
  const title=root.querySelector('.leadgrid')?.closest('.panelbox')?.querySelector('h3');
  if(title)title.textContent=[...root.querySelectorAll('.leadcard')].filter(c=>!c.hidden).length+' bedrijven in deze selectie';
@@ -72,5 +68,5 @@ const previousAdd=window.lfAdd;window.lfAdd=async function(i,silent){
  if(deal){deal.website=lead.website||'';deal.email=contacts(lead).find(c=>c.kind==='email')?.value||'';deal.tel=lead.tel||contacts(lead).find(c=>c.kind==='phone')?.value||'';deal.contacts=contacts(lead);deal.info={...(deal.info||{}),...lead.info};deal.websiteCheckedAt=lead.info?.checkedAt||'';deal.note=(deal.note||'')+'\nContactbronnen:\n'+contacts(lead).map(c=>c.value+' — '+c.source).join('\n');saveData();}
  return result;
 };
-fetch('./be-municipalities.json?v=20261209').then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{if(!Array.isArray(data.municipalities)||data.municipalities.length!==565)throw Error();towns=data.municipalities.sort((a,b)=>a.name.localeCompare(b.name,'nl'));loaded=true;choices();}).catch(()=>{loadError='De gemeentelijst kon niet laden. Je kunt de plaats hierboven wel handmatig invullen.';choices();});
 if(window.VIEW==='websiteleads')window.rLeads();
+
