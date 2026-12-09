@@ -2038,8 +2038,7 @@ function dienstPdf(which){
   '</style></head><body>'+svgdef+
   '<div class="noprint"><button onclick="window.print()">\uD83D\uDCC4 Opslaan als PDF</button><button class="alt" onclick="window.close()">\u2715</button></div>'+
   lijst.map(function(d){return dienstBrochureHTML(d,co);}).join('')+
-  '<link rel="stylesheet" href="brand-clarity.css?v=20261209-verified">
-</body></html>';
+  '<link rel="stylesheet" href="brand-clarity.css?v=20261209-verified">\n</body></html>';
   var w=window.open('','_blank');
   if(!w){toast('Sta pop-ups toe om de brochure te maken',true);return;}
   w.document.write(html);w.document.close();
