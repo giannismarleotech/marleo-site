@@ -1,6 +1,6 @@
 import './pipeline-contact-sync.js?v=20261209-contactsync2';
 import './growth-hub.js?v=20261208-soft1';
-import {configureFinder,renderFinder,updateFinder} from './leadfinder.js?v=20261209-europe';
+import {configureFinder,renderFinder,updateFinder} from './leadfinder.js?v=20261209-website-offer';
 import {checked} from './prospects.js?v=20261208-daylight';
 import './monthly-goal.js?v=20261208-3';
 import './operations.js?v=20261125-1';
@@ -107,5 +107,5 @@ window.go=function(v){
 };
 if(owner()){buildMenu();if(new URLSearchParams(location.search).get('view')==='websiteleads')go('websiteleads');}
 
-import('./website-contact-search.js?v=20261209-europe2');
+import('./website-contact-search.js?v=20261209-website-offer');
 
