@@ -22,9 +22,9 @@ window.MarleoNavigation={capture,record,back:()=>history.back()};
 
 
 // Keep edits in their dossier and preserve position on same-view refreshes.
-function scrollSnapshot(){return {x:window.scrollX||0,y:window.scrollY||0,main:document.getElementById('mainArea')?.scrollTop||0,modal:document.getElementById('mBody')?.scrollTop||0,view:window.VIEW,customer:window.CUSTVIEW};}
+function scrollSnapshot(){return {x:window.scrollX||0,y:window.scrollY||0,main:document.getElementById('mainArea')?.scrollTop||0,modal:document.getElementById('mBody')?.scrollTop||0,details:[...document.querySelectorAll('#mainArea details')].map((el,i)=>({key:el.id||el.querySelector('summary')?.textContent||String(i),open:el.open})),view:window.VIEW,customer:window.CUSTVIEW};}
 function restoreScroll(s,modal=false){
- const apply=()=>{if(window.VIEW!==s.view||(s.view==='custpage'&&window.CUSTVIEW!==s.customer))return;window.scrollTo(s.x,s.y);const main=document.getElementById('mainArea');if(main)main.scrollTop=s.main;if(modal&&modalOpen()){const body=document.getElementById('mBody');if(body)body.scrollTop=s.modal;}};
+ const apply=()=>{if(window.VIEW!==s.view||(s.view==='custpage'&&window.CUSTVIEW!==s.customer))return;for(const [i,el]of [...document.querySelectorAll('#mainArea details')].entries()){const key=el.id||el.querySelector('summary')?.textContent||String(i),state=s.details?.find(d=>d.key===key);if(state)el.open=state.open;}window.scrollTo({left:s.x,top:s.y,behavior:'instant'});const main=document.getElementById('mainArea');if(main)main.scrollTop=s.main;if(modal&&modalOpen()){const body=document.getElementById('mBody');if(body)body.scrollTop=s.modal;}};
  apply();requestAnimationFrame(apply);
 }
 let customerSaveContext=null,editDealReturn=null,movingCustomer=false;
