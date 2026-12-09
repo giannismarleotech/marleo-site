@@ -1,3 +1,4 @@
+import {mountLocation,openOutreach} from './europe-prospects.js?v=20261209-europe';
 import {dossierHTML} from './company-dossier.js?v=20261209-contacts';
 import {publicContacts} from './prospects.js?v=20261208-daylight';
 import {OWNER} from './agents-core.js?v=20261125-research';
@@ -5,7 +6,7 @@ const own=()=>window.SESSION?.role==='admin'&&window.CLOUD?.uid===OWNER;
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safe=u=>{try{const x=new URL(u);return x.protocol==='https:'&&!x.username&&!x.password?x.href:'';}catch{return '';}};
 const link=(u,t)=>safe(u)?`<a href="${h(safe(u))}" target="_blank" rel="noopener noreferrer">${h(t)} ↗</a>`:'';
-let contactFilter='all';let resultTab='all';let selectedJob=null,selectedCompany=null,submitting=false,submitError='',criteria={region:'België',sector:'machinebouw',need:'',limit:'4',minEmployees:50},service='AI & automatisering';
+let contactFilter='all';let resultTab='all';let selectedJob=null,selectedCompany=null,submitting=false,submitError='',criteria={countryCode:'BE',language:'nl',region:'België',sector:'machinebouw',need:'',limit:'4',minEmployees:50},service='AI & automatisering';
 let bridge=null,lastDraw='';
 const presets=['Machinebouw','Productiebedrijven','Logistiek & transport','Bouwbedrijven'];
 const allJobs=()=>bridge?.snapshot().jobs.filter(j=>j.kind==='search')||[];
@@ -35,7 +36,8 @@ export function updateFinder(){if(!own()||window.VIEW!=='leadfinder'||!document.
  document.getElementById('lf-results-body').innerHTML=results.length?`<div class="lf-company-list">${results.map((s,i)=>`<button class="lf-company-row" data-lf-company="${h(s.id)}" aria-pressed="${s.id===selectedCompany}"><span class="lf-company-index">${String(i+1).padStart(2,'0')}</span><span class="lf-company-name"><b>${h(s.name||s.title)}</b><small>${h(s.domain)}</small><small>${h(contactPreview(s))}</small></span><span class="lf-company-summary">${h(s.excerpt||'Bedrijfsinformatie bekijken')}</span><span class="lf-row-action">${s.dossier?.status==='qualified'?'Passend bedrijf':'Nog te controleren'} →</span></button>`).join('')}</div>${chosen?detail(chosen):''}`:running||submitting?'<div class="lf-placeholder"><div></div><div></div><div></div></div>':job?.error?`<div class="lf-empty"><h2>De zoekopdracht kon niet afronden.</h2><p>${h(job.error)}</p><p>Pas je zoekcriteria aan of probeer opnieuw.</p></div>`:job?'<div class="lf-empty"><h2>Geen bedrijven in deze selectie.</h2><p>Kies ‘Alle bedrijven’ bij contactgegevens of pas je doelgroep aan. Ontbrekende contacten worden niet verzonnen; bestaande klanten blijven apart.</p></div>':'<div class="lf-empty"><span class="lf-number">JOUW VOLGENDE STAP</span><h2>Begin met een doelgroep.</h2><p>Kies links het type bedrijf en de regio. Hier zie je daarna per bedrijf wat het doet en welke contacten en mogelijkheden je kunt onderzoeken.</p></div>';
  document.querySelectorAll('[data-lf-company]').forEach(b=>b.onclick=()=>{selectedCompany=b.dataset.lfCompany;updateFinder();});
  document.querySelectorAll('[data-dossier-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.dossierCopy);b.textContent='Gekopieerd';}catch{b.textContent='Selecteer om te kopiëren';}});
- document.getElementById('lf-save')?.addEventListener('click',()=>{if(chosen?.dossier?.status==='qualified')bridge.save(chosen);});
+ if(chosen){const target=document.querySelector('.dossier-save');if(target){const b=document.createElement('button');b.type='button';b.className='btn subtle';b.textContent='Pitch & belscript';b.onclick=()=>openOutreach({...chosen,language:job?.output?.criteria?.language||'nl'});target.append(b);}}
+ document.getElementById('lf-save')?.addEventListener('click',()=>{if(chosen?.dossier?.status==='qualified')bridge.save({...chosen,countryCode:job?.output?.criteria?.countryCode||job?.input?.criteria?.countryCode||'',language:job?.output?.criteria?.language||job?.input?.criteria?.language||'nl'});});
  document.getElementById('lf-history-list').innerHTML=allJobs().slice(0,12).map(j=>`<button data-lf-job="${h(j.id)}" aria-pressed="${j.id===job?.id}">${h(j.title.replace('Bedrijven zoeken · ',''))}<small>${h(new Date(j.created_at).toLocaleDateString('nl-BE'))}</small></button>`).join('')||'<p>Nog geen zoekopdrachten.</p>';
  document.querySelectorAll('[data-lf-job]').forEach(b=>b.onclick=()=>{selectedJob=b.dataset.lfJob;selectedCompany=null;updateFinder();});
 }
@@ -47,16 +49,4 @@ function resultContacts(s){
 }
 function contactMatches(s){const c=resultContacts(s),email=c.some(x=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.value)),phone=c.some(x=>/^\+?[\d ()/.-]{8,25}$/.test(x.value));return contactFilter==='all'||contactFilter==='email'&&email||contactFilter==='phone'&&phone||contactFilter==='both'&&email&&phone;}
 function contactPreview(s){const c=resultContacts(s),email=c.find(x=>x.value.includes('@'))?.value,phone=c.find(x=>/^\+?[\d ()/.-]{8,25}$/.test(x.value))?.value;return [phone||'Telefoon nog niet gevonden',email||'E-mail nog niet gevonden'].join(' · ');}
-let municipalityPromise;
-function mountMunicipalities(){
- const field=document.querySelector('#lf-form [name=region]');if(!field)return;
- const box=document.createElement('details');box.className='lf-history';box.innerHTML='<summary>Kies een Belgische gemeente</summary><label>Gemeente zoeken<input id="large-town-query" type="search" placeholder="Naam in NL, FR of DE"></label><label>Gewest<select id="large-town-region"><option value="">Heel België</option><option value="02000">Vlaanderen</option><option value="03000">Wallonië</option><option value="04000">Brussel</option></select></label><p id="large-town-status" role="status">Gemeenten laden…</p><div id="large-town-list" style="display:grid;gap:6px;max-height:250px;overflow:auto"></div><p class="lf-help">565 gemeenten · REFNIS 2025. Je kunt bovenaan ook vrij een regio of land typen.</p>';
- field.closest('label').after(box);
- const normalize=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- municipalityPromise ||= fetch('./be-municipalities.json?v=20261209').then(r=>{if(!r.ok)throw Error();return r.json();}).then(j=>{if(j.municipalities?.length!==565)throw Error();return j.municipalities;}).catch(e=>{municipalityPromise=null;throw e;});
- municipalityPromise.then(towns=>{
- if(!box.isConnected)return;
- const draw=()=>{const q=normalize(box.querySelector('#large-town-query').value),region=box.querySelector('#large-town-region').value,items=towns.filter(t=>(!region||t.region===region)&&normalize([t.name,t.fr,t.de,t.id].join(' ')).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'nl')),list=box.querySelector('#large-town-list');list.replaceChildren();box.querySelector('#large-town-status').textContent=items.length+' gemeenten · klik om te kiezen';for(const t of items){const b=document.createElement('button');b.type='button';b.className='btn subtle';b.style.textAlign='left';b.textContent=t.name+(t.fr!==t.name?' / '+t.fr:'');b.onclick=()=>{field.value=t.name+', België';criteria.region=field.value;box.open=false;field.focus();};list.append(b);}};
- box.querySelector('#large-town-query').oninput=draw;box.querySelector('#large-town-region').onchange=draw;draw();
- }).catch(()=>{if(box.isConnected)box.querySelector('#large-town-status').textContent='Gemeentelijst kon niet laden. Vul hierboven een plaats in.';});
-}
+function mountMunicipalities(){mountLocation(document.querySelector('#lf-form [name=region]'),{countryCode:criteria.countryCode,onChange:m=>Object.assign(criteria,m)});}
