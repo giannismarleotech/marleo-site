@@ -1,4 +1,4 @@
-import {renderOverview} from './dashboard-overview.js?v=20261209-cards1';
+import {renderOverview} from './dashboard-overview.js?v=20261209-cards2';
 import './pipeline-contact-sync.js?v=20261209-sectors-pending2';
 import './pipeline-workspace.js?v=20261209-mobile8';
 import './growth-hub.js?v=20261209-stable7';
