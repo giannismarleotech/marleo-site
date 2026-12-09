@@ -48,7 +48,7 @@ function refreshNavigation() {
     const isMenu = button === menu;
     const active = isMenu ? opened : button.dataset.v === VIEW;
     button.hidden = !isMenu && (admin === button.hasAttribute('data-portal'));
-    if (isMenu) button.setAttribute('aria-expanded', String(opened));
+    if (isMenu) { button.setAttribute('aria-expanded', String(opened)); header.querySelector('#hqMobileMenu').setAttribute('aria-expanded', String(opened)); }
     else if (active) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
