@@ -348,3 +348,67 @@ html[data-hq-ui="clarity"] #theme{
  html[data-hq-ui] #mainArea :is(.gh-company,.cc-agent,.pw-stage):hover{box-shadow:0 3px 14px #f13d7916!important}
 }
 html[data-hq-ui] :is(#gh-saved,#cd-error){min-height:1.6em}
+
+/* Interface refinement 9: quiet surfaces, consistent hierarchy, readable mobile records. */
+html[data-hq-ui="clarity"][data-theme="light"]{
+ --bg:#f4f1f3!important;--bg2:#fff!important;--panel:#fff!important;--panel2:#eee9ed!important;
+ --line:#ddd3dc!important;--text:#2c2130!important;--muted:#65566a!important
+}
+html[data-hq-ui="clarity"] #mainArea{padding:26px 28px 90px!important}
+html[data-hq-ui="clarity"] :is(.pw-head,.cc-head,.topbar){align-items:center;gap:16px;margin-bottom:20px;padding-bottom:18px}
+html[data-hq-ui="clarity"] :is(.pw-head,.cc-head) p{max-width:65ch;line-height:1.55}
+html[data-hq-ui="clarity"] #pipeline-workspace .pw-head h1{margin:4px 0 8px!important}
+html[data-hq-ui="clarity"] #pipeline-workspace .pw-tools{border:1px solid var(--line);padding:14px;gap:10px;border-radius:14px}
+html[data-hq-ui="clarity"] #pipeline-workspace .pw-metrics>div{background:var(--panel)!important;border-color:var(--line)!important;padding:18px;border-radius:14px}
+html[data-hq-ui="clarity"] #pipeline-workspace .pw-metrics strong{display:block;margin:6px 0;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+html[data-hq-ui="clarity"] #pipeline-workspace .pw-tab{text-align:left;padding:14px 18px!important;display:flex;flex-direction:column;gap:5px;border:1px solid var(--line)!important}
+html[data-hq-ui="clarity"] #pipeline-workspace .pw-stage-grid{gap:8px}
+html[data-hq-ui="clarity"] #pipeline-workspace button.pw-stage{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;min-width:0}
+html[data-hq-ui="clarity"] #pipeline-workspace .pw-summary{padding:14px 0;gap:12px;line-height:1.6}
+html[data-hq-ui="clarity"] #pw-results .pw-table td{padding:16px 14px!important;overflow-wrap:anywhere}
+html[data-hq-ui="clarity"] #pw-results .pw-name{padding:0!important;min-height:32px;text-align:left;line-height:1.4!important}
+html[data-hq-ui="clarity"] #pw-results .pw-name:hover{text-decoration:underline;text-underline-offset:4px}
+html[data-hq-ui="clarity"] #pw-results .pw-contact{font-size:13px!important;line-height:1.65}
+html[data-hq-ui="clarity"] #pw-results .pw-badge{display:inline-flex;align-items:center;border-radius:7px;padding:5px 9px;font-size:12px;font-weight:700;line-height:1.4}
+html[data-hq-ui="clarity"] #pw-results .pw-next{font-size:14px;line-height:1.6}
+html[data-hq-ui="clarity"] #pw-results .pw-actions{gap:7px;align-items:stretch}
+html[data-hq-ui="clarity"] #pw-results .pw-actions button{padding:9px 12px!important;font-size:13px!important}
+html[data-hq-ui="clarity"] #growth-prospects .gh-company{padding:17px!important;border-width:2px!important;border-color:transparent!important;box-shadow:0 0 0 1px var(--gh-line)!important}
+html[data-hq-ui="clarity"] #growth-prospects .gh-company[aria-pressed=true]{padding:17px!important;border-color:#dc4285!important;box-shadow:inset 3px 0 #ff8a2b!important}
+html[data-hq-ui="clarity"] #growth-prospects .gh-company-top{gap:10px;align-items:center}
+html[data-hq-ui="clarity"] #growth-prospects .gh-company-top b{font-size:16px!important;line-height:1.45}
+html[data-hq-ui="clarity"] #growth-prospects .gh-company-top>span:nth-child(2){min-width:0;overflow-wrap:anywhere;flex:1}
+html[data-hq-ui="clarity"] #growth-prospects .gh-status{white-space:nowrap;padding:4px 7px;border-radius:6px}
+html[data-hq-ui="clarity"] #growth-prospects .gh-next{margin-top:12px;padding-top:12px;line-height:1.55}
+html[data-hq-ui="clarity"] #growth-prospects .gh-next b{display:block;font-size:11px;letter-spacing:.04em;margin-bottom:4px}
+html[data-hq-ui="clarity"] #growth-prospects .gh-detail{padding:22px;border-radius:16px}
+html[data-hq-ui="clarity"] :is(.dossier-grid section){padding:18px!important;border-radius:12px!important}
+html[data-hq-ui="clarity"] :is(.dossier-grid section) h3{margin:0 0 12px;font-size:15px}
+html[data-hq-ui="clarity"] #mBox{border:1px solid var(--line)!important;border-radius:18px!important;max-width:calc(100vw - 24px)}
+html[data-hq-ui="clarity"] #mBox :is(input,textarea,select){max-width:100%;box-sizing:border-box}
+html[data-hq-ui="clarity"] #mBox .modal-close{min-width:44px;min-height:44px;border-radius:10px;color:var(--text)!important;background:var(--panel2)!important}
+html[data-hq-ui="clarity"] #mainArea :is(input[type=search],input[type=text],textarea):focus{border-color:#c83c7b!important}
+@media(min-width:1101px){
+ html[data-hq-ui="clarity"] #pw-results td:last-child{min-width:170px}
+ html[data-hq-ui="clarity"] #pw-results .pw-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:1100px){
+ html[data-hq-ui="clarity"] #pw-results .pw-table{border:0;background:transparent!important;overflow:visible}
+ html[data-hq-ui="clarity"] #pw-results tr[data-row]{background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:14px;margin-bottom:12px;padding:8px}
+ html[data-hq-ui="clarity"] #pw-results tr[data-row] td:nth-child(2)::before{content:"Status & bedrag"}
+ html[data-hq-ui="clarity"] #pw-results tr[data-row] td:nth-child(3)::before{content:"Laatste contact"}
+ html[data-hq-ui="clarity"] #pw-results tr[data-row] td:nth-child(4)::before{content:"Volgende stap"}
+ html[data-hq-ui="clarity"] #pw-results tr[data-row] td:nth-child(n+2):nth-child(-n+4)::before{display:block;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin-bottom:8px}
+ html[data-hq-ui="clarity"] #pw-results tr[data-row] td:last-child{border-top:1px solid var(--line)!important}
+}
+@media(max-width:860px){
+ html[data-hq-ui="clarity"] #appView.active #mainArea{padding:16px 12px calc(88px + env(safe-area-inset-bottom))!important}
+ html[data-hq-ui="clarity"] #growth-prospects .gh-detail{padding:16px}
+ html[data-hq-ui="clarity"] #pipeline-workspace .pw-head>.pw-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ html[data-hq-ui="clarity"] #pipeline-workspace .pw-head>.pw-actions .pw-primary{grid-column:1/-1}
+ html[data-hq-ui="clarity"] #pw-results .pw-actions button{flex:1;min-height:44px}
+ html[data-hq-ui="clarity"] #pw-results tr[data-row] td{padding:10px!important}
+ html[data-hq-ui="clarity"] #pipeline-workspace .pw-metrics>div{padding:12px}
+ html[data-hq-ui="clarity"] #growth-prospects .gh-company-top{flex-wrap:wrap}
+ html[data-hq-ui="clarity"] #mBox{border-radius:16px!important}
+}
