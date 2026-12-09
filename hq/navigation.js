@@ -27,11 +27,11 @@ function restoreScroll(s,modal=false){
  const apply=()=>{if(window.VIEW!==s.view||(s.view==='custpage'&&window.CUSTVIEW!==s.customer))return;window.scrollTo(s.x,s.y);const main=document.getElementById('mainArea');if(main)main.scrollTop=s.main;if(modal&&modalOpen()){const body=document.getElementById('mBody');if(body)body.scrollTop=s.modal;}};
  apply();requestAnimationFrame(apply);
 }
-let customerSaveContext=null,editDealReturn=null;
+let customerSaveContext=null,editDealReturn=null,movingCustomer=false;
 const stableGo=window.go;
 window.go=function(view){
  if(customerSaveContext&&view==='customers'){view='custpage';window.CUSTVIEW=customerSaveContext;}
- const s=scrollSnapshot(),same=view===window.VIEW;
+ const s=scrollSnapshot(),same=view===window.VIEW&&!movingCustomer;
  const result=stableGo.call(this,view);
  if(same)restoreScroll(s);
  return result;
@@ -63,3 +63,5 @@ for(const name of ['setStage','logContact','setVolgende']){
  return result;
  };
 }
+
+const customerBefore=window.vCustomer;if(customerBefore)window.vCustomer=function(id){movingCustomer=id!==window.CUSTVIEW;try{return customerBefore.apply(this,arguments);}finally{movingCustomer=false;}};
