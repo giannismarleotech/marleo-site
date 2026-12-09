@@ -1,4 +1,4 @@
-import './pipeline-contact-sync.js?v=20261209-contactsync';
+import './pipeline-contact-sync.js?v=20261209-contactsync2';
 import './growth-hub.js?v=20261208-soft1';
 import {configureFinder,renderFinder,updateFinder} from './leadfinder.js?v=20261209-europe';
 import {checked} from './prospects.js?v=20261208-daylight';
@@ -107,5 +107,5 @@ window.go=function(v){
 };
 if(owner()){buildMenu();if(new URLSearchParams(location.search).get('view')==='websiteleads')go('websiteleads');}
 
-import('./website-contact-search.js?v=20261209-europe');
+import('./website-contact-search.js?v=20261209-europe2');
 
