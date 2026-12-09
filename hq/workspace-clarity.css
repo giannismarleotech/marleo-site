@@ -306,3 +306,45 @@ html[data-hq-ui="clarity"] #theme{
  html[data-hq-ui="clarity"] #mainArea .btn,html[data-hq-ui="clarity"] #mBox .btn{min-height:46px}
  html[data-hq-ui="clarity"] #mainArea :is(.cc-quick-nav,.dossier-tabs,.pr-view-tabs,.cd-tabs){overflow-x:auto;max-width:100%}
 }
+
+/* Mobile workflow: one header, compact totals, reachable controls. */
+@media(max-width:860px){
+ html[data-hq-ui] #appView.active #mainArea{padding:18px 14px calc(88px + env(safe-area-inset-bottom))!important}
+ html[data-hq-ui] #appView.active #menuToggle{display:none!important}
+ html[data-hq-ui] #hqMobileHeader{gap:10px;background:var(--bg2)!important;box-shadow:0 2px 8px #120d120c}
+ html[data-hq-ui] #hqMobileHeader .hq-wordmark{flex:1;font-size:16px}
+ html[data-hq-ui] #hqMobileHeader button{min-width:44px;min-height:44px}
+ html[data-hq-ui] #pipeline-workspace .pw-head{margin-bottom:14px;padding-bottom:14px}
+ html[data-hq-ui] #pipeline-workspace .pw-head h1{font-size:25px!important}
+ html[data-hq-ui] #pipeline-workspace .pw-head p{font-size:13px!important}
+ html[data-hq-ui] #pipeline-workspace .pw-mobile-only{display:block!important}
+ html[data-hq-ui] #pipeline-workspace .pw-stage-grid{display:none!important}
+ html[data-hq-ui] #pipeline-workspace #pw-overview[data-expanded=false]>.pw-metrics>div:nth-child(n+3){display:none!important}
+ html[data-hq-ui] #pipeline-workspace .pw-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+ html[data-hq-ui] #pipeline-workspace .pw-metrics strong{font-size:22px!important;overflow-wrap:anywhere}
+ html[data-hq-ui] #pipeline-workspace .pw-metrics>div{padding:12px!important;font-size:13px}
+ html[data-hq-ui] #pipeline-workspace .pw-tools{gap:8px;padding:12px}
+ html[data-hq-ui] #pipeline-workspace #pw-search{display:none!important}
+ html[data-hq-ui] #pipeline-workspace #pw-global-search{min-width:0;width:100%;flex-basis:100%}
+ html[data-hq-ui] #pipeline-workspace .pw-actions{gap:7px}
+ html[data-hq-ui] #pipeline-workspace .pw-table td{padding:10px!important}
+ html[data-hq-ui] #pipeline-workspace .pw-table tr{border-radius:12px;margin-bottom:8px}
+ html[data-hq-ui] #pipeline-workspace .pw-tabs{gap:8px;margin-bottom:12px}
+ html[data-hq-ui] #pipeline-workspace .pw-tab{padding:12px!important;font-size:13px!important}
+ html[data-hq-ui] #pipeline-workspace .pw-tab strong{font-size:23px!important}
+ html[data-hq-ui] #growth-prospects .gh-counters{margin:14px 0}
+ html[data-hq-ui] #growth-prospects .gh-counters>span{padding:12px!important;font-size:12px!important;gap:8px}
+ html[data-hq-ui] #growth-prospects .gh-counters b{font-size:24px!important}
+ html[data-hq-ui] #growth-prospects .gh-heading{padding-top:12px;gap:12px}
+ html[data-hq-ui] #growth-prospects .gh-heading h2{font-size:23px!important;margin:6px 0}
+ html[data-hq-ui] #growth-prospects .gh-list{max-height:42dvh;overscroll-behavior:contain}
+ html[data-hq-ui] #mBox .modal-head{padding:14px 16px}
+ html[data-hq-ui] #mBox #mBody{padding:16px;overflow-y:auto;min-height:0}
+ html[data-hq-ui] #mBox #mFoot{padding:12px 16px max(14px,env(safe-area-inset-bottom))}
+ html[data-hq-ui] #mBox .modal-foot .btn{flex:1 1 auto}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ html[data-hq-ui] #mainArea :is(.gh-company,.stat,.cc-agent,.pw-stage){transition:border-color .16s ease,box-shadow .16s ease,background .16s ease!important}
+ html[data-hq-ui] #mainArea :is(.gh-company,.cc-agent,.pw-stage):hover{box-shadow:0 3px 14px #f13d7916!important}
+}
+html[data-hq-ui] :is(#gh-saved,#cd-error){min-height:1.6em}
