@@ -42,12 +42,14 @@ function decorate(){
  const filter=document.createElement('label');filter.style.cssText='display:block;margin:16px 0;max-width:320px';filter.innerHTML='Contactgegevens<select id="ws-contact-filter">'+[['all','Alle bedrijven'],['phone','Met telefoonnummer'],['email','Met e-mailadres'],['both','Met telefoon én e-mail']].map(([v,n])=>'<option value="'+v+'"'+(contactFilter===v?' selected':'')+'>'+n+'</option>').join('')+'</select>';picker.after(filter);
  document.getElementById('ws-contact-filter').onchange=e=>{contactFilter=e.target.value;window.rLeads();};
  root.querySelectorAll('.leadcard').forEach((card,i)=>{
-  const l=LEADS[i];if(!l)return;
+  const l=LEADS[i];if(!l)return;l.email=contacts(l).find(c=>c.kind==='email')?.value||'';
   if(!contactMatch(l)){card.hidden=true;card.style.display='none';}
   const section=document.createElement('section');section.style.cssText='margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:12px';
   const cs=contacts(l),web=safeUrl(l.website);
   let state=!web?'Website nog niet bevestigd':social(web)?'Alleen een sociaal profiel gevonden':'Website gevonden op bedrijfsprofiel';
   if(web&&!social(web)&&(l.flags||[]).some(f=>/laadt niet|timeout|onbereikbaar/i.test(f)))state='Website gevonden · bereikbaarheid niet bevestigd';
+  if(l.info?.websiteReview?.status==='identity_match')state='Website gevonden · naam en contact of locatie komen overeen';
+  if(l.info?.websiteReview?.status==='protected')state='Website gevonden · automatische controle geblokkeerd';
   section.innerHTML='<b>'+escape(state)+'</b><p class="hint">'+(!web?'Geen eigen website in de gevonden bronnen. Controleer het Google-profiel vóór je dit als bedrijf zonder website benadert.':social(web)?'Een sociaal profiel is geen eigen website.':'Controleer of naam en vestiging overeenkomen; een gevonden site is geen bevestiging van een vernieuwingsbehoefte.')+'</p><h4>Contactgegevens</h4>';
   for(const c of cs){
    const row=document.createElement('p');row.style.cssText='display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0';
