@@ -1,0 +1,77 @@
+
+const labels={todo:'Nog contacteren',pending:'Verzending bevestigen',contacted:'Gecontacteerd',conversation:'In gesprek',won:'Klant',lost:'Afgesloten'};
+export function contactState(d){
+ const events=(d.contactEvents||[]).filter(e=>e&&e.id);
+ const confirmed=events.filter(e=>['sent','delivered','read','received','confirmed'].includes(e.status)).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+ const pending=events.filter(e=>e.status==='opened').sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+ let key=d.stage==='gewonnen'?'won':d.stage==='verloren'?'lost':pending.length?'pending':['gesprek','demo','offerte'].includes(d.stage)||confirmed.some(e=>e.direction==='in')?'conversation':confirmed.length||d.laatstContact||d.stage==='gecontacteerd'?'contacted':'todo';
+ return {key,pending,last:confirmed[0]||null,manual:!confirmed.length&&!!d.laatstContact};
+}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const date=s=>{if(!s)return 'Nog geen contact';const d=new Date(s);return isNaN(d)?'Datum onbekend':d.toLocaleDateString('nl-BE',{day:'2-digit',month:'short',year:'numeric'});};
+let filter='active',query='',dueOnly=false,focus=false;
+const css=`
+#mainArea:has(#pipeline-workspace){width:auto!important;max-width:none!important;min-width:0!important;padding:28px!important;background:#f5f4f7!important;color:#272333!important}
+#pipeline-workspace{--text:#272333;--muted:#665e70;--line:#e4dfe8;--card:#fff;--bg:#f5f4f7;color:#272333;font:14px/1.5 Inter,Arial,sans-serif;max-width:none;width:100%;padding-top:30px}
+#pipeline-workspace *{box-sizing:border-box}
+#pipeline-workspace h1{font-size:30px;letter-spacing:-.8px;margin:0;color:#272333}
+#pipeline-workspace p{color:#665e70;margin:5px 0}
+.pw-head,.pw-tools,.pw-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pw-head{justify-content:space-between;margin-bottom:24px}
+#pipeline-workspace button,#pipeline-workspace input{font:inherit}
+#pipeline-workspace button{border:1px solid #dcd5e0;background:#fff;color:#3e3449;border-radius:10px;padding:9px 13px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+#pipeline-workspace button:hover{border-color:#b52668;background:#fff5fa}
+#pipeline-workspace button:focus-visible,#pipeline-workspace input:focus-visible{outline:3px solid #e8a9c7;outline-offset:2px}
+#pipeline-workspace .pw-primary{background:#a92161;color:white;border-color:#a92161}
+.pw-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+#pipeline-workspace .pw-tab{text-align:left;padding:17px 19px;white-space:normal}
+.pw-tab strong{display:block;font-size:28px;line-height:1.3;margin-top:5px;color:#292333}
+#pipeline-workspace .pw-tab[aria-pressed=true]{border:2px solid #af286a;padding:16px 18px;background:#fff3f9}
+.pw-tools{background:white;border:1px solid #e4dfe8;border-radius:14px;padding:14px;margin-bottom:14px}
+#pipeline-workspace input[type=search]{flex:1;min-width:210px;border:1px solid #dcd5e0;background:#faf9fb;border-radius:9px;padding:10px 12px;color:#272333}
+.pw-tools label{display:flex;gap:7px;align-items:center;color:#51465c}
+.pw-summary{display:flex;justify-content:space-between;gap:10px;padding:0 2px 12px;color:#665e70}
+.pw-table{width:100%;border-collapse:separate;border-spacing:0;background:white;border:1px solid #e4dfe8;border-radius:14px;overflow:hidden}
+.pw-table th{text-align:left;background:#eeebf1;color:#65586f;padding:12px 16px;font-size:11px;text-transform:uppercase;letter-spacing:.8px}
+.pw-table td{padding:18px 16px;border-top:1px solid #eeeaf1;vertical-align:top;color:#302838}
+.pw-table tbody tr:hover{background:#fdf9fc}
+#pipeline-workspace .pw-name{font-weight:700;font-size:16px;background:transparent;border:0;padding:0;text-align:left;white-space:normal;color:#33273d}
+.pw-sub{display:block;font-size:12px;color:#74697e;margin-top:4px;overflow-wrap:anywhere}
+.pw-contact{display:block;font-size:12px;color:#51485c;overflow-wrap:anywhere;margin-top:3px}
+.pw-badge{display:inline-block;padding:5px 9px;border-radius:7px;font-size:12px;font-weight:650;background:#edf0f7;color:#465474}
+.pw-badge.pending{background:#fff0d9;color:#865719}.pw-badge.contacted{background:#e5f3ed;color:#226649}.pw-badge.conversation{background:#efe7fa;color:#70419c}.pw-badge.won{background:#dff3ea;color:#226649}
+.pw-overdue{color:#a12750;font-weight:600}.pw-next{max-width:290px;font-size:13px}
+.pw-empty{text-align:center;padding:50px 18px!important}
+#pipeline-workspace details{background:white;border:1px solid #e4dfe8;border-radius:12px;margin-top:18px;padding:12px 16px}
+#pipeline-workspace summary{cursor:pointer;color:#66586f}
+#pipeline-workspace #pipeline-contact-status{margin:0!important;border:0!important;box-shadow:none!important;background:white!important;color:#403547!important}
+#pipeline-workspace #pipeline-contact-status p,#pipeline-workspace #pipeline-contact-status .hint{color:#665e70!important}
+body.pw-focus #mainArea{position:fixed;inset:0;z-index:900;overflow:auto;margin:0!important}
+body.pw-focus #mBackdrop{z-index:2000}body.pw-focus #toast{z-index:2100}
+@media(min-width:1200px){.pw-table td:first-child{width:25%}.pw-table td:nth-child(2){width:19%}.pw-table td:nth-child(3){width:16%}.pw-table td:nth-child(4){width:25%}}
+@media(max-width:1100px){.pw-table thead{display:none}.pw-table,.pw-table tbody{display:block}.pw-table tr{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #e4dfe8;padding:8px}.pw-table td{display:block;border:0;padding:10px}.pw-table td:last-child{grid-column:1/-1}.pw-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#mainArea:has(#pipeline-workspace){padding:16px!important}.pw-table tr{grid-template-columns:1fr}.pw-head h1{font-size:25px}.pw-tab strong{font-size:23px}.pw-summary{flex-direction:column}}
+`;
+function render(){
+ const root=main();if(!document.getElementById('pw-style')){const style=document.createElement('style');style.id='pw-style';style.textContent=css;document.head.append(style);}
+ document.body.classList.toggle('pw-focus',focus);
+ const deals=DATA.deals||[],today=new Date().toLocaleDateString('en-CA'),states=new Map(deals.map(d=>[d,contactState(d)]));
+ const count=k=>deals.filter(d=>states.get(d).key===k).length;
+ root.innerHTML='<section id="pipeline-workspace"><header class="pw-head"><div><p>MARLEO · SALES WORKSPACE</p><h1>Jouw pipeline</h1><p>Wie moet je contacteren? Wie wacht op opvolging? Alles in één overzicht.</p></div><div class="pw-actions"><button data-command="focus">'+(focus?'Normaal scherm':'Volledig scherm')+'</button><button data-command="search">Klanten zoeken</button><button class="pw-primary" data-command="new">+ Bedrijf toevoegen</button></div></header><nav class="pw-tabs" aria-label="Contactstatus">'+['todo','pending','contacted','conversation'].map(k=>'<button class="pw-tab" data-filter="'+k+'" aria-pressed="'+(filter===k)+'">'+labels[k]+'<strong>'+count(k)+'</strong></button>').join('')+'</nav><div class="pw-tools"><input id="pw-search" type="search" aria-label="Zoek bedrijf, telefoon of e-mail" placeholder="Zoek bedrijf, telefoon, e-mail of gemeente…" value="'+esc(query)+'"><button data-filter="active">Alle actieve ('+deals.filter(d=>!['won','lost'].includes(states.get(d).key)).length+')</button><button data-filter="won">Klanten ('+count('won')+')</button><button data-filter="lost">Afgesloten ('+count('lost')+')</button><label><input id="pw-due" type="checkbox" '+(dueOnly?'checked':'')+'> Opvolging vandaag</label></div><div id="pw-results"></div><details><summary>Contactregistratie &amp; synchronisatie</summary><div id="pipeline-contact-status"></div><button data-command="sync">Nu synchroniseren</button><button data-command="mailbox">Mailbox koppelen</button></details></section>';
+ const results=root.querySelector('#pw-results');
+ function list(){
+ const q=query.toLowerCase().trim();
+ const rows=deals.filter(d=>{const s=states.get(d);return(filter==='active'?!['won','lost'].includes(s.key):s.key===filter)&&(!dueOnly||(d.follow&&d.follow<=today))&&(!q||[d.naam,d.tel,d.email,d.plaats,d.cat].some(x=>String(x||'').toLowerCase().includes(q)));}).sort((a,b)=>{const aDue=a.follow&&a.follow<=today?0:1,bDue=b.follow&&b.follow<=today?0:1;return aDue-bDue||String(a.follow||'9999').localeCompare(String(b.follow||'9999'))||String(a.naam||'').localeCompare(String(b.naam||''));});
+ results.innerHTML='<div class="pw-summary"><span><strong>'+rows.length+' bedrijven</strong> · '+(labels[filter]||'Alle actieve prospects')+'</span><span>WhatsApp openen ≠ bericht versturen</span></div><table class="pw-table"><thead><tr><th>Bedrijf & contactgegevens</th><th>Contactstatus</th><th>Laatste contact</th><th>Volgende stap</th><th>Acties</th></tr></thead><tbody>'+ (rows.length?rows.map((d,i)=>{const s=states.get(d),last=s.last;return '<tr data-row="'+i+'"><td><button class="pw-name" data-action="detail">'+esc(d.naam||'Naam ontbreekt')+'</button><span class="pw-sub">'+esc([d.cat,d.plaats].filter(Boolean).join(' · '))+'</span><span class="pw-contact">'+esc(d.tel||'Geen telefoonnummer')+'</span><span class="pw-contact">'+esc(d.email||'Geen e-mailadres')+'</span></td><td><span class="pw-badge '+s.key+'">'+labels[s.key]+'</span><span class="pw-sub">'+esc(s.key==='pending'?'Controleer of je het bericht verstuurd hebt':d.stage==='demo'?'Demo gemaakt':d.stage==='offerte'?'Offerte verstuurd':s.manual?'Bestaande registratie in CRM':s.key==='todo'?'Nog geen contact geregistreerd':'')+'</span></td><td>'+esc(date(last?.at||d.laatstContact))+'<span class="pw-sub">'+esc(last?(last.direction==='in'?'Reactie · ':'Verstuurd · ')+last.channel:d.kanaal||'')+'</span></td><td><div class="pw-next">'+esc(s.key==='pending'?'Bevestig of het bericht is verstuurd.':d.volgendeActie||(s.key==='todo'?'Stuur een eerste voorstel.':s.key==='contacted'?'Volg het gesprek op en plan je volgende contact.':'Bekijk het dossier en bepaal je volgende stap.'))+'</div><span class="pw-sub '+(d.follow&&d.follow<=today?'pw-overdue':'')+'">'+esc(d.follow?'Opvolgen: '+date(d.follow):'Geen opvolgdatum ingesteld')+'</span></td><td><div class="pw-actions">'+(s.pending.length?'<button class="pw-primary" data-action="confirm">Verstuurd?</button>':'')+(d.tel?'<button data-action="whatsapp">WhatsApp</button>':'')+(d.email?'<button data-action="email">E-mail</button>':'')+'<button data-action="edit">Opvolging</button></div></td></tr>';}).join(''):'<tr><td class="pw-empty" colspan="5"><strong>Geen bedrijven in deze selectie</strong><p>Kies een andere status of pas je zoekopdracht aan.</p></td></tr>')+'</tbody></table>';
+ results.querySelectorAll('[data-action]').forEach(b=>b.onclick=e=>{const d=rows[Number(b.closest('[data-row]').dataset.row)],a=b.dataset.action;if(a==='detail')vDeal(d.id);if(a==='edit')mDeal(d.id);if(a==='confirm')window.MarleoContacts?.confirm(states.get(d).pending[0].id);if(a==='whatsapp'||a==='email')quickContact(e,d.id,a==='whatsapp'?'WhatsApp':'E-mail');});
+ }
+ list();
+ root.querySelector('#pw-search').oninput=e=>{query=e.target.value;list();};
+ root.querySelector('#pw-due').onchange=e=>{dueOnly=e.target.checked;list();};
+ root.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;render();});
+ root.querySelectorAll('[data-command]').forEach(b=>b.onclick=()=>{switch(b.dataset.command){case'focus':focus=!focus;render();break;case'search':go('websiteleads');break;case'new':mDeal();break;case'sync':window.MarleoContacts?.sync();break;case'mailbox':window.MarleoContacts?.connectMailbox();break;}});
+}
+window.rPipeline=render;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focus&&!document.getElementById('mBackdrop')?.classList.contains('open')){focus=false;document.body.classList.remove('pw-focus');if(window.VIEW==='pipeline')render();}});
+new MutationObserver(()=>{if(!document.getElementById('pipeline-workspace'))document.body.classList.remove('pw-focus');}).observe(document.getElementById('mainArea'),{childList:true});
+if(window.VIEW==='pipeline')render();
