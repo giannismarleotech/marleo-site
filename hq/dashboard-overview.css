@@ -72,3 +72,14 @@ html[data-hq-ui] #cc-current-job:not(:has(.cc-job-header)){display:none}
  html[data-hq-ui] #marleo-overview :is(.mo-command,.mo-shortcuts button):hover{border-color:#d6538a;box-shadow:0 3px 14px #d6538a12}
  html[data-hq-ui] #marleo-overview .mo-todos>button:hover{background:var(--mo-soft)}
 }
+
+/* Mobile verification: full-size touch targets and stable card wrapping. */
+html[data-hq-ui] #marleo-overview .mo-card>header button{min-width:44px;min-height:44px;flex-shrink:0;text-align:center}
+html[data-hq-ui] #marleo-overview .mo-command>span:nth-child(2){min-width:0}
+html[data-hq-ui] #marleo-overview .mo-command-icon{flex-shrink:0}
+@media(max-width:600px){
+ html[data-hq-ui] #marleo-overview .mo-card>header{margin-bottom:10px}
+ html[data-hq-ui] #marleo-overview .mo-card{padding:16px}
+ html[data-hq-ui] #marleo-overview .mo-todos>button{min-height:48px}
+ html[data-hq-ui] #marleo-overview .mo-shortcuts button{min-height:48px}
+}
