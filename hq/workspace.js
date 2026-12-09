@@ -15,9 +15,10 @@ document.head.append(style);
 
 const header = document.createElement('header');
 header.id = 'hqMobileHeader';
-header.innerHTML = '<span class="hq-wordmark gtext">Marleo HQ</span><button type="button" class="btn subtle sm">Zoeken</button>';
+header.innerHTML = '<button type="button" class="btn subtle sm" id="hqMobileMenu" aria-label="Menu openen">☰</button><span class="hq-wordmark gtext">Marleo HQ</span><button type="button" class="btn subtle sm">Zoeken</button>';
 app.prepend(header);
-const search = header.querySelector('button');
+const search = header.querySelector('button:last-child');
+header.querySelector('#hqMobileMenu').addEventListener('click',()=>menu.click());
 const openSearch = window.gSearchOpen;
 window.gSearchOpen = function () {
   if (SESSION?.role === 'admin') return openSearch.apply(this, arguments);
