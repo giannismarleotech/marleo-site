@@ -1,5 +1,5 @@
 import './pipeline-contact-sync.js?v=20261209-sectors-pending2';
-import './pipeline-workspace.js?v=20261209-wide1';
+import './pipeline-workspace.js?v=20261209-reports2';
 import './growth-hub.js?v=20261208-soft1';
 import {configureFinder,renderFinder,updateFinder} from './leadfinder.js?v=20261209-sectors-pending';
 import {checked} from './prospects.js?v=20261208-daylight';
