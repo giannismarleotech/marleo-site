@@ -19,3 +19,47 @@ document.addEventListener('input',refresh);document.addEventListener('change',re
 const logout=window.logout;window.logout=function(){entries.clear();history.replaceState(null,'',location.pathname+location.search);return logout.apply(this,arguments);};
 const id=++sequence;entries.set(id,snapshot());history.replaceState({marleoNavigation:id},'',location.pathname+location.search);
 window.MarleoNavigation={capture,record,back:()=>history.back()};
+
+
+// Keep edits in their dossier and preserve position on same-view refreshes.
+function scrollSnapshot(){return {x:window.scrollX||0,y:window.scrollY||0,main:document.getElementById('mainArea')?.scrollTop||0,modal:document.getElementById('mBody')?.scrollTop||0,view:window.VIEW,customer:window.CUSTVIEW};}
+function restoreScroll(s,modal=false){
+ const apply=()=>{if(window.VIEW!==s.view||(s.view==='custpage'&&window.CUSTVIEW!==s.customer))return;window.scrollTo(s.x,s.y);const main=document.getElementById('mainArea');if(main)main.scrollTop=s.main;if(modal&&modalOpen()){const body=document.getElementById('mBody');if(body)body.scrollTop=s.modal;}};
+ apply();requestAnimationFrame(apply);
+}
+let customerSaveContext=null,editDealReturn=null;
+const stableGo=window.go;
+window.go=function(view){
+ if(customerSaveContext&&view==='customers'){view='custpage';window.CUSTVIEW=customerSaveContext;}
+ const s=scrollSnapshot(),same=view===window.VIEW;
+ const result=stableGo.call(this,view);
+ if(same)restoreScroll(s);
+ return result;
+};
+const saveCustomerBefore=window.saveCustomer;
+if(saveCustomerBefore)window.saveCustomer=function(id){
+ const s=scrollSnapshot();customerSaveContext=id&&window.VIEW==='custpage'&&window.CUSTVIEW===id?id:null;
+ try{const result=saveCustomerBefore.apply(this,arguments);if(customerSaveContext)restoreScroll(s);return result;}
+ finally{customerSaveContext=null;}
+};
+const dealBefore=window.vDeal;
+if(dealBefore)window.vDeal=function(id){
+ const box=document.getElementById('mBox'),same=modalOpen()&&box?.dataset.stableDeal===String(id),s=scrollSnapshot();
+ const result=dealBefore.apply(this,arguments);if(box)box.dataset.stableDeal=String(id);
+ if(same)restoreScroll(s,true);
+ return result;
+};
+const openBefore=window.openM;
+window.openM=function(){const box=document.getElementById('mBox');if(box)delete box.dataset.stableDeal;return openBefore.apply(this,arguments);};
+const editBefore=window.mDeal;
+if(editBefore)window.mDeal=function(id){editDealReturn=id&&document.getElementById('mBox')?.dataset.stableDeal===String(id)?{id,scroll:scrollSnapshot()}:null;return editBefore.apply(this,arguments);};
+const saveDealBefore=window.saveDeal;
+if(saveDealBefore)window.saveDeal=function(id){const origin=editDealReturn,result=saveDealBefore.apply(this,arguments);if(origin&&origin.id===id&&!modalOpen()){editDealReturn=null;window.vDeal(id);restoreScroll(origin.scroll,true);}return result;};
+for(const name of ['setStage','logContact','setVolgende']){
+ const before=window[name];if(!before)continue;
+ window[name]=function(id){const same=modalOpen()&&document.getElementById('mBox')?.dataset.stableDeal===String(id),s=scrollSnapshot();
+ const result=before.apply(this,arguments);
+ if(same&&(window.DATA?.deals||[]).some(d=>d.id===id)){window.vDeal(id);restoreScroll(s,true);}
+ return result;
+ };
+}
