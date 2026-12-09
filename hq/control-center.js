@@ -78,7 +78,7 @@ window.rLeads=function(){
  panels[0]?.after(bar);
  const cards=root.querySelectorAll('.leadcard');
  cards.forEach((card,i)=>{
-  const lead=LEADS[i],category=websiteCategory(lead);card.hidden=websiteFilter!=='all'&&websiteFilter!==category;
+  const lead=LEADS[i],category=websiteCategory(lead);card.hidden=websiteFilter!=='all'&&websiteFilter!==category;card.style.display=card.hidden?'none':'';
   const badge=document.createElement('p');badge.className='pill';badge.textContent=labels[category];card.prepend(badge);
   const known=lfIsKnown(lead);
   if(known){const note=document.createElement('p');note.className='hint';note.textContent='Reeds in je CRM: volg het bestaande dossier op.';card.append(note);}
@@ -92,7 +92,7 @@ const beforeWebsiteGo=window.go;
 window.go=function(v){
  if(v!=='websiteleads')return beforeWebsiteGo.apply(this,arguments);
  if(!owner())return beforeWebsiteGo('cportal');
- VIEW=v;LFMODE='web';document.body.classList.remove('hq-leadfinder');
+ VIEW=v;if(LFMODE!=='web')LEADS=[];LFMODE='web';document.body.classList.remove('hq-leadfinder');
  window.rLeads();decorateNav();
  document.querySelectorAll('#navmenu button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));
  document.getElementById('sidebar')?.classList.remove('open');window.scrollTo(0,0);
