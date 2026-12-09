@@ -1,4 +1,4 @@
-import {mountLocation,openOutreach} from './europe-prospects.js?v=20261209-europe';
+import {mountLocation,openOutreach} from './europe-prospects.js?v=20261209-website-offer';
 import {dossierHTML} from './company-dossier.js?v=20261209-contacts';
 import {publicContacts} from './prospects.js?v=20261208-daylight';
 import {OWNER} from './agents-core.js?v=20261125-research';
