@@ -124,7 +124,7 @@ html[data-hq-ui][data-theme="dark"] :is(input,textarea)::placeholder{color:#b6a8
 html[data-hq-ui][data-theme="dark"] :is(.btn.subtle,.tab,.iconbtn,.cc-quick-nav button,.cd-tabs button,.pr-view-tabs button,.lf-presets button,.dossier-tabs button,#pipeline-workspace button){
  background:#302938!important;color:#eee5f6!important;border-color:#685775!important
 }
-html[data-hq-ui][data-theme="dark"] :is(.btn,.tab.active,#pipeline-workspace .pw-primary){background:#a92562!important;color:#fff!important;border-color:#d36094!important}
+html[data-hq-ui][data-theme="dark"] :is(.btn:not(.subtle),.tab.active,#pipeline-workspace .pw-primary){background:#a92562!important;color:#fff!important;border-color:#d36094!important}
 html[data-hq-ui][data-theme="dark"] #pipeline-workspace .pw-name{background:transparent!important;border:0!important;color:#f2edf7!important}
 html[data-hq-ui][data-theme="dark"] #navmenu button.active,
 html[data-hq-ui][data-theme="dark"] :is(.gh-company,.lf-company-row)[aria-pressed=true],
@@ -134,7 +134,7 @@ html[data-hq-ui][data-theme="dark"] :is(.cd-tabs,.pr-view-tabs,.dossier-tabs,#pi
 html[data-hq-ui][data-theme="dark"] :is(.pill.betaald,.pill.actief,.pill.klaar,.cc-state.completed,.pr-verified,.pw-badge.contacted,.pw-badge.won){background:#203e34!important;color:#a6e9c9!important;border-color:#598a75!important}
 html[data-hq-ui][data-theme="dark"] :is(.pill.openstaand,.pill.open,.cc-state.running,.pw-badge.pending){background:#463621!important;color:#f7d39b!important;border-color:#9c7d4d!important}
 html[data-hq-ui][data-theme="dark"] :is(.pill.vervallen,.pill.hoog,.cc-state.failed,.login-err,.health-error,.pw-overdue){background:#492633!important;color:#ffc1cf!important;border-color:#aa6376!important}
-html[data-hq-ui][data-theme="dark"] :is(.pill.lead,.pill.bezig,.pw-badge.todo,.pw-badge){background:#28374b!important;color:#c0dafa!important;border-color:#617b9e!important}
+html[data-hq-ui][data-theme="dark"] :is(.pill.lead,.pill.bezig,.pw-badge.todo,.pw-badge.lost){background:#28374b!important;color:#c0dafa!important;border-color:#617b9e!important}
 html[data-hq-ui][data-theme="dark"] .pw-badge.conversation{background:#3e2f52!important;color:#e3c5ff!important;border-color:#9072b0!important}
 html[data-hq-ui][data-theme="dark"] :is(.badge,.tag,.gh-tags span,.pr-chips span,.lf-offer,.cc-state.queued){background:#3c2c46!important;color:#e4cbe9!important;border-color:#7e628e!important}
 html[data-hq-ui][data-theme="dark"] :is(.gh-detail,.company-dossier,.cd-row,.lf,.pr-detail,.panelbox) a:not(.btn){color:#f1a4cd!important}
