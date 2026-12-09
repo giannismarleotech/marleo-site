@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 const listeners={};
 global.window={CLOUD:{uid:'77f6201e-8836-46b8-9c7a-0c118c4db61e'},SESSION:{role:'admin'},addEventListener:()=>{}};
+global.VIEW='other';global.saveData=()=>{};
 global.document={addEventListener:(name,fn)=>listeners[name]=fn};
 global.setInterval=()=>0;global.setTimeout=()=>0;
 const {matchingDeals,applyEvent}=await import('../hq/pipeline-contact-sync.js');
@@ -15,5 +16,5 @@ applyEvent(d,{...event,id:'reply:1',direction:'in',status:'received'});assert.eq
 d.stage='gewonnen';applyEvent(d,{...event,id:'reply:2',direction:'in',status:'received'});assert.equal(d.stage,'gewonnen');
 const unopened={id:'u',email:'x@example.com',tel:'+32456123456',stage:'nieuw'};global.DATA={deals:[unopened]};
 let stopped=false;listeners.click({target:{closest:()=>({href:'https://wa.me/32456123456?text=hello'})},stopImmediatePropagation:()=>stopped=true});
-assert.equal(stopped,true);assert.equal(unopened.stage,'nieuw');assert.equal(unopened.contactEvents,undefined);
+assert.equal(stopped,true);assert.equal(unopened.stage,'nieuw');assert.equal(unopened.contactEvents[0].status,'opened');const restored=JSON.parse(JSON.stringify(unopened));assert.equal(restored.contactEvents[0].status,'opened');applyEvent(unopened,{...unopened.contactEvents[0],status:'not_sent'});assert.equal(unopened.stage,'nieuw');
 console.log('PASS: exact matching, ambiguous contacts excluded, idempotent provider updates, replies advance only early stages, WhatsApp opening never marks sent');
