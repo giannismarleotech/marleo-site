@@ -21,7 +21,17 @@ export function mountLocation(field,{countryCode='BE',onChange=()=>{}}={}){
  $('[data-country]').onchange=()=>{code=$('[data-country]').value;field.value=countries[code];$('[data-town]').value='';notify();field.dispatchEvent(new Event('input',{bubbles:true}));if($('details').open)load();else{request++;rows=[];}};
  $('details').ontoggle=()=>{if($('details').open)load();};$('[data-town]').oninput=()=>{page=0;draw();};$('[data-more]').onclick=()=>{page++;draw();};notify();return box;
 }
+
+export function websitePitch(p){
+ const name=p.naam||p.company||p.name||'your business';
+ let price='';try{price=typeof window.priceWeb==='function'?window.priceWeb():'';}catch{}
+ if(languageFor(p)==='en')return 'Hello! I’m Giannis from Marleo Tech. I’d like to propose a website designed specifically for '+name+' — tailored to your brand, easy to use on mobile, with a clear presentation of your services and a simple way for customers to contact you.'+(price?'\n\nWebsite projects start from '+price+' excluding VAT. We agree the scope and any hosting or maintenance costs in advance.':'')+'\n\nWould you like me to create a free, no-obligation example for '+name+'? That way, you can see what your website could look like before deciding.\n\nKind regards,\nGiannis · Marleo Tech\nhttps://marleo.tech';
+ return 'Hallo! Ik ben Giannis van Marleo Tech. Ik stel graag een website op maat voor '+name+' voor: helemaal in jullie huisstijl, vlot te gebruiken op gsm, met een duidelijke voorstelling van jullie diensten en een eenvoudige manier om contact op te nemen.'+(price?'\n\nEen website op maat kan vanaf '+price+' exclusief btw. De inhoud en eventuele hosting- en onderhoudskosten spreken we vooraf duidelijk af.':'')+'\n\nZal ik gratis en vrijblijvend een voorbeeld voor '+name+' maken? Dan zie je eerst hoe jullie website eruit kan zien, voordat je beslist.\n\nGroeten,\nGiannis · Marleo Tech\nhttps://marleo.tech';
+}
+function websiteProspect(p){return p?.mode==='web'||p?.seg==='web'||!(p?.mode==='it'||p?.dossier||p?.prospect||(typeof window.dealSeg==='function'&&window.dealSeg(p)==='it'));}
+
 export function englishDraft(p,kind='email'){
+ if(kind==='short'&&websiteProspect(p))return websitePitch({...p,language:'en'});
  const name=p.naam||p.company||p.name||p.title||'your company';
  const enterprise=p.mode==='it'||!!p.dossier||!!p.prospect;
  const offer=enterprise?'custom CRM systems, AI-assisted workflows and integrations':'websites that clearly present your services and make it easy for customers to get in touch';
@@ -39,4 +49,4 @@ export function openOutreach(p){
  openM('Contactvoorbereiding · '+(english?'Engels':'Nederlands'),'<p class="hint">Vrijblijvende concepten. Controleer en personaliseer vóór gebruik.</p>'+blocks.map(([label,text])=>'<label>'+label+'<textarea readonly rows="8" style="width:100%">'+esc(text)+'</textarea></label>').join(''),'<button class="btn subtle" onclick="closeM()">Sluiten</button>');
 }
 window.MarleoEurope={countries,languageFor,englishDraft,openOutreach};
-for(const name of ['mailMsg','waMsg','itPitch']){const original=window[name];if(typeof original==='function')window[name]=function(p){if(languageFor(p)==='en')return name==='mailMsg'?englishDraft(p):englishDraft(p,'short');return original.apply(this,arguments);};}
+for(const name of ['mailMsg','waMsg','itPitch']){const original=window[name];if(typeof original==='function')window[name]=function(p){if(name==='waMsg'&&websiteProspect(p))return websitePitch(p);if(languageFor(p)==='en')return name==='mailMsg'?englishDraft(p):englishDraft(p,'short');return original.apply(this,arguments);};}
