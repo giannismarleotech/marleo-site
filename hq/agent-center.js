@@ -76,14 +76,29 @@ const floorStyle=document.createElement('style');floorStyle.textContent=`
 @media(max-width:600px){.ac-page{padding:4px}.ac-workfloor{padding:16px;border-radius:18px}.ac-grid{grid-template-columns:minmax(0,1fr)}.ac-metrics{gap:8px}.ac-metrics>div{padding:12px}.ac-metrics strong{font-size:23px}.ac-scene{height:90px}.ac-station summary{padding:16px}.ac-page header h2{font-size:29px}}
 `;document.head.append(floorStyle);
 
-// Keep the agent workspace readable in both application themes.
+// Use one matching foreground/background palette for the entire agent workspace.
 const contrastFix=document.createElement("style");contrastFix.textContent=`
-html[data-hq-ui="clarity"] #mainArea:has(.ac-page){background:#f1f4f8!important}
-html[data-hq-ui="clarity"] #mainArea .ac-page :is(h1,h2,h3,h4,b,strong){color:#223047!important;-webkit-text-fill-color:#223047!important}
-html[data-hq-ui="clarity"] #mainArea .ac-page :is(p,small,li,#ac-message){color:#526079!important}
-html[data-hq-ui="clarity"] #mainArea .ac-page .ac-card{background:#fff!important;color:#223047!important}
-html[data-hq-ui="clarity"] #mainArea .ac-page .btn{background:#a92562!important;color:#fff!important}
-html[data-hq-ui="clarity"] #mainArea .ac-page .btn.subtle{background:#fff!important;color:#223047!important;border:1px solid #c9d2df!important}
+html[data-hq-ui] #mainArea .ac-page{--ac-ink:#25272e;--ac-muted:#535b69;--ac-line:#dce0e7;--ac-paper:#ffffff;--ac-floor:#f6f7fa;--ac-accent:#893655;color:var(--ac-ink)!important;font-size:14px;line-height:1.6}
+html[data-hq-ui][data-theme="dark"] #mainArea .ac-page{--ac-ink:#f2f4f8;--ac-muted:#c2cad7;--ac-line:#465163;--ac-paper:#242b36;--ac-floor:#1d232d;--ac-accent:#ffb1d0;color-scheme:dark}
+html[data-hq-ui] #mainArea .ac-page :is(h1,h2,h3,h4,b,strong,summary,label,pre){color:var(--ac-ink)!important;-webkit-text-fill-color:var(--ac-ink)!important}
+html[data-hq-ui] #mainArea .ac-page :is(p,small,li,#ac-message,.ac-metrics span,.ac-real-status){color:var(--ac-muted)!important;-webkit-text-fill-color:var(--ac-muted)!important}
+html[data-hq-ui] #mainArea .ac-page :is(.ac-card,.ac-station,.ac-metrics>div,.ac-live){background:var(--ac-paper)!important;color:var(--ac-ink)!important;border-color:var(--ac-line)!important;box-shadow:none!important}
+html[data-hq-ui] #mainArea .ac-page .ac-workfloor{background:var(--ac-floor)!important;border-color:var(--ac-line)!important;box-shadow:none!important}
+html[data-hq-ui] #mainArea .ac-page :is(.ac-open,a:not(.btn),header small){color:var(--ac-accent)!important;-webkit-text-fill-color:var(--ac-accent)!important}
+html[data-hq-ui] #mainArea .ac-page .ac-station-detail{border-color:var(--ac-line)!important}
+html[data-hq-ui] #mainArea .ac-page .btn{background:#34353d!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#555d6c!important}
+html[data-hq-ui] #mainArea .ac-page .btn.subtle{background:var(--ac-paper)!important;color:var(--ac-ink)!important;-webkit-text-fill-color:var(--ac-ink)!important;border:1px solid var(--ac-line)!important}
+html[data-hq-ui] #mainArea .ac-page :is(input,textarea,select){background:var(--ac-paper)!important;color:var(--ac-ink)!important;-webkit-text-fill-color:var(--ac-ink)!important;border-color:var(--ac-line)!important}
+html[data-hq-ui] #mainArea .ac-page .team-item-status{background:var(--ac-floor)!important;color:var(--ac-ink)!important;-webkit-text-fill-color:var(--ac-ink)!important}
+html[data-hq-ui] #mainArea .ac-page .ac-scene{height:120px!important;margin-bottom:18px!important;overflow:hidden}
+html[data-hq-ui] #mainArea .ac-page h2{font-size:28px!important;line-height:1.25!important}
+html[data-hq-ui] #mainArea .ac-page h3{font-size:18px!important;line-height:1.4!important}
+html[data-hq-ui] #mainArea .ac-page :is(.ac-open,.ac-state,.ac-metrics span){font-size:13px!important}
+html[data-hq-ui][data-theme="dark"] #mainArea .ac-page .ac-scene{background:linear-gradient(transparent 65%,#343f50 65%,#293341)!important;border-color:var(--ac-line)!important}
+html[data-hq-ui][data-theme="dark"] #mainArea .ac-page .ac-state{background:#354154!important;color:#e4eaf3!important;-webkit-text-fill-color:#e4eaf3!important}
+html[data-hq-ui][data-theme="dark"] #mainArea .ac-page [data-state=ready] .ac-state{background:#183f33!important;color:#b1efd3!important;-webkit-text-fill-color:#b1efd3!important}
+html[data-hq-ui][data-theme="dark"] #mainArea .ac-page [data-state=error] .ac-state{background:#4b2734!important;color:#ffd0da!important;-webkit-text-fill-color:#ffd0da!important}
+html[data-hq-ui][data-theme="dark"] #mainArea .ac-page [data-state=waiting] .ac-state{background:#44351e!important;color:#ffe1a3!important;-webkit-text-fill-color:#ffe1a3!important}
 `;document.head.append(contrastFix);
 function syncThemeLabel(){const b=document.getElementById("themeBtn");if(!b)return;const dark=document.documentElement.getAttribute("data-theme")==="dark";const label=dark?"Licht":"Donker";if(b.textContent!==label)b.textContent=label;b.setAttribute("aria-label",dark?"Licht thema inschakelen":"Donker thema inschakelen");}
 new MutationObserver(syncThemeLabel).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
