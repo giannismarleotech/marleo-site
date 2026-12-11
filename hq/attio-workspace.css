@@ -85,3 +85,32 @@ html[data-hq-ui] body.hq-studio.hq-attio .aw-monogram{display:inline-grid;vertic
 html[data-hq-ui] body.hq-studio.hq-attio .aw-company>div{display:inline-block;vertical-align:middle;max-width:calc(100% - 44px)}
 html[data-hq-ui] body.hq-studio.hq-attio .aw-company small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html[data-hq-ui] body.hq-studio.hq-attio .sb-list td:nth-child(3){white-space:nowrap}
+
+/* The workspace stays still; only its content scrolls. */
+@media(min-width:861px){
+ html[data-hq-ui] body.hq-studio.hq-attio{overflow:hidden!important}
+ html[data-hq-ui] body.hq-studio.hq-attio #mainArea{height:calc(100dvh - 50px)!important;margin-top:50px!important;overflow:auto!important;min-height:0!important;overscroll-behavior:contain;scrollbar-gutter:stable}
+ html[data-hq-ui] body.hq-studio.hq-attio #sidebar{height:100dvh!important;position:sticky!important;top:0;display:flex!important;flex-direction:column;overflow:hidden!important}
+ html[data-hq-ui] body.hq-studio.hq-attio #sidebar #navmenu{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+ html[data-hq-ui] body.hq-studio.hq-attio #sidebar>:not(#navmenu){flex-shrink:0}
+ html[data-hq-ui] body.hq-studio.hq-attio #sales-board .sb-lane{height:100%;min-height:0;display:flex;flex-direction:column}
+ html[data-hq-ui] body.hq-studio.hq-attio #sales-board .sb-lane>header{flex-shrink:0}
+ html[data-hq-ui] body.hq-studio.hq-attio #sales-board .sb-cards{min-height:0;flex:1;overscroll-behavior:contain;scrollbar-gutter:stable}
+}
+html[data-hq-ui] body.hq-studio.hq-attio :is(#navmenu,#mainArea,#sb-results,.sb-cards,#mBody){scrollbar-width:thin;scrollbar-color:#b7bac6 transparent}
+html[data-hq-ui] body.hq-studio.hq-attio .sb-list{border-collapse:separate!important;border-spacing:0}
+html[data-hq-ui] body.hq-studio.hq-attio .sb-list th{position:sticky!important;top:0!important;z-index:3}
+html[data-hq-ui] body.hq-studio.hq-attio .sb-list :is(th,td):first-child{position:sticky;left:0;background:var(--panel)!important;border-right:1px solid var(--line);z-index:2}
+html[data-hq-ui] body.hq-studio.hq-attio .sb-list th:first-child{z-index:4;background:var(--panel2)!important}
+html[data-hq-ui] body.hq-studio.hq-attio .sb-list td{height:52px!important;padding-top:7px!important;padding-bottom:7px!important;vertical-align:middle}
+html[data-hq-ui] body.hq-studio.hq-attio .sb-list tr:focus-within td{background:var(--st-soft)!important}
+html[data-hq-ui] body.hq-studio.hq-attio .sb-company-link{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+html[data-hq-ui] body.hq-studio.hq-attio #sidebar .st-nav-group{padding:0!important;margin:18px 10px 8px!important}
+html[data-hq-ui] body.hq-studio.hq-attio #sidebar #themeBtn{background:var(--panel)!important;color:var(--text)!important;border-color:var(--line)!important}
+html[data-hq-ui] body.hq-studio.hq-attio #sidebar .userbar{border-color:var(--line)!important}
+html[data-hq-ui] body.hq-studio.hq-attio :is(#mainArea,#mBox) .btn:hover{transform:none!important;box-shadow:none!important}
+@media(max-width:600px){
+ html[data-hq-ui] body.hq-studio.hq-attio .sb-list :is(th,td):first-child{position:static}
+ html[data-hq-ui] body.hq-studio.hq-attio .sb-list th:first-child{position:sticky;top:0}
+ html[data-hq-ui] body.hq-studio.hq-attio .sb-switch{max-width:100%;overflow-x:auto;white-space:nowrap}
+}
