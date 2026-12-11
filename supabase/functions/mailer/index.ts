@@ -1,3 +1,4 @@
+import {brandedMail,checkCopy} from '../_shared/marleo-brand.mjs';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -27,18 +28,19 @@ async function logo(name: string) {
   return (logoCache[name] = btoa(bin));
 }
 
-type Mail = { to: string; subject: string; html: string; text?: string; attach?: { name: string; type?: string; b64: string }; unsubUrl?: string; personal?: boolean };
+type Mail = { to: string; subject: string; html: string; text?: string; attach?: { name: string; type?: string; b64: string }; unsubUrl?: string; personal?: boolean; marketing?: boolean };
 async function resendSend(m: Mail) {
   const key = Deno.env.get("RESEND_API_KEY"); if (!key) throw new Error("RESEND_API_KEY ontbreekt");
-  let html = m.html; const attachments: any[] = [];
+  checkCopy(m.subject,m.text || m.html.replace(/<[^>]*>/g, " "));
+  let html = m.marketing && m.text ? brandedMail(m.subject,m.text,{unsubUrl:m.unsubUrl}) : m.html; const attachments: any[] = [];
   const re = /https:\/\/marleo\.tech\/(marleo-(?:logo-mail(?:-dark)?|mail-[a-z]+)\.png)/g; const names = new Set<string>(); let x;
-  while ((x = re.exec(m.html))) names.add(x[1]);
+  while ((x = re.exec(html))) names.add(x[1]);
   let i = 0;
   for (const n of names) { try { const cid = `logo${i++}@marleo.tech`; attachments.push({ filename: n, content: await logo(n), content_id: cid }); html = html.split("https://marleo.tech/" + n).join("cid:" + cid); } catch (_) { /* laat de URL staan */ } }
   if (m.attach?.b64) attachments.push({ filename: m.attach.name, content: m.attach.b64, content_type: m.attach.type || "application/octet-stream" });
   const headers: Record<string, string> = {};
   if (m.unsubUrl) { headers["List-Unsubscribe"] = `<${m.unsubUrl}>, <mailto:info@marleo.tech?subject=afmelden>`; headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"; }
-  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ from: m.personal ? FROM_GIANNIS : FROM, to: [m.to], reply_to: m.personal ? "giannis@marleo.tech" : "info@marleo.tech", subject: m.subject, html, text: m.text || undefined, headers: Object.keys(headers).length ? headers : undefined, attachments: attachments.length ? attachments : undefined }) });
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ from: m.marketing ? "Marleo Tech <hello@marleo.tech>" : m.personal ? FROM_GIANNIS : FROM, to: [m.to], reply_to: m.marketing ? "hello@marleo.tech" : m.personal ? "giannis@marleo.tech" : "info@marleo.tech", subject: m.subject, html, text: m.text || undefined, headers: Object.keys(headers).length ? headers : undefined, attachments: attachments.length ? attachments : undefined }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j?.message || ("Resend " + r.status));
   return j;
@@ -120,7 +122,7 @@ Deno.serve(async (req) => {
         uu = await unsubUrl(em);
         html = html.includes("</body>") ? html.replace("</body>", unsubFooter(uu) + "</body>") : html + unsubFooter(uu);
       }
-      const res = await resendSend({ to: m.to_email, subject: m.subject, html, text: m.body_text || undefined, unsubUrl: uu });
+      const res = await resendSend({ to: m.to_email, subject: m.subject, html, text: m.body_text || undefined, unsubUrl: uu, marketing: !!m.campaign_id });
       const saved = await sb.from("mail_queue").update({ status: "sent", sent_at: new Date().toISOString(), resend_id: res?.id || null }).eq("id", m.id);
       if (!saved.error && res?.id) await sb.rpc("hq_mail_reconcile", {p_provider:res.id});
       sent++;
@@ -128,4 +130,5 @@ Deno.serve(async (req) => {
   }
   return json({ ready: true, recv, sent, failed });
 });
+
 
