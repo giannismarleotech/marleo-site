@@ -71,7 +71,7 @@ const customerBefore=window.vCustomer;if(customerBefore)window.vCustomer=functio
 
 const transitions=new WeakMap();
 function gentleReveal(element){
- if(!element?.animate||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ if(window.MarleoStudio||!element?.animate||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
  transitions.get(element)?.cancel();
  transitions.set(element,element.animate([{opacity:.82},{opacity:1}],{duration:140,easing:'ease-out'}));
 }
