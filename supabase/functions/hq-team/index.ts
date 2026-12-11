@@ -1,4 +1,4 @@
-import {brandedMail} from '../_shared/marleo-brand.mjs';
+import {brandedMail,withTextSignature} from '../_shared/marleo-brand.mjs';
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import {createClient} from 'npm:@supabase/supabase-js@2.108.2';
 import {createCloudProvider} from '../hq-agent-run/cloud-provider.mjs';
@@ -75,7 +75,7 @@ async function sendApproved(id?:string){
    const sig=Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(row.recipient.toLowerCase().trim())))).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,32);
    const unsubUrl=Deno.env.get('SUPABASE_URL')+'/functions/v1/unsub?e='+encodeURIComponent(row.recipient)+'&t='+sig;
    const footer='\n\nGeen interesse? Afmelden: '+unsubUrl+'\nMarleo Tech · https://marleo.tech';
-   const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+Deno.env.get('RESEND_API_KEY'),'Content-Type':'application/json','Idempotency-Key':'hq-team-'+row.id},body:JSON.stringify({from:'Giannis · Marleo Tech <hello@marleo.tech>',to:[row.recipient],reply_to:'hello@marleo.tech',subject:row.subject,text:row.body+footer,html:brandedMail(row.subject,row.body,{unsubUrl})}),signal:AbortSignal.timeout(20000)});
+   const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+Deno.env.get('RESEND_API_KEY'),'Content-Type':'application/json','Idempotency-Key':'hq-team-'+row.id},body:JSON.stringify({from:'Giannis · Marleo Tech <hello@marleo.tech>',to:[row.recipient],reply_to:'hello@marleo.tech',subject:row.subject,text:withTextSignature(row.body)+footer,html:brandedMail(row.subject,row.body,{unsubUrl})}),signal:AbortSignal.timeout(20000)});
    const j=await r.json();if(!r.ok){const e:any=Error('Verzenddienst: '+String(j.message||r.status).slice(0,200));e.definite=true;throw e;}
    if(!j.id)throw Error('Geen ontvangstbewijs van verzenddienst.');
    checked(await db.from('hq_team_items').update({status:'sent',sent_at:new Date().toISOString(),provider_id:j.id,error:null,updated_at:new Date().toISOString()}).eq('id',row.id));
