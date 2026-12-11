@@ -72,3 +72,16 @@ html[data-hq-ui][data-theme="dark"] body.hq-studio.hq-attio #sidebar #gsearchBar
 html[data-hq-ui][data-theme="dark"] body.hq-studio.hq-attio #sales-board{--sb-text:#f0f1f5;--sb-muted:#b7bfcc;--sb-line:#3a404d;--sb-card:#20232b;--sb-lane:#242831}
 html[data-hq-ui][data-theme="dark"] body.hq-studio.hq-attio .sb-list tr:hover td{background:#2b3040!important}
 @media(prefers-reduced-motion:reduce){html[data-hq-ui] body.hq-studio.hq-attio *{animation:none!important;transition:none!important}}
+
+/* Keep record cells in the table formatting context for aligned rows. */
+html[data-hq-ui] body.hq-studio.hq-attio .sb-list{table-layout:fixed;width:100%;min-width:880px}
+html[data-hq-ui] body.hq-studio.hq-attio .sb-list th:nth-child(1){width:30%}
+html[data-hq-ui] body.hq-studio.hq-attio .sb-list th:nth-child(2){width:12%}
+html[data-hq-ui] body.hq-studio.hq-attio .sb-list th:nth-child(3){width:16%}
+html[data-hq-ui] body.hq-studio.hq-attio .sb-list th:nth-child(4){width:17%}
+html[data-hq-ui] body.hq-studio.hq-attio .sb-list th:nth-child(5){width:25%}
+html[data-hq-ui] body.hq-studio.hq-attio .sb-list td.aw-company{display:table-cell!important;vertical-align:middle}
+html[data-hq-ui] body.hq-studio.hq-attio .aw-monogram{display:inline-grid;vertical-align:middle;margin-right:11px}
+html[data-hq-ui] body.hq-studio.hq-attio .aw-company>div{display:inline-block;vertical-align:middle;max-width:calc(100% - 44px)}
+html[data-hq-ui] body.hq-studio.hq-attio .aw-company small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-hq-ui] body.hq-studio.hq-attio .sb-list td:nth-child(3){white-space:nowrap}

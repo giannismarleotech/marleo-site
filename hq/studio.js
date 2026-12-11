@@ -58,11 +58,11 @@ function revealWorkspace(element,drawer=false){
 }
 const motionGo=window.go;
 window.go=function(view){
- const previous=window.VIEW,area=root(),position={x:scrollX,y:scrollY,top:area?.scrollTop||0,left:document.getElementById('sb-results')?.scrollLeft||0,lanes:[...document.querySelectorAll('.sb-lane')].map(e=>[e.dataset.phase,e.querySelector('.sb-cards')?.scrollTop||0])};
+ const previous=window.VIEW,area=root(),position={x:scrollX,y:scrollY,top:area?.scrollTop||0,left:document.getElementById('sb-results')?.scrollLeft||0,resultsTop:document.getElementById('sb-results')?.scrollTop||0,lanes:[...document.querySelectorAll('.sb-lane')].map(e=>[e.dataset.phase,e.querySelector('.sb-cards')?.scrollTop||0])};
  const result=motionGo.apply(this,arguments);
  if(allowed()){
   if(previous!==window.VIEW)revealWorkspace(root());
-  else requestAnimationFrame(()=>{if(previous!==window.VIEW)return;window.scrollTo({left:position.x,top:position.y,behavior:'instant'});if(root())root().scrollTop=position.top;const board=document.getElementById('sb-results');if(board)board.scrollLeft=position.left;for(const [phase,top]of position.lanes){const lane=[...document.querySelectorAll('.sb-lane')].find(e=>e.dataset.phase===phase)?.querySelector('.sb-cards');if(lane)lane.scrollTop=top;}});
+  else requestAnimationFrame(()=>{if(previous!==window.VIEW)return;window.scrollTo({left:position.x,top:position.y,behavior:'instant'});if(root())root().scrollTop=position.top;const board=document.getElementById('sb-results');if(board){board.scrollLeft=position.left;board.scrollTop=position.resultsTop;}for(const [phase,top]of position.lanes){const lane=[...document.querySelectorAll('.sb-lane')].find(e=>e.dataset.phase===phase)?.querySelector('.sb-cards');if(lane)lane.scrollTop=top;}});
  }
  return result;
 };
