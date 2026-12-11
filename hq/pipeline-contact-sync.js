@@ -10,15 +10,15 @@ export function matchingDeals(deals,event){if(event.dealId)return deals.filter(d
 export function applyEvent(deal,event){
  if(!event.id||!Number.isFinite(Date.parse(event.at)))return false;
  const list=deal.contactEvents||(deal.contactEvents=[]),prior=list.find(x=>x.id===event.id);
- const previousStatus=prior?.status;if(prior&&prior.status===event.status)return false;
+ const previousStatus=prior?.status;if(prior&&prior.status===event.status&&(event.channel!=='calendar'||(prior.at===event.at&&prior.subject===event.subject&&prior.updatedAt===event.updatedAt)))return false;
  if(prior)Object.assign(prior,event);else list.push(event);
  list.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
- const confirmed=['sent','delivered','read','received','confirmed'].includes(event.status);
+ const confirmed=event.channel!=='calendar'&&['sent','delivered','read','received','confirmed'].includes(event.status);
  if(confirmed){const date=event.at.slice(0,10);if(!deal.laatstContact||date>=deal.laatstContact){deal.laatstContact=date;deal.kanaal=event.channel==='email'?'E-mail':event.channel==='phone'?'Telefoon':'WhatsApp';}
   if(deal.stage==='nieuw')deal.stage='gecontacteerd';
   if(event.direction==='in'&&['nieuw','gecontacteerd'].includes(deal.stage))deal.stage='gesprek';
  }
- if(!prior||previousStatus!==event.status){(deal.log||(deal.log=[])).push({t:Date.parse(event.at),eventId:event.id,txt:(event.channel==='email'?'E-mail':event.channel==='phone'?'Telefoon':'WhatsApp')+' · '+(event.direction==='in'?'Reactie ontvangen':event.status==='failed'?'Verzending mislukt':event.status==='confirmed'?'Door jou bevestigd':event.status==='opened'?'Geopend — verzending onbevestigd':event.status==='not_sent'?'Niet verstuurd':'Verzending bevestigd')+(event.subject?' · '+event.subject:'')});}
+ if(!prior||previousStatus!==event.status){(deal.log||(deal.log=[])).push({t:Date.parse(event.at),eventId:event.id,txt:(event.channel==='calendar'?'Agenda':event.channel==='email'?'E-mail':event.channel==='phone'?'Telefoon':'WhatsApp')+' · '+(event.channel==='calendar'?(event.status==='cancelled'?'Afspraak geannuleerd':'Afspraak gepland'):event.direction==='in'?'Reactie ontvangen':event.status==='failed'?'Verzending mislukt':event.status==='confirmed'?'Door jou bevestigd':event.status==='opened'?'Geopend — verzending onbevestigd':event.status==='not_sent'?'Niet verstuurd':'Verzending bevestigd')+(event.subject?' · '+event.subject:'')});}
  return true;
 }
 function record(event){if(!allowed())return false;let changed=false;for(const d of matchingDeals(DATA.deals||[],event))changed=applyEvent(d,event)||changed;if(changed){if(busy)dirty=true;else saveData();}return changed;}
@@ -50,12 +50,27 @@ async function gmailRead(){
  DATA.settings.contactSyncPage=next||'';DATA.settings.contactSyncLatest=latest;if(!next)DATA.settings.contactSyncSince=latest;dirty=true;
  mailStatus=next?'Meer berichten beschikbaar; synchronisatie vervolgen':'Gmail bijgewerkt · zolang HQ open en Google verbonden is';
 }
+let cloudCursor='1970-01-01T00:00:00.000Z';
+async function cloudContactRead(){
+ const started=new Date().toISOString();let offset=0;
+ while(true){
+  const r=await sb.from('hq_contact_events').select('id,deal_id,payload,updated_at').eq('user_id',OWNER).gte('updated_at',cloudCursor).lte('updated_at',started).order('updated_at',{ascending:true}).order('id',{ascending:true}).range(offset,offset+499);
+  if(r.error)throw Error('Cloudcontacten niet bereikbaar');
+  for(const row of r.data||[]){
+   const event=row.payload;if(!event||!['email','calendar'].includes(event.channel))continue;
+   if(row.deal_id)record({...event,dealId:row.deal_id});
+   else if(event.channel==='email')record(event);
+  }
+  if((r.data||[]).length<500)break;offset+=500;
+ }
+ cloudCursor=started;
+}
 async function sync(){if(busy||!allowed()||document.hidden)return;busy=true;try{
  const r=await sb.from('mail_queue').select('id,resend_id,deal_id,to_email,subject,body_text,status,sent_at,delivered_at,bounced').not('sent_at','is',null).order('sent_at',{ascending:false}).limit(1000);if(r.error)throw Error('CRM-mailstatus niet bereikbaar');
  for(const m of r.data||[])record({id:m.resend_id?'mail:'+m.resend_id+':'+m.to_email.toLowerCase():'queue:'+m.id,dealId:m.deal_id||'',channel:'email',direction:'out',address:m.to_email,subject:m.subject,text:m.body_text||'',status:m.bounced?'failed':m.delivered_at?'delivered':'sent',at:m.sent_at,source:'CRM-mailserver'});
  const w=await sb.from('wa_messages').select('id,wa_id,direction,body,msg_id,status,ts').eq('user_id',OWNER).order('ts',{ascending:false}).limit(1000);if(w.error)throw Error('WhatsApp-status niet bereikbaar');
  for(const m of w.data||[])record({id:'wa:'+(m.msg_id||m.id),channel:'whatsapp',direction:m.direction==='in'?'in':'out',address:m.wa_id,text:m.body||'',status:m.direction==='in'?'received':m.status||'sent',at:m.ts,source:'WhatsApp Business'});
- syncStatus='CRM-contacten bijgewerkt: '+new Date().toLocaleTimeString('nl-BE');try{await gmailRead();}catch(e){mailStatus=e.message;}
+ await cloudContactRead();syncStatus='CRM- en cloudcontacten bijgewerkt: '+new Date().toLocaleTimeString('nl-BE');try{await gmailRead();}catch(e){mailStatus=e.message;}
  }catch(e){syncStatus=e.message;}finally{busy=false;if(dirty){dirty=false;saveData();}paint();}}
 function connectMailbox(){gLoad(()=>{const tc=google.accounts.oauth2.initTokenClient({client_id:gCfg().clientId,scope:'https://www.googleapis.com/auth/gmail.readonly',include_granted_scopes:false,callback:r=>{if(r.error){mailStatus='Mailboxkoppeling niet voltooid';paint();return;}mailboxToken={token:r.access_token,exp:Date.now()+Number(r.expires_in||3600)*1000};sync();}});tc.requestAccessToken({prompt:'consent'});});}
 function paint(){if(!allowed()||VIEW!=='pipeline')return;let box=document.getElementById('pipeline-contact-status');if(!box){box=document.createElement('section');box.id='pipeline-contact-status';box.className='panelbox';box.style.cssText='padding:14px;margin:12px 0';main().prepend(box);}box.innerHTML='<b>Automatische contactopvolging</b><p>'+esc(syncStatus)+'</p><p class="hint">'+esc(mailStatus)+'. WhatsApp buiten HQ vereist een Business-koppeling of jouw verzendbevestiging. Ontbrekende of dubbel gebruikte contactgegevens worden niet automatisch toegewezen.</p><button class="btn subtle" id="pc-sync">Nu synchroniseren</button> <button class="btn subtle" id="pc-connect">Mailbox koppelen voor antwoorden</button>'+(pending?' <button class="btn subtle" id="pc-confirm">Verzending bevestigen</button>':'');const waiting=pendingContacts(DATA.deals||[]);if(waiting.length){const section=document.createElement('div');section.innerHTML='<h3>Verzending nog bevestigen ('+waiting.length+')</h3>';for(const item of waiting){const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:12px;padding:8px 0;flex-wrap:wrap';const label=document.createElement('span');label.textContent=item.company+' · '+(item.channel==='whatsapp'?'WhatsApp':item.channel)+' geopend · '+new Date(item.at).toLocaleString('nl-BE');const button=document.createElement('button');button.className='btn subtle sm';button.textContent='Verstuurd of niet?';button.onclick=()=>askPending(item);row.append(label,button);section.append(row);}box.append(section);}box.querySelector('#pc-sync').onclick=sync;box.querySelector('#pc-connect').onclick=connectMailbox;box.querySelector('#pc-confirm')?.addEventListener('click',askPending);}
