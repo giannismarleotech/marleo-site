@@ -47,4 +47,4 @@ if(!MENU_ADMIN.some(x=>x[0]==='n8nimports'))MENU_ADMIN.push(['n8nimports','n8n &
 const prior=window.go;window.go=function(v){if(v!=='n8nimports')return prior.apply(this,arguments);if(!owner())return;VIEW=v;document.body.classList.remove('hq-leadfinder');render();document.querySelectorAll('#navmenu button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));document.getElementById('sidebar')?.classList.remove('open');window.scrollTo(0,0);};
 if(owner()){buildMenu();if(new URLSearchParams(location.search).get('view')==='n8nimports')go('n8nimports');}
 
-import './agent-center.js?v=20261211-3';
+import './agent-center.js?v=20261211-contrast4';
