@@ -105,13 +105,15 @@ export const customerTemplates = [
   {id:'klant-overzicht',name:'Het aanbod van Marleo',category:'YOUR DIGITAL PARTNER',subject:'Van sterke website tot slimme bedrijfssoftware.',cta:'Ontdek wat mogelijk is',
    body:'Een volgende stap voor uw bedrijf.\n\nEen sterke digitale werking vraagt om oplossingen die bij elkaar passen. Marleo combineert websites, bedrijfssoftware en IT-ondersteuning rond de behoeften van uw organisatie.\n\nWebsites & digitale ervaringen\nPresenteer uw aanbod helder met een website, webshop of gerichte uitbreiding.\n\nAI & software op maat\nVereenvoudig processen met automatisering, CRM-systemen en koppelingen.\n\nIT & bescherming\nOndersteun uw team met professionele e-mail, werkplekbeheer en back-ups.\n\nEen concreet project of een proces dat eenvoudiger kan? Ontdek samen met Marleo welke oplossing past.'}
 ];
-for (const template of customerTemplates) {
-  CPT[template.id]={n:template.name,sub:template.subject,body:template.body,cat:'',bul:[],end:'',cta:template.cta,customerTemplate:true};
+const prospectTemplates=customerTemplates.map(template=>{const parts=template.body.split('\n\n');parts[1]='Ik ben Giannis van Marleo Tech. '+parts[1];return {...template,id:template.id.replace(/^klant-/,'prospect-'),body:parts.join('\n\n'),audience:'prospects'};});
+const marketingTemplates=[...customerTemplates.map(template=>({...template,audience:'customers'})),...prospectTemplates];
+for (const template of marketingTemplates) {
+  CPT[template.id]={n:template.name,sub:template.subject,body:template.body,cat:'',bul:[],end:'',cta:template.cta,customerTemplate:template.audience==='customers',marketingDesign:true};
 }
 const oldRich=window.cpRich;
 window.cpRich=function(key,text,preview){
-  if(!CPT[key]?.customerTemplate)return oldRich.apply(this,arguments);
-  const template=customerTemplates.find(item=>item.id===key);
+  if(!CPT[key]?.marketingDesign)return oldRich.apply(this,arguments);
+  const template=marketingTemplates.find(item=>item.id===key);
   const sections=String(text).split(/\n\s*\n/).map(part=>part.trim()).filter(Boolean);
   // Every visible content block comes from the editable message, including the headline.
   const headline=sections.shift()||template.name;
@@ -122,7 +124,7 @@ window.cpRich=function(key,text,preview){
     const [title,...lines]=section.split('\n');
     return '<tr><td class="mail-row" style="padding:19px 0;border-top:1px solid #302a35"><p style="margin:0 0 7px;font-size:16px;line-height:1.4;font-weight:600;color:#f6f1f8">'+esc(title)+'</p><p style="margin:0;font-size:14px;line-height:1.8;color:#b9b1c2">'+format(lines.join('\n'))+'</p></td></tr>';
   }).join('');
-  return '<!doctype html><html lang="nl"><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><style>@media(max-width:480px){.mail-pad{padding-left:22px!important;padding-right:22px!important}.mail-title{font-size:27px!important}.mail-outer{padding:0!important}}</style></head><body style="margin:0;padding:0;background:#09090f;color:#f6f1f8;font-family:Arial,Helvetica,sans-serif">'+
+  return '<!doctype html><html lang="nl"><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><style>@media(max-width:480px){.mail-pad{padding-left:22px!important;padding-right:22px!important}.mail-title{font-size:27px!important}.mail-outer{padding:0!important}table[data-marleo-signature]{width:100%!important}table[data-marleo-signature]>tbody>tr>td{display:block!important;width:auto!important;padding:16px 22px!important;border-left:0!important}}</style></head><body style="margin:0;padding:0;background:#09090f;color:#f6f1f8;font-family:Arial,Helvetica,sans-serif">'+
     '<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px">'+esc(intro)+'</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#09090f"><tr><td class="mail-outer" align="center" style="padding:20px 10px"><table role="presentation" width="600" cellpadding="0" cellspacing="0" bgcolor="#100e16" style="width:100%;max-width:600px;background:#100e16">'+
     '<tr><td class="mail-pad" style="padding:28px 32px 0"><a href="https://marleo.tech/" style="text-decoration:none"><img src="https://marleo.tech/assets/marleo-email-wordmark.png" width="176" alt="marleo.tech" style="display:block;border:0;width:176px;max-width:100%;height:auto"></a></td></tr>'+
     '<tr><td class="mail-pad" style="padding:25px 32px 22px"><p style="margin:0 0 12px;font-size:10px;line-height:1.5;letter-spacing:1.8px;color:#db9b80">'+esc(template.category)+'</p><h1 class="mail-title" style="margin:0;font-size:30px;line-height:1.18;letter-spacing:-.8px;font-weight:500;color:#ffffff">'+format(headline)+'</h1><p style="margin:16px 0 0;font-size:15px;line-height:1.75;color:#c0b8c9">'+format(intro)+'</p></td></tr>'+
@@ -137,7 +139,7 @@ function refreshMarketingPreview(){
   const host=document.getElementById('cp_pv');
   if(!host)return;
   let frame=document.getElementById('cp_design_preview');
-  const active=!!CPT[CPTPL]?.customerTemplate;
+  const active=!!CPT[CPTPL]?.marketingDesign;
   if(!frame&&active){
     frame=document.createElement('iframe');frame.id='cp_design_preview';frame.title='Ontwerp van de marketingmail';frame.setAttribute('sandbox','allow-same-origin');
     frame.style.cssText='display:block;width:100%;height:570px;border:1px solid var(--line);border-radius:12px;margin-top:12px;background:#100e16';host.after(frame);
@@ -145,7 +147,7 @@ function refreshMarketingPreview(){
   if(frame){frame.hidden=!active;frame.style.display=active?'block':'none';if(active)frame.srcdoc=cpRich(CPTPL,document.getElementById('cp_body').value);}
 }
 function applyCustomerTemplate(id){
-  const template=customerTemplates.find(template=>template.id===id);
+  const template=marketingTemplates.find(template=>template.id===id);
   if(!template)return;
   CPTPL=id;
   document.getElementById('cp_tpl').value=id;
@@ -173,7 +175,7 @@ function renderTemplateChoices(){
   let help=document.getElementById('customer-template-help');
   if(!help){help=document.createElement('p');help.id='customer-template-help';help.className='hint';select.after(help);}
   help.textContent=existing?'Marketingmails in de Marleo-huisstijl, met titel, voordelen en actieknop. Pas onderwerp en alle tekstblokken hieronder aan. Het ontwerp staat onder de editor.':'Voorbeelden voor een eerste kennismaking met Marleo.';
-  select.onchange=()=>{if(CPT[select.value]?.customerTemplate)applyCustomerTemplate(select.value);else{CPTPL=select.value;if(select.value)cpPickTpl(select.value);cpPrev();}};
+  select.onchange=()=>{if(CPT[select.value]?.marketingDesign)applyCustomerTemplate(select.value);else{CPTPL=select.value;if(select.value)cpPickTpl(select.value);cpPrev();}};
 }
 
 const oldCamp = window.mCamp;
@@ -232,3 +234,29 @@ window.rCampagnes=async function(){
   if(subtitle)subtitle.textContent='Mailcampagnes voor bestaande klanten en potentiële klanten, met afzonderlijke ontvangerslijsten.';
   return result;
 };
+
+// One visible library shared by the campaign workspace and its read-only previews.
+let galleryAudience='customers';
+function previewDocument(html){
+ const policy="<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src https://marleo.tech data:; style-src 'unsafe-inline'; font-src https://marleo.tech; form-action 'none'\">";
+ return /<head[^>]*>/i.test(html)?html.replace(/<head[^>]*>/i,match=>match+policy):policy+html;
+}
+function previewFrame(html,title,mini=false){return '<iframe sandbox="" '+(mini?'tabindex="-1" aria-hidden="true" loading="lazy"':'')+' title="'+esc(title)+'" class="'+(mini?'ct-design-mini':'ct-design-full')+'" srcdoc="'+esc(previewDocument(html))+'"></iframe>';}
+function useMarketingTemplate(id){
+ const template=marketingTemplates.find(t=>t.id===id);if(!template)return;
+ window.mCamp();const audience=document.getElementById('cp_audience');audience.value=template.audience;audience.dispatchEvent(new Event('change',{bubbles:true}));applyCustomerTemplate(id);
+}
+function openMarketingTemplate(id){
+ const template=marketingTemplates.find(t=>t.id===id);if(!template)return;
+ window.openM(template.name+' · Voorbeeld','<p class="ct-preview-context">Voor '+(template.audience==='customers'?'bestaande klanten':'potentiële klanten')+' · Dit voorbeeld is nog niet ingepland.</p><p class="ct-preview-subject"><b>Onderwerp:</b> '+esc(template.subject)+'</p>'+previewFrame(cpRich(id,template.body),template.name),'<button class="btn subtle" onclick="closeM()">Sluiten</button> <button class="btn" id="ct-use-preview">Aanpassen &amp; ontvangers kiezen</button>',true);
+ document.getElementById('ct-use-preview').onclick=()=>useMarketingTemplate(id);
+}
+function mountMarketingGallery(host){
+ if(!host)return;
+ const templates=marketingTemplates.filter(t=>t.audience===galleryAudience);
+ host.innerHTML='<header class="ct-section-title"><div><h3>Voorbeeldcampagnes in Marleo-stijl</h3><p>Kies een ontwerp en bekijk de volledige mail met je handtekening. Daarna pas je de tekst aan en kies je de ontvangers.</p></div></header><div class="ct-audience-switch" aria-label="Doelgroep van de voorbeelden"><button data-gallery-audience="customers" aria-pressed="'+(galleryAudience==='customers')+'">Bestaande klanten</button><button data-gallery-audience="prospects" aria-pressed="'+(galleryAudience==='prospects')+'">Potentiële klanten</button></div><div class="ct-template-grid">'+templates.map(t=>'<article class="ct-template-card"><div class="ct-template-thumb">'+previewFrame(cpRich(t.id,t.body),t.name,true)+'</div><div class="ct-template-copy"><span class="ct-template-label">Voorbeeld · nog niet ingepland</span><h4>'+esc(t.name)+'</h4><p>'+esc(t.subject)+'</p><div class="ct-actions"><button class="btn" data-gallery-preview="'+t.id+'">Voorbeeld bekijken</button><button class="btn subtle" data-gallery-use="'+t.id+'">Aanpassen</button></div></div></article>').join('')+'</div>';
+ host.querySelectorAll('[data-gallery-audience]').forEach(button=>button.onclick=()=>{galleryAudience=button.dataset.galleryAudience;mountMarketingGallery(host);});
+ host.querySelectorAll('[data-gallery-preview]').forEach(button=>button.onclick=()=>openMarketingTemplate(button.dataset.galleryPreview));
+ host.querySelectorAll('[data-gallery-use]').forEach(button=>button.onclick=()=>useMarketingTemplate(button.dataset.galleryUse));
+}
+window.MarleoCampaignTemplates={mount:mountMarketingGallery,preview:openMarketingTemplate,use:useMarketingTemplate,frame:previewFrame,count:customerTemplates.length};

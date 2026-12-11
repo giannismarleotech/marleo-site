@@ -93,8 +93,8 @@ import("./workspace.js?v=20261209-mobile8");
 
 import("./sync-dashboard.js?v=storage-quota-20261123");
 
-import("./campaign-audiences.js?v=20261211-mail10").then(()=>import("./campaign-tracking.js?v=20261124-planning"));
-var campaignStyles=document.createElement("link");campaignStyles.rel="stylesheet";campaignStyles.href="campaign-tracking.css?v=20261124-planning";document.head.append(campaignStyles);
+import("./campaign-audiences.js?v=20261211-campaign11").then(()=>import("./campaign-tracking.js?v=20261211-campaign11"));
+var campaignStyles=document.createElement("link");campaignStyles.rel="stylesheet";campaignStyles.href="campaign-tracking.css?v=20261211-campaign11";document.head.append(campaignStyles);
 
 import("./hosting.js?v=vimexx-20261123");
 

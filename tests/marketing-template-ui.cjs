@@ -22,5 +22,22 @@ for(const template of templates){
 const edited=w.cpRich('klant-ai','Edited title\n\nEdited introduction\n\nA section\n<script>alert(1)</script>\n\nEdited conclusion');
 assert.match(edited,/Edited title/);assert.match(edited,/Edited conclusion/);assert.ok(!edited.includes('<script>'));assert.match(edited,/&lt;script&gt;/);
 assert.equal(w.cpRich('prospect','text'),'<p>Legacy prospect template</p>');
-console.log('Eight marketing templates passed: editable content, escaping, dark email layout, transparent brand asset and unchanged prospect fallback. No mail sent.');
+const prospectTemplates=vm.runInContext('prospectTemplates',dom.getInternalVMContext());
+assert.equal(prospectTemplates.length,8);
+for(const template of prospectTemplates){
+ const doc=new JSDOM(w.cpRich(template.id,template.body)).window.document;
+ assert.equal(doc.querySelectorAll('[data-marleo-signature="gmail"]').length,1);
+ assert.ok(doc.body.textContent.includes('Ik ben Giannis van Marleo Tech.'));
+ assert.equal(w.CPT[template.id].customerTemplate,false);
+}
+w.main=()=>w.document.querySelector('main');w.MarleoCampaignTemplates.mount(w.main());
+assert.equal(w.document.querySelectorAll('[data-gallery-preview]').length,8);
+w.document.querySelector('[data-gallery-audience="prospects"]').click();
+assert.equal(w.document.querySelectorAll('[data-gallery-preview^="prospect-"]').length,8);
+let previewBody='';w.openM=(title,body,foot)=>{previewBody=body;w.main().innerHTML=body+foot;};
+w.MarleoCampaignTemplates.preview('prospect-ai');
+assert.ok(previewBody.includes('potentiële klanten'));
+assert.equal(w.document.querySelector('iframe').getAttribute('sandbox'),'');
+assert.ok(w.document.querySelector('#ct-use-preview'));
+console.log('Eight designs for customers and prospects passed: gallery, preview, signature, escaping and unchanged legacy fallback. No mail sent.');
 if(process.env.MARLEO_EMAIL_PREVIEW){fs.mkdirSync(process.env.MARLEO_EMAIL_PREVIEW,{recursive:true});fs.writeFileSync(path.join(process.env.MARLEO_EMAIL_PREVIEW,'email-ai.html'),w.cpRich('klant-ai',templates[0].body));}
