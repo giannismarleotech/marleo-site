@@ -40,7 +40,7 @@ async function resendSend(m: Mail) {
   if (m.attach?.b64) attachments.push({ filename: m.attach.name, content: m.attach.b64, content_type: m.attach.type || "application/octet-stream" });
   const headers: Record<string, string> = {};
   if (m.unsubUrl) { headers["List-Unsubscribe"] = `<${m.unsubUrl}>, <mailto:info@marleo.tech?subject=afmelden>`; headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"; }
-  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ from: m.marketing ? "Marleo Tech <hello@marleo.tech>" : m.personal ? FROM_GIANNIS : FROM, to: [m.to], reply_to: m.marketing ? "hello@marleo.tech" : m.personal ? "giannis@marleo.tech" : "info@marleo.tech", subject: m.subject, html, text: m.text ? withTextSignature(m.text) : undefined, headers: Object.keys(headers).length ? headers : undefined, attachments: attachments.length ? attachments : undefined }) });
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ from: m.marketing ? "Marleo Tech <hello@marleo.tech>" : m.personal ? FROM_GIANNIS : FROM, to: [m.to], reply_to: m.marketing ? "giannis@marleo.tech" : m.personal ? "giannis@marleo.tech" : "info@marleo.tech", subject: m.subject, html, text: m.text ? withTextSignature(m.text) : undefined, headers: Object.keys(headers).length ? headers : undefined, attachments: attachments.length ? attachments : undefined }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j?.message || ("Resend " + r.status));
   return j;
