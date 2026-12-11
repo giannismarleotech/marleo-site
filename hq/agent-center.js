@@ -106,4 +106,4 @@ new MutationObserver(syncThemeLabel).observe(document.getElementById("sidebar")|
 
 
 
-import './studio.js?v=20261211-brand6';
+import './studio.js?v=20261211-board7';
