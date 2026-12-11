@@ -8,7 +8,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'hq/campaign-audiences.js'),'utf8
 const templates=vm.runInContext('customerTemplates',dom.getInternalVMContext());
 assert.equal(templates.length,8);
 for(const template of templates){
- const html=w.cpRich(template.id,template.body);const doc=new JSDOM(html).window.document;
+ const html=w.cpRich(template.id,template.body);assert.doesNotMatch(html,/Giannis|456.?92|giannis@/i);const doc=new JSDOM(html).window.document;
  assert.equal(doc.querySelector('h1').textContent,template.body.split('\n\n')[0]);
  assert.match(doc.querySelector('img').src,/assets\/marleo-email-wordmark\.png$/);
  assert.ok(!html.includes('marleo-logo-mail-dark.png'));
@@ -17,17 +17,17 @@ for(const template of templates){
  assert.ok(doc.querySelectorAll('.mail-row').length>=3);
  assert.ok(doc.body.textContent.includes(template.body.split('\n\n').at(-1)));
  assert.ok(doc.querySelector('a[href="https://marleo.tech/afspraak/?lang=nl"]'));
- assert.equal(doc.querySelectorAll('[data-marleo-signature="gmail"]').length,1);
+ assert.equal(doc.querySelectorAll('[data-marleo-signature="company"]').length,1);
 }
 const edited=w.cpRich('klant-ai','Edited title\n\nEdited introduction\n\nA section\n<script>alert(1)</script>\n\nEdited conclusion');
 assert.match(edited,/Edited title/);assert.match(edited,/Edited conclusion/);assert.ok(!edited.includes('<script>'));assert.match(edited,/&lt;script&gt;/);
-assert.equal(w.cpRich('prospect','text'),'<p>Legacy prospect template</p>');
+assert.match(w.cpRich('prospect','text'),/Legacy prospect template/);
 const prospectTemplates=vm.runInContext('prospectTemplates',dom.getInternalVMContext());
 assert.equal(prospectTemplates.length,8);
 for(const template of prospectTemplates){
  const doc=new JSDOM(w.cpRich(template.id,template.body)).window.document;
- assert.equal(doc.querySelectorAll('[data-marleo-signature="gmail"]').length,1);
- assert.ok(doc.body.textContent.includes('Ik ben Giannis van Marleo Tech.'));
+ assert.equal(doc.querySelectorAll('[data-marleo-signature="company"]').length,1);
+ assert.ok(doc.body.textContent.includes('Wij zijn Marleo Tech.'));
  assert.equal(w.CPT[template.id].customerTemplate,false);
 }
 w.main=()=>w.document.querySelector('main');w.MarleoCampaignTemplates.mount(w.main());

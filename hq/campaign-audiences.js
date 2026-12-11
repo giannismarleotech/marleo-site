@@ -1,4 +1,4 @@
-import {withSignature} from './mail-brand.js?v=20261211-mail10';
+import {withMarketingSignature,marketingCopy,withMarketingText} from './mail-brand.js?v=20261211-company12';
 
 const normalize = value => String(value || '').trim().toLowerCase();
 function addresses(value) {
@@ -105,16 +105,16 @@ export const customerTemplates = [
   {id:'klant-overzicht',name:'Het aanbod van Marleo',category:'YOUR DIGITAL PARTNER',subject:'Van sterke website tot slimme bedrijfssoftware.',cta:'Ontdek wat mogelijk is',
    body:'Een volgende stap voor uw bedrijf.\n\nEen sterke digitale werking vraagt om oplossingen die bij elkaar passen. Marleo combineert websites, bedrijfssoftware en IT-ondersteuning rond de behoeften van uw organisatie.\n\nWebsites & digitale ervaringen\nPresenteer uw aanbod helder met een website, webshop of gerichte uitbreiding.\n\nAI & software op maat\nVereenvoudig processen met automatisering, CRM-systemen en koppelingen.\n\nIT & bescherming\nOndersteun uw team met professionele e-mail, werkplekbeheer en back-ups.\n\nEen concreet project of een proces dat eenvoudiger kan? Ontdek samen met Marleo welke oplossing past.'}
 ];
-const prospectTemplates=customerTemplates.map(template=>{const parts=template.body.split('\n\n');parts[1]='Ik ben Giannis van Marleo Tech. '+parts[1];return {...template,id:template.id.replace(/^klant-/,'prospect-'),body:parts.join('\n\n'),audience:'prospects'};});
+const prospectTemplates=customerTemplates.map(template=>{const parts=template.body.split('\n\n');parts[1]='Wij zijn Marleo Tech. '+parts[1];return {...template,id:template.id.replace(/^klant-/,'prospect-'),body:parts.join('\n\n'),audience:'prospects'};});
 const marketingTemplates=[...customerTemplates.map(template=>({...template,audience:'customers'})),...prospectTemplates];
 for (const template of marketingTemplates) {
   CPT[template.id]={n:template.name,sub:template.subject,body:template.body,cat:'',bul:[],end:'',cta:template.cta,customerTemplate:template.audience==='customers',marketingDesign:true};
 }
 const oldRich=window.cpRich;
 window.cpRich=function(key,text,preview){
-  if(!CPT[key]?.marketingDesign)return oldRich.apply(this,arguments);
+  if(!CPT[key]?.marketingDesign)return withMarketingSignature(oldRich.call(this,key,marketingCopy(text),preview));
   const template=marketingTemplates.find(item=>item.id===key);
-  const sections=String(text).split(/\n\s*\n/).map(part=>part.trim()).filter(Boolean);
+  const sections=marketingCopy(text).split(/\n\s*\n/).map(part=>part.trim()).filter(Boolean);
   // Every visible content block comes from the editable message, including the headline.
   const headline=sections.shift()||template.name;
   const intro=sections.shift()||'';
@@ -131,7 +131,7 @@ window.cpRich=function(key,text,preview){
     '<tr><td class="mail-pad" style="padding:0 32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">'+rows+'</table></td></tr>'+
     '<tr><td class="mail-pad" style="padding:18px 32px 28px"><p style="margin:0 0 21px;font-size:14px;line-height:1.8;color:#c0b8c9">'+format(closing)+'</p><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#f77935" style="background:#f77935;border-radius:5px"><a href="https://marleo.tech/afspraak/?lang=nl" style="display:inline-block;padding:12px 19px;color:#100e16;text-decoration:none;font-size:13px;font-weight:bold;line-height:1.5">'+esc(template.cta)+'</a></td></tr></table></td></tr>'+
     '<tr><td class="mail-pad" style="padding:0 32px 25px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding-top:19px;border-top:1px solid #302a35;font-size:11px;line-height:1.9;color:#908697"><a href="https://marleo.tech/" style="color:#d1c6d9;text-decoration:none">marleo.tech</a> &nbsp; / &nbsp; AI · CRM · IT<br><a href="mailto:info@marleo.tech" style="color:#a89daf;text-decoration:none">info@marleo.tech</a></td></tr></table></td></tr>'+
-    '<tr><td style="background:#ffffff">'+withSignature('')+'</td></tr>'+
+    '<tr><td style="background:#ffffff">'+withMarketingSignature('')+'</td></tr>'+
     '</table></td></tr></table></body></html>';
 
 };
@@ -254,9 +254,16 @@ function openMarketingTemplate(id){
 function mountMarketingGallery(host){
  if(!host)return;
  const templates=marketingTemplates.filter(t=>t.audience===galleryAudience);
- host.innerHTML='<header class="ct-section-title"><div><h3>Voorbeeldcampagnes in Marleo-stijl</h3><p>Kies een ontwerp en bekijk de volledige mail met je handtekening. Daarna pas je de tekst aan en kies je de ontvangers.</p></div></header><div class="ct-audience-switch" aria-label="Doelgroep van de voorbeelden"><button data-gallery-audience="customers" aria-pressed="'+(galleryAudience==='customers')+'">Bestaande klanten</button><button data-gallery-audience="prospects" aria-pressed="'+(galleryAudience==='prospects')+'">Potentiële klanten</button></div><div class="ct-template-grid">'+templates.map(t=>'<article class="ct-template-card"><div class="ct-template-thumb">'+previewFrame(cpRich(t.id,t.body),t.name,true)+'</div><div class="ct-template-copy"><span class="ct-template-label">Voorbeeld · nog niet ingepland</span><h4>'+esc(t.name)+'</h4><p>'+esc(t.subject)+'</p><div class="ct-actions"><button class="btn" data-gallery-preview="'+t.id+'">Voorbeeld bekijken</button><button class="btn subtle" data-gallery-use="'+t.id+'">Aanpassen</button></div></div></article>').join('')+'</div>';
+ host.innerHTML='<header class="ct-section-title"><div><h3>Voorbeeldcampagnes in Marleo-stijl</h3><p>Kies een ontwerp en bekijk de volledige mail met de Marleo-bedrijfsgegevens. Daarna pas je de tekst aan en kies je de ontvangers.</p></div></header><div class="ct-audience-switch" aria-label="Doelgroep van de voorbeelden"><button data-gallery-audience="customers" aria-pressed="'+(galleryAudience==='customers')+'">Bestaande klanten</button><button data-gallery-audience="prospects" aria-pressed="'+(galleryAudience==='prospects')+'">Potentiële klanten</button></div><div class="ct-template-grid">'+templates.map(t=>'<article class="ct-template-card"><div class="ct-template-thumb">'+previewFrame(cpRich(t.id,t.body),t.name,true)+'</div><div class="ct-template-copy"><span class="ct-template-label">Voorbeeld · nog niet ingepland</span><h4>'+esc(t.name)+'</h4><p>'+esc(t.subject)+'</p><div class="ct-actions"><button class="btn" data-gallery-preview="'+t.id+'">Voorbeeld bekijken</button><button class="btn subtle" data-gallery-use="'+t.id+'">Aanpassen</button></div></div></article>').join('')+'</div>';
  host.querySelectorAll('[data-gallery-audience]').forEach(button=>button.onclick=()=>{galleryAudience=button.dataset.galleryAudience;mountMarketingGallery(host);});
  host.querySelectorAll('[data-gallery-preview]').forEach(button=>button.onclick=()=>openMarketingTemplate(button.dataset.galleryPreview));
  host.querySelectorAll('[data-gallery-use]').forEach(button=>button.onclick=()=>useMarketingTemplate(button.dataset.galleryUse));
 }
 window.MarleoCampaignTemplates={mount:mountMarketingGallery,preview:openMarketingTemplate,use:useMarketingTemplate,frame:previewFrame,count:customerTemplates.length};
+
+// Apply company identity to plain-text campaigns and older designs as well.
+const previousCampaignHtml=window.cpHtml;
+if(previousCampaignHtml)window.cpHtml=function(text){return withMarketingSignature(previousCampaignHtml.call(this,marketingCopy(text)));};
+for(const template of Object.values(CPT)){if(template.body)template.body=marketingCopy(template.body);}
+
+window.MarleoMarketingText=withMarketingText;

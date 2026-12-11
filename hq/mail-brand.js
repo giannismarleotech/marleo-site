@@ -24,6 +24,26 @@ export function withTextSignature(text){
  const value=stripTextSignature(text);
  return (value?value+'\n\n':'')+SIGNATURE_TEXT;
 }
+// Campaign identity is company-only; personal correspondence keeps the Gmail signature.
+export const MARKETING_SIGNATURE='<div data-marleo-signature="company" style="font:14px/1.8 Arial,Helvetica,sans-serif;color:#302b34"><b>Marleo Tech</b><br><a href="https://marleo.tech/" style="color:#a42661">marleo.tech</a><br><a href="mailto:info@marleo.tech" style="color:#302b34">info@marleo.tech</a></div>';
+export function marketingCopy(value){
+ return stripTextSignature(value).replace(/Ik ben Giannis van Marleo(?: Tech| uit Nevele)?\./gi,'Wij zijn Marleo Tech.')
+ .replace(/giannis@marleo\.tech/gi,'info@marleo.tech')
+ .replace(/Giannis(?:\s+Baert)?/gi,'Marleo Tech')
+ .replace(/(?:\+32|0032|0)[\s().-]*4[\s().-]*5[\s().-]*6[\s().-]*9[\s().-]*2[\s().-]*0[\s().-]*0[\s().-]*2[\s().-]*5/g,'');
+}
+export function withMarketingText(text){
+ const value=marketingCopy(text).replace(/(?:\n\s*)?Marleo Tech\nhttps:\/\/marleo\.tech\/?\ninfo@marleo\.tech\s*$/,'').trimEnd();
+ return value+'\n\nMarleo Tech\nhttps://marleo.tech/\ninfo@marleo.tech';
+}
+export function withMarketingSignature(html){
+ let value=String(html||'').replace(/<table\b[^>]*data-marleo-signature=["']gmail["'][^>]*>[\s\S]*?<\/table>/gi,'');
+ value=value.replace(/<a\b[^>]*href=["']tel:[^"']*["'][^>]*>[\s\S]*?<\/a>/gi,link=>/456.*92|456920025/.test(link)?'':link);
+ value=marketingCopy(value);
+ if(value.includes('data-marleo-signature="company"'))return value;
+ const block='<div style="padding:24px;background:#fff">'+MARKETING_SIGNATURE+'</div>';
+ return /<\/body>/i.test(value)?value.replace(/<\/body>/i,block+'</body>'):value+block;
+}
 export const BRAND={logo:'https://marleo.tech/assets/marleo-email-logo-light-20261209.png',website:'https://marleo.tech/',email:'hello@marleo.tech',version:'20261211'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function checkCopy(subject,body){
@@ -34,11 +54,11 @@ export function checkCopy(subject,body){
  if(/(?:javascript|data|file):/i.test(body))throw Error('Deze linksoort mag niet in een klantmail.');
 }
 function paragraphs(body){return String(body).split(/\n\s*\n/).map(p=>'<p style="margin:0 0 18px;font:16px/1.7 Arial,Helvetica,sans-serif;color:#27232e">'+p.split(/(https?:\/\/[^\s<>]+)/g).map((s,i)=>{if(i%2){let end=s.match(/[.,;!?)]+$/)?.[0]||'';const u=end?s.slice(0,-end.length):s;try{const url=new URL(u);if(!url.username&&!url.password)return '<a href="'+esc(url.href)+'" style="color:#a42661;text-decoration:underline;text-underline-offset:3px">'+esc(u)+'</a>'+esc(end);}catch{}}return esc(s).replace(/\n/g,'<br>');}).join('')+'</p>').join('');}
-export function brandedMail(subject,body,{unsubUrl='',email=BRAND.email}={}){
- const content=stripTextSignature(body);
+export function brandedMail(subject,body,{unsubUrl='',email=BRAND.email,marketing=false}={}){
+ const content=marketing?marketingCopy(body):stripTextSignature(body);
  checkCopy(subject,content);
  const footer=unsubUrl?'<p style="font:12px/1.6 Arial,sans-serif;color:#655f6d;margin:18px 0 0"><a href="'+esc(unsubUrl)+'" style="color:#655f6d;text-decoration:underline">Afmelden / Unsubscribe</a></p>':'';
- return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"></head><body style="margin:0;background:#f3f4f6"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;background:#fff;border:1px solid #e1dee5;border-radius:12px"><tr><td style="padding:28px 28px 22px"><a href="'+BRAND.website+'"><img src="'+BRAND.logo+'" width="220" height="48" alt="marleo.tech" style="display:block;border:0;width:220px;max-width:100%;height:auto"></a></td></tr><tr><td style="height:3px;background:#ff2a86;background-image:linear-gradient(90deg,#ff8a2b,#ff2a86);font-size:0">&nbsp;</td></tr><tr><td style="padding:28px">'+paragraphs(content)+'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #e4e0e7"><tr><td style="padding-top:20px;font:13px/1.7 Arial,sans-serif;color:#655f6d">'+GMAIL_SIGNATURE+footer+'</td></tr></table></td></tr></table></td></tr></table></body></html>';
+ return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"></head><body style="margin:0;background:#f3f4f6"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;background:#fff;border:1px solid #e1dee5;border-radius:12px"><tr><td style="padding:28px 28px 22px"><a href="'+BRAND.website+'"><img src="'+BRAND.logo+'" width="220" height="48" alt="marleo.tech" style="display:block;border:0;width:220px;max-width:100%;height:auto"></a></td></tr><tr><td style="height:3px;background:#ff2a86;background-image:linear-gradient(90deg,#ff8a2b,#ff2a86);font-size:0">&nbsp;</td></tr><tr><td style="padding:28px">'+paragraphs(content)+'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #e4e0e7"><tr><td style="padding-top:20px;font:13px/1.7 Arial,sans-serif;color:#655f6d">'+(marketing?MARKETING_SIGNATURE:GMAIL_SIGNATURE)+footer+'</td></tr></table></td></tr></table></td></tr></table></body></html>';
 }
 
 if(typeof window!=='undefined'){

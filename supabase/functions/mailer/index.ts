@@ -1,4 +1,4 @@
-import {brandedMail,checkCopy,GMAIL_SIGNATURE,withSignature,withTextSignature} from '../_shared/marleo-brand.mjs';
+import {brandedMail,checkCopy,GMAIL_SIGNATURE,withSignature,withTextSignature,withMarketingSignature,withMarketingText} from '../_shared/marleo-brand.mjs';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -34,7 +34,7 @@ async function resendSend(m: Mail) {
   const suppliedHtml=String(m.html||'');
   checkCopy(m.subject,m.text || suppliedHtml.replace(/<[^>]*>/g, " "));
   // Preserve the reviewed campaign design; only text-only messages need a generated layout.
-  let html = suppliedHtml.trim() ? withSignature(suppliedHtml) : brandedMail(m.subject,m.text||'',{unsubUrl:m.unsubUrl}); const attachments: any[] = [];
+  let html = suppliedHtml.trim() ? (m.marketing?withMarketingSignature(suppliedHtml):withSignature(suppliedHtml)) : brandedMail(m.subject,m.text||'',{unsubUrl:m.unsubUrl,marketing:!!m.marketing}); const attachments: any[] = [];
   const re = /https:\/\/marleo\.tech\/(marleo-(?:logo-mail(?:-dark)?|mail-[a-z]+)\.png)/g; const names = new Set<string>(); let x;
   while ((x = re.exec(html))) names.add(x[1]);
   let i = 0;
@@ -42,7 +42,7 @@ async function resendSend(m: Mail) {
   if (m.attach?.b64) attachments.push({ filename: m.attach.name, content: m.attach.b64, content_type: m.attach.type || "application/octet-stream" });
   const headers: Record<string, string> = {};
   if (m.unsubUrl) { headers["List-Unsubscribe"] = `<${m.unsubUrl}>, <mailto:info@marleo.tech?subject=afmelden>`; headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"; }
-  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ from: m.marketing ? "Marleo Tech <hello@marleo.tech>" : m.personal ? FROM_GIANNIS : FROM, to: [m.to], reply_to: m.marketing ? "giannis@marleo.tech" : m.personal ? "giannis@marleo.tech" : "info@marleo.tech", subject: m.subject, html, text: m.text ? withTextSignature(m.text) : undefined, headers: Object.keys(headers).length ? headers : undefined, attachments: attachments.length ? attachments : undefined }) });
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ from: m.marketing ? "Marleo Tech <hello@marleo.tech>" : m.personal ? FROM_GIANNIS : FROM, to: [m.to], reply_to: m.marketing ? "info@marleo.tech" : m.personal ? "giannis@marleo.tech" : "info@marleo.tech", subject: m.subject, html, text: m.text ? (m.marketing?withMarketingText(m.text):withTextSignature(m.text)) : undefined, headers: Object.keys(headers).length ? headers : undefined, attachments: attachments.length ? attachments : undefined }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j?.message || ("Resend " + r.status));
   return j;
@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
     const { data: u } = await sb.auth.getUser(tok);
     if (u?.user?.id !== OWNER) return json({ error: "Niet toegestaan" }, 401);
     const m = b.mail || {}; if (!m.to || !m.subject || !m.html) return json({ error: "Onvolledige mail" }, 400);
-    try { await resendSend({ to: String(m.to), subject: String(m.subject), html: String(m.html), text: m.text ? String(m.text) : undefined, attach: m.attach, personal: m.from === "giannis" }); return json({ ok: true }); }
+    try { await resendSend({ to: String(m.to), subject: String(m.subject), html: String(m.html), text: m.text ? String(m.text) : undefined, attach: m.attach, personal: m.from === "giannis", marketing: m.marketing === true }); return json({ ok: true }); }
     catch (e) { return json({ ok: false, error: String((e as Error).message) }, 502); }
   }
 

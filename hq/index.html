@@ -5696,8 +5696,8 @@ function mCamp(){
 function cpHtml(text){return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1a1a22">'+sigHtmlBody(ensureClose(text))+'<br><br>'+SIG_HTML+'</div>'}
 async function cpTest(){var to=document.getElementById('cp_test').value.trim();if(!to){toast('Vul een testadres in',true);return}var a=cpAudience(cpFilters())[0]||{naam:'Voorbeeldbedrijf',contact:'Sarah',plaats:'Deinze',cat:'Kapper'};
   var tx=ensureClose(cpVars(a,document.getElementById('cp_body').value));
-  try{if(MXSRV.ready){var r=await sb.functions.invoke('mailer',{body:{action:'send',mail:{to:to,subject:'[TEST] '+cpVars(a,document.getElementById('cp_sub').value),html:cpHtml(tx),text:tx+'\n\n'+SIG_TXT}}});if(!(r&&r.data&&r.data.ok))throw new Error((r&&r.error&&r.error.message)||'Resend fout')}
-   else await gmSend({to:to,subject:'[TEST] '+cpVars(a,document.getElementById('cp_sub').value),html:cpHtml(tx),text:tx,from:'info'});
+  try{if(MXSRV.ready){var r=await sb.functions.invoke('mailer',{body:{action:'send',mail:{to:to,marketing:true,subject:'[TEST] '+cpVars(a,document.getElementById('cp_sub').value),html:cpHtml(tx),text:window.MarleoMarketingText(tx)}}});if(!(r&&r.data&&r.data.ok))throw new Error((r&&r.error&&r.error.message)||'Resend fout')}
+   else await gmSend({to:to,marketing:true,subject:'[TEST] '+cpVars(a,document.getElementById('cp_sub').value),html:cpHtml(tx),text:tx,from:'info'});
    toast('✅ Testmail (met ontwerp) verstuurd naar '+to)}catch(e){toast('Test mislukt: '+e.message,true)}}
 function cpSlots(n,limit){var out=[],now=new Date(),day=new Date(now);day.setSeconds(0,0);
   var i=0;while(i<n){var dow=day.getDay();if(dow>0&&dow<6){var start=9*60+5,end=16*60+30,cur=day.getHours()*60+day.getMinutes()+5,lo=Math.max(start,cur);
@@ -5719,7 +5719,7 @@ async function cpSchedule(sendNow){
   if(!confirm('Campagne "'+name+'" '+(sendNow?'nu versturen naar ':'inplannen voor ')+aud.length+' ontvangers:\n'+aud.slice(0,8).map(function(d){return '• '+(d.naam||d.email)}).join('\n')+(aud.length>8?'\n… en '+(aud.length-8)+' anderen':'')+'\n\nEerste verzending: '+when(slots[0])+'\nLaatste verzending: '+when(slots[slots.length-1])+(sendNow?'\nVerzending start via de wachtrij, doorgaans binnen enkele minuten. Het dagmaximum geldt niet voor Nu versturen.':'\nBelgische tijd · maximaal '+lim+' per werkdag.')+'\n\n'+(sendNow?'Deze campagne nu versturen?':'Deze campagne definitief inplannen?')))return;
   CP_SENDING=true;var btn=document.getElementById(sendNow?'cp_now':'cp_go'),other=document.getElementById(sendNow?'cp_go':'cp_now');btn.disabled=true;if(other)other.disabled=true;btn.textContent=sendNow?'Verzending starten…':'Inplannen…';
   try{var c=await sb.from('campaigns').insert({name:name,subject:sub,body:txt,filters:f,daily_limit:lim,status:'gepland'}).select('id');if(c.error)throw c.error;var cid=c.data[0].id;
-    var rows=aud.map(function(d,i){var tx=ensureClose(cpVars(d,txt))+'\n\n'+SIG_TXT;return {send_at:slots[i].toISOString(),to_email:String(d.email).trim(),subject:cpVars(d,sub),html:cpHtml(cpVars(d,txt)),body_text:tx,kind:'campaign',campaign_id:cid,deal_id:d.id||null,status:'pending'}});
+    var rows=aud.map(function(d,i){var tx=window.MarleoMarketingText(ensureClose(cpVars(d,txt)));return {send_at:slots[i].toISOString(),to_email:String(d.email).trim(),subject:cpVars(d,sub),html:cpHtml(cpVars(d,txt)),body_text:tx,kind:'campaign',campaign_id:cid,deal_id:d.id||null,status:'pending'}});
     for(var i=0;i<rows.length;i+=50){var r=await sb.from('mail_queue').insert(rows.slice(i,i+50));if(r.error)throw r.error}
     aud.forEach(function(d){if(!d.id)return;(d.log=d.log||[]).push({t:Date.now(),txt:'📧 Ingepland in campagne "'+name+'"'})});saveData();logAct('Campagne ingepland: '+name+' ('+aud.length+')');
     closeM();toast(sendNow?'Campagne staat klaar voor directe verzending naar '+aud.length+' ontvangers':'Campagne ingepland voor '+aud.length+' ontvangers');rCampagnes()}
@@ -6759,7 +6759,7 @@ async function rAnalytics(){
 <link rel="stylesheet" href="daylight.css?v=20261208-1">
 
 <script src="health.js?v=20261208-growth1"></script>
-<script src="enterprise.js?v=20261211-campaign11"></script>
+<script src="enterprise.js?v=20261211-company12"></script>
 <script src="bank-manual.js"></script>
 <link rel="stylesheet" href="seo.css">
 <script type="module" src="seo.mjs"></script>
