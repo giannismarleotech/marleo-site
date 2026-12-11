@@ -100,3 +100,6 @@ var websiteStyles=document.createElement("link");websiteStyles.rel="stylesheet";
 
 // Refresh the shared theme after all legacy workspace styles are registered.
 function refreshMarleoTheme(){const marleoTheme=document.querySelector('link[href*="workspace-clarity.css"]');if(marleoTheme)marleoTheme.href='workspace-clarity.css?v=20261209-polish9';}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refreshMarleoTheme,{once:true});else refreshMarleoTheme();
+
+// Scoped prospect import, loaded after the existing navigation.
+import("./navigation.js?v=20261209-smooth7").then(()=>import("./n8n-imports.js?v=20261211-1"));
