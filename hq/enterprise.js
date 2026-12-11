@@ -1,3 +1,13 @@
+/* Public password recovery entry, independent of signed-in HQ modules. */
+(function(){
+  var f=document.getElementById('loginForm');
+  if(f&&!document.getElementById('hq-password-recovery')){
+    var a=document.createElement('a');a.id='hq-password-recovery';a.href='/hq/herstel.html';a.textContent='Wachtwoord vergeten?';a.style.cssText='display:block;margin-top:18px;color:#ff9fbd;text-align:center;text-decoration:underline';f.appendChild(a);
+  }
+  if(window.sb&&sb.auth)sb.auth.onAuthStateChange(function(event,session){
+    if(event==='PASSWORD_RECOVERY'&&session)setTimeout(function(){location.replace('/hq/herstel.html')},0);
+  });
+})();
 /* Enterprise preparation uses existing HQ storage, auth and cloud-sync functions. */
 (function(){
 'use strict';
