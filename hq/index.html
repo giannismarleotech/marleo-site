@@ -15,6 +15,17 @@
 <link rel="icon" href="./icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Download the workspace before the legacy modules finish evaluating. -->
+<link id="hq-studio-style" rel="stylesheet" href="studio.css?v=20261211-1">
+<link id="hq-attio-style" rel="stylesheet" href="attio-workspace.css?v=20261211-home5">
+<link rel="modulepreload" href="agents.js?v=20261208-daylight">
+<link rel="modulepreload" href="control-center.js?v=20261211-home5">
+<link rel="modulepreload" href="websites.js?v=20261123-sites">
+<link rel="modulepreload" href="agent-mail.js?v=20261125-research">
+<link rel="modulepreload" href="navigation.js?v=20261211-home5">
+<link rel="modulepreload" href="n8n-imports.js?v=20261211-1">
+<link rel="modulepreload" href="agent-center.js?v=20261211-contrast4">
+<link rel="modulepreload" href="studio.js?v=20261211-home5">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -1038,6 +1049,7 @@ function buildMenu(){
   el.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){go(b.dataset.v);document.getElementById('sidebar').classList.remove('open')})});
 }
 function go(v){
+  if(v==='dashboard'&&SESSION?.role==='admin'&&CLOUD.uid==='77f6201e-8836-46b8-9c7a-0c118c4db61e'&&!window.MarleoStudio&&!window.MarleoWorkspaceFailed){VIEW=v;document.body.classList.add('hq-studio','hq-attio');main().innerHTML='<section style="padding:32px" role="status"><h1>Welkom bij Marleo</h1><p>Je werkplek wordt geopend…</p></section>';return;}
   if(v==='dagstart'){ showDagstart(true); return; }
   VIEW=v;
   document.querySelectorAll('#navmenu button').forEach(function(b){b.classList.toggle('active',b.dataset.v===v)});
