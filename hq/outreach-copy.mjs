@@ -50,7 +50,13 @@ export function naturalDraft(p={},channel='email',products=[]){
  const place=clean(p.plaats||p.info?.city,70);
  const contexts=en?['A quick question about '+company+'.','I wanted to ask you something about '+company+'.','For '+company+(place?' in '+place:'')+', here is an idea to consider.']:['Even een vraag over '+company+'.','Ik wou je iets vragen over '+company+'.','Misschien iets voor '+company+(place?' in '+place:'')+'.'];
  const questions=en?[question,'Is this something you are looking into, or is it not a priority right now?',pricing?'Would you like a short outline of what fits within that starting price?':'Would you like me to explain what this could involve?']: [question,'Is dit iets waar jullie nu naar kijken, of is dat niet aan de orde?',pricing?'Zal ik kort toelichten wat er binnen die vanafprijs mogelijk is?':'Zal ik kort toelichten wat er mogelijk is?'];
- const chosen=questions[(variant>>>4)%questions.length];
+ let chosen=questions[(variant>>>4)%questions.length];
+ // Owner-confirmed WhatsApp website offer: fixed price, no extras, unlimited revisions.
+ if(channel==='whatsapp'&&!['it','crm','ai','large'].includes(service)&&!p.dossier&&!p.prospect){
+  price=en?'Your custom website costs €279 excluding VAT. No extra costs, with unlimited revisions and changes included.':'Ik maak je website op maat voor €279 excl. btw. Geen extra kosten, met onbeperkte revisies en aanpassingen inbegrepen.';
+  chosen=en?'Would you like me to send you an idea for your website?':'Zal ik je een idee sturen voor jullie website?';
+ }
+
  const opening=channel==='whatsapp'?hi+' '+intros[(variant>>>7)%intros.length]:hi;
  const context=contexts[(variant>>>10)%contexts.length];
  const body=opening+'\n\n'+context+' '+personalOffer+(price?'\n\n'+price:'')+'\n\n'+chosen+(channel==='whatsapp'?'':en?'\n\nBest,\nMarleo Tech':'\n\nGroeten,\nMarleo Tech');
