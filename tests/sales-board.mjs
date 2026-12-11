@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {pipelineSummary,matchesPipeline,contactState} from '../hq/sales-board-core.mjs';
+const deals=[{id:'a',naam:'Café Test',tel:'+32 475 11 22 33',email:'contact@example.test',stage:'nieuw',value:100,created:'2020-01-01'}, {id:'b',stage:'gewonnen',value:500},{id:'c',stage:'verloren',value:300},{id:'d',stage:'demo',value:null}];
+assert.equal(pipelineSummary(deals).open,100);
+assert.equal(pipelineSummary(deals).count,2);
+assert.equal(pipelineSummary(deals).missing,1);
+assert.equal(pipelineSummary(deals).stages.find(s=>s.id==='nieuw').count,1);
+assert(matchesPipeline(deals[0],'cafe test'));
+assert(matchesPipeline(deals[0],'0475')===false);
+assert(matchesPipeline(deals[0],'+32 475 11'));
+assert(matchesPipeline(deals[0],'contact@example'));
+assert.equal(contactState({...deals[0],contactEvents:[{id:'e',status:'opened',channel:'whatsapp'}]}).key,'pending');
+assert.equal(contactState({...deals[0],contactEvents:[{id:'e',status:'sent',channel:'email'}]}).key,'contacted');
+assert.equal(pipelineSummary([{value:-5},{value:'not-a-number'}]).open,0);
+console.log('PASS board: all-time totals, closed stages, missing values, name/email/phone search, opened versus sent');
