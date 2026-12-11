@@ -1,4 +1,4 @@
-import './mail-brand.js?v=20261211-1';
+import './mail-brand.js?v=20261211-mail10';
 import {refreshTeam} from './team-center.js?v=20261211-clarity9';
 
 const OWNER='77f6201e-8836-46b8-9c7a-0c118c4db61e';

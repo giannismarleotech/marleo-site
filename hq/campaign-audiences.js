@@ -1,3 +1,5 @@
+import {withSignature} from './mail-brand.js?v=20261211-mail10';
+
 const normalize = value => String(value || '').trim().toLowerCase();
 function addresses(value) {
   return [...new Set(String(value || '').split(/[;,\s]+/).map(normalize)
@@ -127,6 +129,7 @@ window.cpRich=function(key,text,preview){
     '<tr><td class="mail-pad" style="padding:0 32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">'+rows+'</table></td></tr>'+
     '<tr><td class="mail-pad" style="padding:18px 32px 28px"><p style="margin:0 0 21px;font-size:14px;line-height:1.8;color:#c0b8c9">'+format(closing)+'</p><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#f77935" style="background:#f77935;border-radius:5px"><a href="https://marleo.tech/afspraak/?lang=nl" style="display:inline-block;padding:12px 19px;color:#100e16;text-decoration:none;font-size:13px;font-weight:bold;line-height:1.5">'+esc(template.cta)+'</a></td></tr></table></td></tr>'+
     '<tr><td class="mail-pad" style="padding:0 32px 25px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding-top:19px;border-top:1px solid #302a35;font-size:11px;line-height:1.9;color:#908697"><a href="https://marleo.tech/" style="color:#d1c6d9;text-decoration:none">marleo.tech</a> &nbsp; / &nbsp; AI · CRM · IT<br><a href="mailto:info@marleo.tech" style="color:#a89daf;text-decoration:none">info@marleo.tech</a></td></tr></table></td></tr>'+
+    '<tr><td style="background:#ffffff">'+withSignature('')+'</td></tr>'+
     '</table></td></tr></table></body></html>';
 
 };
