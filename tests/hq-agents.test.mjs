@@ -23,3 +23,14 @@ test('conversational drafts use known contact and sector, one question and no in
  }
  assert.doesNotMatch(naturalDraft({contact:'info@example.com'}).body,/info@example.com/);
 });
+
+test('personalized price copy uses catalogue scope and recurring charges, with stable variation',()=>{
+ const products=[{id:'prod_web279',name:'Website op maat',price:279,unit:'stuk'},{id:'prod_host',name:'Domeinnaam en hosting',price:35.54,unit:'jaar'}];
+ const d={id:'a',naam:'De Glans',cat:'Schoonmaakbedrijven',contact:'Bram'};
+ const a=naturalDraft(d,'whatsapp',products),b=naturalDraft({...d,id:'another',naam:'Ander bedrijf'},'whatsapp',products);
+ assert.match(a.body,/279/);assert.match(a.body,/35,54/);assert.match(a.body,/excl. btw/);assert.match(a.body,/Extra functies apart/);
+ assert.deepEqual(a,naturalDraft(d,'whatsapp',products));assert.notEqual(a.body,b.body);assert.equal((a.body.match(/\?/g)||[]).length,1);
+ assert.match(naturalDraft(d,'email',[{...products[0],price:399}]).body,/399/);
+ assert.doesNotMatch(naturalDraft(d,'email',[]).body,/279|€|gratis/);
+ assert.doesNotMatch(naturalDraft({...d,segment:'ai'},'email',products).body,/279|€/);
+});

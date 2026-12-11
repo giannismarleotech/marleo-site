@@ -1,4 +1,4 @@
-import {naturalDraft} from './outreach-copy.mjs?v=20261211-human14';
+import {naturalDraft} from './outreach-copy.mjs?v=20261211-price15';
 /* Shared European search location and outreach defaults. No messages are sent. */
 export const countries={BE:'België',NL:'Netherlands',DE:'Germany',FR:'France',LU:'Luxembourg',GB:'United Kingdom',IE:'Ireland',ES:'Spain',PT:'Portugal',IT:'Italy',AT:'Austria',CH:'Switzerland',DK:'Denmark',SE:'Sweden',NO:'Norway',FI:'Finland',IS:'Iceland',PL:'Poland',CZ:'Czechia',SK:'Slovakia',HU:'Hungary',RO:'Romania',BG:'Bulgaria',GR:'Greece',CY:'Cyprus',MT:'Malta',SI:'Slovenia',HR:'Croatia',EE:'Estonia',LV:'Latvia',LT:'Lithuania',AL:'Albania',AD:'Andorra',BA:'Bosnia and Herzegovina',BY:'Belarus',XK:'Kosovo',LI:'Liechtenstein',MD:'Moldova',MC:'Monaco',ME:'Montenegro',MK:'North Macedonia',RU:'Russia',SM:'San Marino',RS:'Serbia',TR:'Türkiye',UA:'Ukraine',VA:'Vatican City',AM:'Armenia',AZ:'Azerbaijan',GE:'Georgia'};
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -23,12 +23,12 @@ export function mountLocation(field,{countryCode='BE',onChange=()=>{}}={}){
  $('details').ontoggle=()=>{if($('details').open)load();};$('[data-town]').oninput=()=>{page=0;draw();};$('[data-more]').onclick=()=>{page++;draw();};notify();return box;
 }
 
-export function websitePitch(p){return naturalDraft({...p,language:languageFor(p),segment:'web'},'whatsapp').body;}
+export function websitePitch(p){return naturalDraft({...p,language:languageFor(p),segment:'web'},'whatsapp',window.DATA?.products||[]).body;}
 
 function websiteProspect(p){return p?.mode==='web'||p?.seg==='web'||!(p?.mode==='it'||p?.dossier||p?.prospect||(typeof window.dealSeg==='function'&&window.dealSeg(p)==='it'));}
 
 export function englishDraft(p,kind='email'){
- const draft=naturalDraft({...p,language:'en'},kind==='email'?'email':'whatsapp');
+ const draft=naturalDraft({...p,language:'en'},kind==='email'?'email':'whatsapp',window.DATA?.products||[]);
  if(kind==='email')return draft;
  if(kind==='call')return 'Hi, Giannis from Marleo here. Is this a good time for one quick question?\n\n'+draft.body.split('\n\n').at(-1)+'\n\nIf not interested: Thanks for letting me know. Have a good day.';
  if(kind==='followup'&&(p.contactEvents||[]).some(e=>e.direction==='out'&&['sent','delivered','confirmed','read'].includes(e.status)))return 'Hi,\n\nJust checking whether the subject of my earlier message is relevant for you at the moment? If not, I will leave it there.\n\nBest,\nMarleo Tech';
@@ -42,7 +42,7 @@ export function openOutreach(p){
  openM('Contactvoorbereiding · '+(english?'Engels':'Nederlands'),'<p class="hint">Vrijblijvende concepten. Controleer en personaliseer vóór gebruik.</p>'+blocks.map(([label,text])=>'<label>'+label+'<textarea readonly rows="8" style="width:100%">'+esc(text)+'</textarea></label>').join(''),'<button class="btn subtle" onclick="closeM()">Sluiten</button>');
 }
 window.MarleoEurope={countries,languageFor,englishDraft,openOutreach};
-for(const name of ['mailMsg','waMsg','itPitch']){window[name]=function(p){const draft=naturalDraft({...p,language:languageFor(p)},name==='mailMsg'?'email':'whatsapp');return name==='mailMsg'?draft:draft.body;};}
+for(const name of ['mailMsg','waMsg','itPitch']){window[name]=function(p){const draft=naturalDraft({...p,language:languageFor(p)},name==='mailMsg'?'email':'whatsapp',window.DATA?.products||[]);return name==='mailMsg'?draft:draft.body;};}
 
 
 export const sectorChoices=[
