@@ -2,10 +2,12 @@ const escapeTeam=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const teamDate=s=>s?new Date(s).toLocaleString('nl-BE',{timeZone:'Europe/Brussels'}):'Nog niet uitgevoerd';
 const labels={review:'Jouw controle nodig',approved:'Goedgekeurd · wacht op verzending',sending:'Wordt verstuurd',sent:'Verzenddienst heeft mail aanvaard',rejected:'Afgewezen',done:'Bekeken / afgerond',failed:'Verzending mislukt',uncertain:'Verzending onzeker · controleren'};
 async function teamApi(body){const r=await sb.functions.invoke('hq-team',{body});if(r.error||!r.data?.ok)throw Error(r.data?.error||'Agentteam niet bereikbaar');return r.data;}
-function message(text){const e=document.getElementById('ac-team-message');if(e)e.textContent=text;}
+function setTeamText(id,text){const e=document.getElementById(id);if(e&&e.textContent!==text)e.textContent=text;}
+function message(text){setTeamText('ac-team-message',text);}
 export function renderTeamExtras(){const page=document.querySelector('.ac-page');if(!page||document.getElementById('ac-team-queue'))return;
- const section=document.createElement('section');section.className='ac-card';section.id='ac-team-queue';section.innerHTML='<h3>Werkvoorraad en goedkeuringen</h3><p>Onderzoek en concepten zijn geen verzonden berichten. Open een item om het te controleren. Een mail wordt pas verzonden na de knop “Goedkeuren en versturen”.</p><div id="ac-team-message" role="status"></div><div id="ac-team-stats"></div><div id="ac-team-items"></div>';
- page.querySelector('.ac-settings').before(section);
+ const section=document.createElement('details');section.className='ac-card';section.id='ac-team-queue';section.innerHTML='<summary><strong>Werkvoorraad &amp; goedkeuringen</strong><span id="ac-team-count" class="ac-team-count" role="status">Status ophalen…</span><span class="ac-team-toggle">Werkvoorraad openen</span></summary><div class="ac-team-body"><p>Onderzoek en concepten zijn geen verzonden berichten. Open een item om het te controleren. Een mail wordt pas verzonden na de knop “Goedkeuren en versturen”.</p><div id="ac-team-message" role="status"></div><div id="ac-team-stats"></div><p id="ac-team-empty" role="status" hidden></p><div id="ac-team-items"></div></div>';
+ section.addEventListener('toggle',()=>{section.querySelector('.ac-team-toggle').textContent=section.open?'Werkvoorraad sluiten':'Werkvoorraad openen';});
+ page.querySelector('.ac-workfloor').before(section);
 }
 export async function refreshTeam(){
  renderTeamExtras();if(!document.querySelector('.ac-page'))return;
@@ -23,7 +25,11 @@ export async function refreshTeam(){
  }
  const latest=new Map();for(const m of d.monitor)if(!latest.has(m.url))latest.set(m.url,m);const monitors=[...latest.values()],bad=monitors.filter(m=>!m.ok),stale=monitors.some(m=>Date.now()-Date.parse(m.checked_at)>2*3600000);
  card(5,bad.length?'error':monitors.length&&!stale?'ready':'waiting',bad.length?bad.length+' website(s) vragen controle':monitors.length&&!stale?'Uurcontrole actief':'Geen recente websitecontrole',monitors.map(m=>m.url+' · '+(m.ok?'Bereikbaar':m.error||'Fout')+' · '+teamDate(m.checked_at)).join('\n'));
- document.getElementById('ac-team-stats').textContent=d.items.filter(i=>i.status==='review').length+' items wachten op jouw controle · '+d.items.filter(i=>i.status==='sent').length+' mails door verzenddienst aanvaard · '+(d.senderConfigured?'Verzenddienst beschikbaar':'Verzenddienst ontbreekt')+' · Openstaande taken: '+(d.operations.counts?.tasks??'onbekend');
+ const reviewCount=d.items.filter(i=>i.status==='review').length;
+ setTeamText('ac-team-count',reviewCount+' te controleren');
+ setTeamText('ac-team-stats',reviewCount+' items wachten op jouw controle · '+d.items.filter(i=>i.status==='sent').length+' mails door verzenddienst aanvaard · '+(d.senderConfigured?'Verzenddienst beschikbaar':'Verzenddienst ontbreekt')+' · Openstaande taken: '+(d.operations.counts?.tasks??'onbekend'));
+ const empty=document.getElementById('ac-team-empty');empty.hidden=reviewCount>0;
+ if(!reviewCount)setTeamText('ac-team-empty',d.items.length?'Alles nagekeken. Er wachten geen resultaten op je controle.':'Nog geen resultaten. De agents starten volgens hun planning; je kunt hieronder bij een agent ook Nu uitvoeren kiezen.');
  const list=document.getElementById('ac-team-items');
  for(const item of d.items){let box=document.getElementById('team-item-'+item.id);if(!box){box=document.createElement('details');box.id='team-item-'+item.id;box.className='ac-team-item';box.innerHTML='<summary><strong>'+escapeTeam(item.title)+'</strong><span class="team-item-status"></span><small>'+teamDate(item.created_at)+'</small></summary><div class="team-item-content"></div>';list.append(box);
   const content=box.querySelector('.team-item-content');
@@ -37,7 +43,6 @@ export async function refreshTeam(){
  box.querySelector('.team-item-status').textContent=labels[item.status]||item.status;box.querySelector('.team-item-error').textContent=item.error||'';
  for(const b of box.querySelectorAll('[data-approve],[data-reject],[data-done]'))b.disabled=item.status!=='review';
  }
- if(!d.items.length)message('Nog geen resultaten. De ingerichte agents starten volgens hun planning; je kunt hierboven ook Nu uitvoeren kiezen.');
- }catch(e){message(e.message);}
+ }catch(e){setTeamText('ac-team-count','Status niet beschikbaar');message(e.message);}
 }
 const style=document.createElement('style');style.textContent='.ac-team-item{border-top:1px solid #d5dce7;padding:18px 0}.ac-team-item summary{display:flex;flex-wrap:wrap;gap:12px;cursor:pointer;min-height:44px;align-items:center}.ac-team-item summary strong{flex:1;min-width:180px}.team-item-status{background:#edf1f8;padding:5px 10px;border-radius:20px;font-size:12px;color:#31415b}.team-item-content{padding-top:18px}.team-item-content pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.65;color:#223047}.team-item-content label{display:block;color:#223047;margin:10px 0}.team-item-content textarea,.team-item-content input{display:block;width:100%;padding:12px;border:1px solid #b7c3d4;border-radius:10px;background:#fff!important;color:#223047!important;font:inherit}.ac-real-status{white-space:pre-line;font-size:13px;line-height:1.6;color:#526079}.ac-team-actions{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}.ac-station[data-state=running] .ac-screen{animation:teamPulse 1.5s ease-in-out infinite}@keyframes teamPulse{50%{box-shadow:0 0 20px #de3b7944}}@media(prefers-reduced-motion:reduce){.ac-station[data-state=running] .ac-screen{animation:none}}';document.head.append(style);

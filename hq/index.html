@@ -17,15 +17,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Download the workspace before the legacy modules finish evaluating. -->
 <link id="hq-studio-style" rel="stylesheet" href="studio.css?v=20261211-1">
-<link id="hq-attio-style" rel="stylesheet" href="attio-workspace.css?v=20261211-marleo8">
+<link id="hq-attio-style" rel="stylesheet" href="attio-workspace.css?v=20261211-clarity9">
 <link rel="modulepreload" href="agents.js?v=20261208-daylight">
 <link rel="modulepreload" href="control-center.js?v=20261211-home5">
 <link rel="modulepreload" href="websites.js?v=20261123-sites">
 <link rel="modulepreload" href="agent-mail.js?v=20261125-research">
-<link rel="modulepreload" href="navigation.js?v=20261211-home5">
-<link rel="modulepreload" href="n8n-imports.js?v=20261211-marleo8">
-<link rel="modulepreload" href="agent-center.js?v=20261211-marleo8">
-<link rel="modulepreload" href="studio.js?v=20261211-marleo8">
+<link rel="modulepreload" href="navigation.js?v=20261211-clarity9">
+<link rel="modulepreload" href="n8n-imports.js?v=20261211-clarity9">
+<link rel="modulepreload" href="agent-center.js?v=20261211-clarity9">
+<link rel="modulepreload" href="studio.js?v=20261211-clarity9">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -6660,8 +6660,8 @@ window.buildMenu=buildMenu=function(){
   updateNavBadges();
 };
 var TT={outreach:'Contactlijst',mailreeks:'Automatische mails',aanvragen:'Site-aanvragen',leads:'Leads zoeken',tasks:'Takenlijst',catalog:'Producten & prijzen',emails:'Mailsjablonen',vat:'Btw-overzicht'};
-function setTitle(v){var h=document.querySelector('#mainArea .topbar h2');if(!h||!TT[v])return;var ico=h.querySelector('.icw');h.textContent=TT[v];if(ico)h.insertBefore(ico,h.firstChild)}
-var _g=go;window.go=go=function(v){_g.apply(this,arguments);try{setTitle(v);setTimeout(function(){setTitle(v)},400);var a=document.querySelector('#navmenu button.active');if(a){var g=a.closest('.navgrp');if(g&&g.classList.contains('closed'))g.classList.remove('closed')}updateNavBadges()}catch(e){}};
+function setTitle(v){if(window.VIEW!==v)return;var h=document.querySelector('#mainArea .topbar h2');if(!h||!TT[v])return;var ico=h.querySelector('.icw');h.textContent=TT[v];if(ico)h.insertBefore(ico,h.firstChild)}
+var titleTimer;var _g=go;window.go=go=function(v){_g.apply(this,arguments);try{clearTimeout(titleTimer);setTitle(v);titleTimer=setTimeout(function(){setTitle(v)},400);var a=document.querySelector('#navmenu button.active');if(a){var g=a.closest('.navgrp');if(g&&g.classList.contains('closed'))g.classList.remove('closed')}updateNavBadges()}catch(e){}};
 document.addEventListener('keydown',function(e){if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){var q=document.getElementById('navq');if(q){e.preventDefault();q.focus()}}});
 setInterval(function(){try{updateNavBadges()}catch(e){}},60000);
 if(window.SESSION&&document.getElementById('navmenu')&&document.getElementById('navmenu').children.length)buildMenu();
@@ -6759,7 +6759,7 @@ async function rAnalytics(){
 <link rel="stylesheet" href="daylight.css?v=20261208-1">
 
 <script src="health.js?v=20261208-growth1"></script>
-<script src="enterprise.js?v=20261211-marleo8"></script>
+<script src="enterprise.js?v=20261211-clarity9"></script>
 <script src="bank-manual.js"></script>
 <link rel="stylesheet" href="seo.css">
 <script type="module" src="seo.mjs"></script>

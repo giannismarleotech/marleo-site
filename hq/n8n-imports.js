@@ -40,11 +40,12 @@ function render(){
  document.getElementById('ni-filter').onchange=e=>{filter=e.target.value;list();};
  document.getElementById('ni-prev').onclick=()=>{offset=Math.max(0,offset-100);load();};
  document.getElementById('ni-next').onclick=()=>{offset+=100;load();};
- list();load();status();
+ list();status();return load();
 }
 const css=document.createElement('style');css.textContent='.ni-workspace{max-width:1450px;margin:auto}.ni-filters{display:flex;flex-wrap:wrap;gap:16px;margin:20px 0}.ni-filters label{flex:1;min-width:220px;display:grid;gap:8px}.ni-workspace input,.ni-workspace select{width:100%;min-height:44px}.ni-workspace summary{cursor:pointer;padding:12px 0;font-weight:650}.ni-workspace code,.ni-workspace a{overflow-wrap:anywhere}.ni-card{background:var(--card);color:var(--text);border:1px solid var(--border,#7775);border-radius:18px;padding:24px;margin:16px 0}.ni-card h3{margin:12px 0}.ni-card dl{display:grid;grid-template-columns:110px 1fr;gap:10px}.ni-card dd{margin:0;overflow-wrap:anywhere}.ni-card dt{font-weight:600}.ni-card details{margin-bottom:16px}.ni-pages{display:flex;gap:12px}.ni-workspace .btn{min-height:44px}#ni-connections{padding:10px 0}#ni-secret{max-width:720px}#ni-secret input{margin:12px 0}@media(max-width:600px){.ni-card{padding:16px}.ni-card dl{grid-template-columns:1fr;gap:5px}.ni-card dd{margin-bottom:10px}.ni-workspace .topbar{flex-wrap:wrap}}';document.head.append(css);
 if(!MENU_ADMIN.some(x=>x[0]==='n8nimports'))MENU_ADMIN.push(['n8nimports','n8n & leadimport',window.IC?.cust||'']);
-const prior=window.go;window.go=function(v){if(v!=='n8nimports')return prior.apply(this,arguments);if(!owner())return;VIEW=v;document.body.classList.remove('hq-leadfinder');render();document.querySelectorAll('#navmenu button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));document.getElementById('sidebar')?.classList.remove('open');window.scrollTo(0,0);};
+window.MarleoN8nImports={render};
+const prior=window.go;window.go=function(v){if(v!=='n8nimports')return prior.apply(this,arguments);if(!owner())return;if(window.MarleoStudio?.navigate)return window.MarleoStudio.navigate(v);VIEW=v;document.body.classList.remove('hq-leadfinder');const result=render();document.querySelectorAll('#navmenu button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));document.getElementById('sidebar')?.classList.remove('open');window.scrollTo(0,0);return result;};
 if(owner()){buildMenu();if(new URLSearchParams(location.search).get('view')==='n8nimports')go('n8nimports');}
 
-import './agent-center.js?v=20261211-marleo8';
+import './agent-center.js?v=20261211-clarity9';
