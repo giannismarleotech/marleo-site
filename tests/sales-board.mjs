@@ -13,3 +13,19 @@ assert.equal(contactState({...deals[0],contactEvents:[{id:'e',status:'opened',ch
 assert.equal(contactState({...deals[0],contactEvents:[{id:'e',status:'sent',channel:'email'}]}).key,'contacted');
 assert.equal(pipelineSummary([{value:-5},{value:'not-a-number'}]).open,0);
 console.log('PASS board: all-time totals, closed stages, missing values, name/email/phone search, opened versus sent');
+
+const {geography,dealService,contactEvidence,regionalSummary}=await import('../hq/sales-board-core.mjs');
+const municipalities=[{name:'Gent',fr:'Gand',province:'40000',region:'02000'},{name:'Sint-Niklaas',province:'40000',region:'02000'}];
+assert.equal(geography({plaats:'GENT'},municipalities).region,'Oost-Vlaanderen');
+assert.equal(geography({plaats:'sint niklaas'},municipalities).city,'Sint-Niklaas');
+assert.equal(geography({plaats:'Gent',info:{country:'USA'}},municipalities).region,'Regio onbekend');
+assert.equal(geography({},municipalities).city,'Gemeente onbekend');
+assert.equal(dealService({website:'https://example.test'}),'unknown');
+assert.equal(dealService({segment:'web'}),'web');
+const activity=[{id:'one',plaats:'Gent',stage:'gecontacteerd'}, {id:'two',plaats:'GENT',contactEvents:[{id:'e',at:'2026-12-10T23:30:00Z',direction:'out',channel:'email',status:'sent'},{id:'e',at:'2026-12-10T23:30:00Z',direction:'out',channel:'email',status:'sent'}]}, {id:'three',plaats:'Sint Niklaas',contactEvents:[{id:'w',at:'2026-12-11T12:00:00Z',direction:'out',channel:'whatsapp',status:'opened'}]}, {id:'four',plaats:'Gent',contactEvents:[{id:'r',at:'2026-12-11T12:00:00Z',direction:'in',channel:'email',status:'received'}]}];
+assert.equal(contactEvidence(activity[0]).contacted,false);assert.equal(contactEvidence(activity[0]).legacy,true);
+assert.equal(contactEvidence(activity[1],'2026-12-11','2026-12-11').sent.length,1);
+assert.equal(contactEvidence(activity[1],'2026-12-10','2026-12-10').contacted,false);
+assert.equal(contactEvidence(activity[2]).contacted,false);assert.equal(contactEvidence(activity[3]).contacted,false);
+const region=regionalSummary(activity,municipalities)[0];assert.equal(region.total,4);assert.equal(region.contacted,1);assert.equal(region.replied,1);assert.equal(region.legacy,1);assert.equal(region.pending,1);
+console.log('PASS regions: locality normalization, unknown geography/service, unique companies, Belgian dates, replies and manual history separated from sending evidence.');

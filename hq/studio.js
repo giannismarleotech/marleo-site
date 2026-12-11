@@ -1,4 +1,4 @@
-import {renderSalesBoard,renderContactReports} from './sales-board.mjs?v=20261211-clarity9';
+import {renderSalesBoard,renderContactReports} from './sales-board.mjs?v=20261211-regions13';
 import {esc,day,money,stamp,shortText,briefHTML,dashboardData,normalizeMail,filterMails,mailLabels} from './studio-core.mjs?v=20261211-1';
 const OWNER='77f6201e-8836-46b8-9c7a-0c118c4db61e';
 const allowed=()=>window.SESSION?.role==='admin'&&window.CLOUD?.uid===OWNER;
@@ -7,7 +7,7 @@ const glyphs={home:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" 
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(glyphs[k]||glyphs.doc)+'</svg>';
 const style=document.getElementById('hq-studio-style')||document.createElement('link');style.rel='stylesheet';style.href=new URL('./studio.css?v=20261211-1',import.meta.url).href;if(!style.isConnected)document.head.append(style);
 const attioStyle=document.getElementById('hq-attio-style')||document.createElement('link');attioStyle.rel='stylesheet';attioStyle.href=new URL('./attio-workspace.css?v=20261211-clarity9',import.meta.url).href;if(!attioStyle.isConnected)document.head.append(attioStyle);
-const primary=[['studio','Dashboard','home'],['agentcenter','Mijn agents','agent'],['communication','E-mail & campagnes','mail'],['pipeline','Deals','pipe'],['agents','Bedrijven','users'],['customers','Klanten','users'],['tasks','Taken & opvolging','task'],['agenda','Agenda','calendar']];
+const primary=[['studio','Dashboard','home'],['agentcenter','Mijn agents','agent'],['communication','E-mail & campagnes','mail'],['pipeline','Pipeline','pipe'],['agents','Bedrijven','users'],['customers','Klanten','users'],['tasks','Taken & opvolging','task'],['agenda','Agenda','calendar']];
 const growth=[['websiteleads','Websiteklanten zoeken','search'],['leadfinder','Grote bedrijven zoeken','search'],['n8nimports','Leadimport','doc']];
 let navKey='',team=null,teamError='',lastTeam=0,teamPending=null;
 // The approved board workspace is light. Old cloud preferences must not restore dark component styles.
