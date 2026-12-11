@@ -556,3 +556,38 @@ html[data-hq-ui="clarity"]{scrollbar-gutter:stable}
 html[data-hq-ui="clarity"] :is(button,a,input,select,textarea){touch-action:manipulation}
 html[data-hq-ui="clarity"] :is(#mBody,.pr-detail){overscroll-behavior:contain}
 @media(prefers-reduced-motion:reduce){html[data-hq-ui="clarity"] *,html[data-hq-ui="clarity"] *:before,html[data-hq-ui="clarity"] *:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+
+/* Editorial workspace: crisp hierarchy, restrained brand accents, stable motion. */
+html[data-hq-ui="clarity"]:not([data-theme="dark"]){--bg:#f4f5f7!important;--panel2:#eef0f4!important;--text:#20232d!important;--muted:#596170!important;--line:#dce0e7!important;--hq-selected:#fcebf3!important;--hq-action:#a5215c;--hq-soft-shadow:0 2px 3px #20232d03,0 12px 30px #20232d05}
+html[data-hq-ui="clarity"] #sidebar{background:var(--bg2)!important;box-shadow:4px 0 24px #20232d04!important}
+html[data-hq-ui="clarity"] #mainArea{background:var(--bg)!important}
+html[data-hq-ui="clarity"] :is(h1,h2){letter-spacing:-.04em!important;line-height:1.18!important;font-weight:720!important}
+html[data-hq-ui="clarity"] :is(.ag-card,.pr-company-card,.cc-panel,.cc-metric,.cc-job,.panelbox,.mg-card,.lf-search,.lf-results,.cd-row,.sw-panel){border-radius:14px!important;box-shadow:var(--hq-soft-shadow)!important}
+html[data-hq-ui="clarity"] #navmenu button{border-radius:9px!important}
+html[data-hq-ui="clarity"] #navmenu button:hover{background:var(--panel2)!important}
+html[data-hq-ui="clarity"] #navmenu button.active{background:var(--hq-selected)!important;border-color:transparent!important;box-shadow:inset 3px 0 #ff2a86!important}
+html[data-hq-ui="clarity"] :is(#mainArea,#mBox) .btn{border-radius:9px!important;letter-spacing:0!important}
+html[data-hq-ui="clarity"] :is(#mainArea,#mBox) .btn:focus-visible,html[data-hq-ui="clarity"] summary:focus-visible{outline:3px solid #b12c68!important;outline-offset:3px!important}
+html[data-hq-ui="clarity"] :is(.pr-detail,#mBody){scrollbar-gutter:stable;overflow-anchor:none}
+html[data-hq-ui="clarity"] #mainArea :is(table,.pw-table){font-variant-numeric:tabular-nums}
+html[data-hq-ui="clarity"] #mainArea :is(th){font-size:12px!important;font-weight:700!important;color:var(--muted)!important;background:var(--panel2)!important}
+html[data-hq-ui="clarity"] #mainArea :is(tbody tr:hover){background:var(--panel2)}
+html[data-hq-ui="clarity"] .ac-workfloor{background:linear-gradient(155deg,#fff 0%,#f2f4f8 65%,#f7eef3 100%);box-shadow:inset 0 1px 0 #fff,0 16px 48px #29304308;border-radius:20px}
+html[data-hq-ui="clarity"] .ac-scene{height:128px;background:linear-gradient(transparent 65%,#e6eaf1 65%,#f3f5f8);border-bottom:1px solid #d5dbe5}
+html[data-hq-ui="clarity"] .ac-desk{top:58px;box-shadow:0 9px 0 #aab8ca,0 20px 20px #25375320}
+html[data-hq-ui="clarity"] .ac-screen{top:18px}
+html[data-hq-ui="clarity"] .ac-person{top:64px}
+html[data-hq-ui="clarity"] .ac-station{border-radius:14px;box-shadow:0 2px 1px #fff,0 7px 0 -4px #dce1e9,0 14px 22px #2930430a}
+html[data-hq-ui="clarity"] .ac-station[data-state=running]{border-color:#b12c68;box-shadow:0 0 0 2px #b12c6814,0 14px 24px #29304310}
+html[data-hq-ui="clarity"] .ac-station[data-state=error]{border-color:#c33650}
+html[data-hq-ui="clarity"] .ac-station summary{min-height:240px}
+@media(prefers-reduced-motion:no-preference){
+ html[data-hq-ui="clarity"] :is(#mBox,.pr-detail){animation:hq-open-layer .24s cubic-bezier(.2,.8,.2,1)!important}
+ html[data-hq-ui="clarity"] :is(.ac-station-detail,.team-item-content){animation:hq-content-in .18s ease-out}
+ html[data-hq-ui="clarity"] :is(button,input,select,textarea,a){transition:background-color .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease!important}
+ html[data-hq-ui="clarity"] .btn:active{box-shadow:inset 0 2px 5px #00000016!important}
+ @keyframes hq-open-layer{from{opacity:0;translate:0 7px}to{opacity:1;translate:0 0}}
+ @keyframes hq-content-in{from{opacity:.35}to{opacity:1}}
+}
+@media(max-width:600px){html[data-hq-ui="clarity"] .ac-grid{gap:14px}html[data-hq-ui="clarity"] .ac-scene{height:92px}html[data-hq-ui="clarity"] .ac-station summary{min-height:0}html[data-hq-ui="clarity"] .ac-team-item summary strong{min-width:0;flex-basis:100%}html[data-hq-ui="clarity"] .ac-team-item .btn{width:100%;margin-bottom:8px}}
