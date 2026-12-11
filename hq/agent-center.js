@@ -71,3 +71,16 @@ const floorStyle=document.createElement('style');floorStyle.textContent=`
 @media(max-width:1100px){.ac-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ac-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.ac-page{padding:4px}.ac-workfloor{padding:16px;border-radius:18px}.ac-grid{grid-template-columns:minmax(0,1fr)}.ac-metrics{gap:8px}.ac-metrics>div{padding:12px}.ac-metrics strong{font-size:23px}.ac-scene{height:90px}.ac-station summary{padding:16px}.ac-page header h2{font-size:29px}}
 `;document.head.append(floorStyle);
+
+// Keep the agent workspace readable in both application themes.
+const contrastFix=document.createElement("style");contrastFix.textContent=`
+html[data-hq-ui="clarity"] #mainArea:has(.ac-page){background:#f1f4f8!important}
+html[data-hq-ui="clarity"] #mainArea .ac-page :is(h1,h2,h3,h4,b,strong){color:#223047!important;-webkit-text-fill-color:#223047!important}
+html[data-hq-ui="clarity"] #mainArea .ac-page :is(p,small,li,#ac-message){color:#526079!important}
+html[data-hq-ui="clarity"] #mainArea .ac-page .ac-card{background:#fff!important;color:#223047!important}
+html[data-hq-ui="clarity"] #mainArea .ac-page .btn{background:#a92562!important;color:#fff!important}
+html[data-hq-ui="clarity"] #mainArea .ac-page .btn.subtle{background:#fff!important;color:#223047!important;border:1px solid #c9d2df!important}
+`;document.head.append(contrastFix);
+function syncThemeLabel(){const b=document.getElementById("themeBtn");if(!b)return;const dark=document.documentElement.getAttribute("data-theme")==="dark";const label=dark?"Licht":"Donker";if(b.textContent!==label)b.textContent=label;b.setAttribute("aria-label",dark?"Licht thema inschakelen":"Donker thema inschakelen");}
+new MutationObserver(syncThemeLabel).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+new MutationObserver(syncThemeLabel).observe(document.getElementById("sidebar")||document.body,{childList:true,subtree:true});syncThemeLabel();
