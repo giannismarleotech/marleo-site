@@ -186,3 +186,10 @@ html[data-hq-ui] body.hq-studio #sales-board .sb-lane h2{font-size:13px!importan
 html[data-hq-ui] body.hq-studio #sales-board .sb-primary{background:#ec7428!important;border:1px solid #d96419!important;color:#fff!important}
 html[data-hq-ui] body.hq-studio[data-st-view="pipeline"] #mBackdrop{padding:0!important;align-items:stretch!important;justify-content:flex-end!important}
 html[data-hq-ui] body.hq-studio[data-st-view="pipeline"] #mBox{margin:0!important;width:min(660px,100vw)!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important}
+html[data-hq-ui] body.hq-studio #sidebar .brand :is(b,span,strong),html[data-hq-ui] body.hq-studio #sidebar .brand .gtext{color:#f7f8fa!important;background:none!important;-webkit-text-fill-color:#f7f8fa!important}
+html[data-hq-ui] body.hq-studio #mnav button.active{background:#fff0e3!important;color:#934511!important;border-color:#efb486!important}
+html[data-hq-ui] body.hq-studio[data-st-view="pipeline"] #mBody{min-width:0!important;overflow-x:hidden!important;overflow-wrap:anywhere!important}
+html[data-hq-ui] body.hq-studio[data-st-view="pipeline"] #mBody :is(.grid,.row,.st-brief-grid,article,section){min-width:0!important}
+html[data-hq-ui] body.hq-studio[data-st-view="pipeline"] #mBody a{overflow-wrap:anywhere!important}
+html[data-hq-ui] body.hq-studio[data-st-view="pipeline"] #mFoot{padding:12px!important;gap:6px!important}
+html[data-hq-ui] body.hq-studio[data-st-view="pipeline"] #mFoot :is(button,a){font-size:11px!important;padding:8px 10px!important;min-height:32px!important}

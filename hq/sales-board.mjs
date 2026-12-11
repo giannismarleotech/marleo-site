@@ -31,4 +31,4 @@ export function renderSalesBoard(){
  root().querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>window.go(b.dataset.route));
  document.getElementById('sb-add').onclick=()=>window.mDeal();document.getElementById('sb-reports').onclick=()=>window.go('contactreports');paint();
 }
-export function renderContactReports(){if(!reportRenderer){renderSalesBoard();}reportRenderer?.();const back=document.createElement('button');back.className='btn subtle';back.textContent='← Terug naar dealbord';back.onclick=()=>window.go('pipeline');root().prepend(back);}
+export function renderContactReports(){if(!reportRenderer){renderSalesBoard();}reportRenderer?.();root().querySelector('[data-pw-view="reports"]')?.click();const back=document.createElement('button');back.className='btn subtle';back.textContent='← Terug naar dealbord';back.onclick=()=>window.go('pipeline');root().prepend(back);}
