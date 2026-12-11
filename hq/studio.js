@@ -1,4 +1,4 @@
-import {renderSalesBoard,renderContactReports} from './sales-board.mjs?v=20261211-2';
+import {renderSalesBoard,renderContactReports} from './sales-board.mjs?v=20261211-3';
 import {esc,day,money,stamp,shortText,briefHTML,dashboardData,normalizeMail,filterMails,mailLabels} from './studio-core.mjs?v=20261211-1';
 const OWNER='77f6201e-8836-46b8-9c7a-0c118c4db61e';
 const allowed=()=>window.SESSION?.role==='admin'&&window.CLOUD?.uid===OWNER;
@@ -6,7 +6,7 @@ const root=()=>document.getElementById('mainArea');
 const glyphs={home:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',pipe:'<path d="M4 5h16M6 12h12M9 19h6"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',users:'<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 6"/>',task:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 11 3 3 5-6"/>',agent:'<rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M8 12v2M16 12v2M9 17h6"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18"/>',settings:'<path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/>',doc:'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/>'};
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(glyphs[k]||glyphs.doc)+'</svg>';
 const style=document.createElement('link');style.rel='stylesheet';style.href=new URL('./studio.css?v=20261211-1',import.meta.url).href;document.head.append(style);
-const attioStyle=document.createElement('link');attioStyle.rel='stylesheet';attioStyle.href=new URL('./attio-workspace.css?v=20261211-1',import.meta.url).href;document.head.append(attioStyle);
+const attioStyle=document.createElement('link');attioStyle.rel='stylesheet';attioStyle.href=new URL('./attio-workspace.css?v=20261211-3',import.meta.url).href;document.head.append(attioStyle);
 const primary=[['pipeline','Deals','pipe'],['studio','Rapporten','home'],['agents','Bedrijven','users'],['customers','Klanten','users'],['communication','E-mail','mail'],['tasks','Taken & opvolging','task'],['agenda','Agenda','calendar'],['agentcenter','Mijn agents','agent']];
 const growth=[['websiteleads','Websiteklanten zoeken','search'],['leadfinder','Grote bedrijven zoeken','search'],['n8nimports','Leadimport','doc']];
 let navKey='',team=null,teamError='',lastTeam=0,teamPending=null;
