@@ -14,9 +14,10 @@ for(const template of templates){
  assert.ok(!html.includes('marleo-logo-mail-dark.png'));
  assert.ok(!html.includes('radial-gradient'));
  assert.ok(!html.includes('#ffffff;border-radius:18px'));
- assert.ok(doc.querySelectorAll('.mail-row').length>=3);
+ assert.equal(doc.querySelectorAll('.mail-row').length,0);
+ assert.equal((template.body.match(/\?/g)||[]).length,1);
  assert.ok(doc.body.textContent.includes(template.body.split('\n\n').at(-1)));
- assert.ok(doc.querySelector('a[href="https://marleo.tech/afspraak/?lang=nl"]'));
+ assert.ok(doc.querySelector('a[href="mailto:info@marleo.tech"]'));
  assert.equal(doc.querySelectorAll('[data-marleo-signature="company"]').length,1);
 }
 const edited=w.cpRich('klant-ai','Edited title\n\nEdited introduction\n\nA section\n<script>alert(1)</script>\n\nEdited conclusion');
@@ -27,7 +28,7 @@ assert.equal(prospectTemplates.length,8);
 for(const template of prospectTemplates){
  const doc=new JSDOM(w.cpRich(template.id,template.body)).window.document;
  assert.equal(doc.querySelectorAll('[data-marleo-signature="company"]').length,1);
- assert.ok(doc.body.textContent.includes('Wij zijn Marleo Tech.'));
+ assert.doesNotMatch(doc.body.textContent,/Giannis|456.?92/);
  assert.equal(w.CPT[template.id].customerTemplate,false);
 }
 w.main=()=>w.document.querySelector('main');w.MarleoCampaignTemplates.mount(w.main());

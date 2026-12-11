@@ -1,3 +1,4 @@
+import {naturalDraft} from './outreach-copy.mjs?v=20261211-human14';
 /* Shared European search location and outreach defaults. No messages are sent. */
 export const countries={BE:'België',NL:'Netherlands',DE:'Germany',FR:'France',LU:'Luxembourg',GB:'United Kingdom',IE:'Ireland',ES:'Spain',PT:'Portugal',IT:'Italy',AT:'Austria',CH:'Switzerland',DK:'Denmark',SE:'Sweden',NO:'Norway',FI:'Finland',IS:'Iceland',PL:'Poland',CZ:'Czechia',SK:'Slovakia',HU:'Hungary',RO:'Romania',BG:'Bulgaria',GR:'Greece',CY:'Cyprus',MT:'Malta',SI:'Slovenia',HR:'Croatia',EE:'Estonia',LV:'Latvia',LT:'Lithuania',AL:'Albania',AD:'Andorra',BA:'Bosnia and Herzegovina',BY:'Belarus',XK:'Kosovo',LI:'Liechtenstein',MD:'Moldova',MC:'Monaco',ME:'Montenegro',MK:'North Macedonia',RU:'Russia',SM:'San Marino',RS:'Serbia',TR:'Türkiye',UA:'Ukraine',VA:'Vatican City',AM:'Armenia',AZ:'Azerbaijan',GE:'Georgia'};
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -22,26 +23,18 @@ export function mountLocation(field,{countryCode='BE',onChange=()=>{}}={}){
  $('details').ontoggle=()=>{if($('details').open)load();};$('[data-town]').oninput=()=>{page=0;draw();};$('[data-more]').onclick=()=>{page++;draw();};notify();return box;
 }
 
-export function websitePitch(p){
- const name=p.naam||p.company||p.name||'your business';
- let price='';try{price=typeof window.priceWeb==='function'?window.priceWeb():'';}catch{}
- if(languageFor(p)==='en')return 'Hello! I’m Giannis from Marleo Tech. I’d like to propose a website designed specifically for '+name+' — tailored to your brand, easy to use on mobile, with a clear presentation of your services and a simple way for customers to contact you.'+(price?'\n\nWebsite projects start from '+price+' excluding VAT. We agree the scope and any hosting or maintenance costs in advance.':'')+'\n\nWould you like me to create a free, no-obligation example for '+name+'? That way, you can see what your website could look like before deciding.\n\nKind regards,\nGiannis · Marleo Tech\nhttps://marleo.tech';
- return 'Hallo! Ik ben Giannis van Marleo Tech. Ik stel graag een website op maat voor '+name+' voor: helemaal in jullie huisstijl, vlot te gebruiken op gsm, met een duidelijke voorstelling van jullie diensten en een eenvoudige manier om contact op te nemen.'+(price?'\n\nEen website op maat kan vanaf '+price+' exclusief btw. De inhoud en eventuele hosting- en onderhoudskosten spreken we vooraf duidelijk af.':'')+'\n\nZal ik gratis en vrijblijvend een voorbeeld voor '+name+' maken? Dan zie je eerst hoe jullie website eruit kan zien, voordat je beslist.\n\nGroeten,\nGiannis · Marleo Tech\nhttps://marleo.tech';
-}
+export function websitePitch(p){return naturalDraft({...p,language:languageFor(p),segment:'web'},'whatsapp').body;}
+
 function websiteProspect(p){return p?.mode==='web'||p?.seg==='web'||!(p?.mode==='it'||p?.dossier||p?.prospect||(typeof window.dealSeg==='function'&&window.dealSeg(p)==='it'));}
 
 export function englishDraft(p,kind='email'){
- if(kind==='short'&&websiteProspect(p))return websitePitch({...p,language:'en'});
- const name=p.naam||p.company||p.name||p.title||'your company';
- const enterprise=p.mode==='it'||!!p.dossier||!!p.prospect;
- const offer=enterprise?'custom CRM systems, AI-assisted workflows and integrations':'websites that clearly present your services and make it easy for customers to get in touch';
- const question=enterprise?'Which part of your customer follow-up or internal administration currently takes the most manual work?':'Are you considering a new website or improvements to your current online presence?';
- const body='Hello,\n\nI’m Giannis Baert from Marleo, a Belgian technology partner. We build '+offer+'.\n\nI’d like to explore whether we could support '+name+'. '+question+'\n\nWould you be open to a brief, no-obligation introductory call? We can first understand your priorities and then outline a suitable next step.\n\nKind regards,\nGiannis Baert\nMarleo Tech\ngiannis@marleo.tech\nhttps://marleo.tech';
- if(kind==='call')return 'OPENING\nHello, this is Giannis Baert from Marleo. Am I speaking with the person responsible for '+(enterprise?'business systems and digital operations':'your website and online presence')+'? Is this a convenient moment for a short introduction?\n\nDISCOVERY\n'+question+'\nWhat are you using today, and what would you like to improve?\n\nNEXT STEP\nWould a 15-minute, no-obligation conversation be useful? What day and time would suit you?\n\nIF NOT INTERESTED\nThank you for letting me know. I’ll respect that. Have a good day.\n\nINTERNAL NOTE\nConfirm the company, contact and website before calling. Do not present an unverified need or website problem as a fact.';
- if(kind==='short')return 'Hello, I’m Giannis from Marleo. We build '+offer+'. '+question+' Would you be open to a short, no-obligation introduction?';
- if(kind==='followup')return 'Hello,\n\nI’m following up on my earlier message about a possible project with Marleo. Is this relevant to your current priorities? If so, I’d be happy to arrange a brief, no-obligation introduction. If not, please let me know and I’ll leave it there.\n\nKind regards,\nGiannis Baert\nMarleo Tech\nhttps://marleo.tech';
- return {subject:'A brief introduction — Marleo × '+name,body};
+ const draft=naturalDraft({...p,language:'en'},kind==='email'?'email':'whatsapp');
+ if(kind==='email')return draft;
+ if(kind==='call')return 'Hi, Giannis from Marleo here. Is this a good time for one quick question?\n\n'+draft.body.split('\n\n').at(-1)+'\n\nIf not interested: Thanks for letting me know. Have a good day.';
+ if(kind==='followup'&&(p.contactEvents||[]).some(e=>e.direction==='out'&&['sent','delivered','confirmed','read'].includes(e.status)))return 'Hi,\n\nJust checking whether the subject of my earlier message is relevant for you at the moment? If not, I will leave it there.\n\nBest,\nMarleo Tech';
+ return draft.body;
 }
+
 export function openOutreach(p){
  const english=languageFor(p)==='en';const draft=english?englishDraft(p):window.mailMsg(p);
  const call=english?englishDraft(p,'call'):'Hallo, met Giannis van Marleo. Spreek ik met de verantwoordelijke voor jullie website of bedrijfssystemen? Past een korte kennismaking?\n\nWat gebruiken jullie vandaag? Wat willen jullie verbeteren?\n\nZou een vrijblijvend gesprek van 15 minuten nuttig zijn? Welke dag past voor jullie?\n\nGeen interesse? Bedank hen en respecteer dat. Bevestig eerst de bedrijfsgegevens; benoem alleen gecontroleerde feiten.';
@@ -49,7 +42,8 @@ export function openOutreach(p){
  openM('Contactvoorbereiding · '+(english?'Engels':'Nederlands'),'<p class="hint">Vrijblijvende concepten. Controleer en personaliseer vóór gebruik.</p>'+blocks.map(([label,text])=>'<label>'+label+'<textarea readonly rows="8" style="width:100%">'+esc(text)+'</textarea></label>').join(''),'<button class="btn subtle" onclick="closeM()">Sluiten</button>');
 }
 window.MarleoEurope={countries,languageFor,englishDraft,openOutreach};
-for(const name of ['mailMsg','waMsg','itPitch']){const original=window[name];if(typeof original==='function')window[name]=function(p){if(name==='waMsg'&&websiteProspect(p))return websitePitch(p);if(languageFor(p)==='en')return name==='mailMsg'?englishDraft(p):englishDraft(p,'short');return original.apply(this,arguments);};}
+for(const name of ['mailMsg','waMsg','itPitch']){window[name]=function(p){const draft=naturalDraft({...p,language:languageFor(p)},name==='mailMsg'?'email':'whatsapp');return name==='mailMsg'?draft:draft.body;};}
+
 
 export const sectorChoices=[
  ['Bouw & techniek','Loodgieters','plumbers','web'],['Bouw & techniek','Elektriciens','electricians','web'],['Bouw & techniek','Dakwerkers','roofing contractors','web'],['Bouw & techniek','Schilders','painting contractors','web'],['Bouw & techniek','Tuinonderhoud','garden maintenance companies','web'],['Bouw & techniek','Schrijnwerkers','carpenters','web'],['Bouw & techniek','Renovatiebedrijven','renovation contractors','web'],['Bouw & techniek','Airco & warmtepompen','air conditioning heat pump installers','web'],['Bouw & techniek','Schoonmaakbedrijven','cleaning companies','web'],

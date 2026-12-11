@@ -2,12 +2,12 @@ import {renderOverview} from './dashboard-overview.js?v=20261209-cards2';
 import './pipeline-contact-sync.js?v=20261211-regions13';
 import './pipeline-workspace.js?v=20261209-mobile8';
 import './growth-hub.js?v=20261209-stable7';
-import {configureFinder,renderFinder,updateFinder} from './leadfinder.js?v=20261209-sectors-pending';
+import {configureFinder,renderFinder,updateFinder} from './leadfinder.js?v=20261211-human14';
 import {checked} from './prospects.js?v=20261208-daylight';
 import './monthly-goal.js?v=20261208-3';
 import './operations.js?v=20261125-1';
 import './autopilot.js?v=20261209-europe';
-import {OWNER,ROLES,recordFingerprint} from './agents-core.js?v=20261125-research';
+import {OWNER,ROLES,recordFingerprint} from './agents-core.js?v=20261211-human14';
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const owner=()=>window.SESSION?.role==='admin'&&window.CLOUD?.uid===OWNER;
 const statuses={queued:'In wachtrij',running:'Bezig',completed:'Afgerond',failed:'Aandacht nodig',stopped:'Gestopt'};
@@ -109,5 +109,5 @@ window.go=function(v){
 };
 if(owner()){buildMenu();if(new URLSearchParams(location.search).get('view')==='websiteleads')go('websiteleads');}
 
-import('./website-contact-search.js?v=20261209-sectors-pending');
+import('./website-contact-search.js?v=20261211-human14');
 

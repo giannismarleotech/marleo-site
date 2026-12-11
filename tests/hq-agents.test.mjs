@@ -13,3 +13,13 @@ function handler(user='owner',fetcher){return makeHandler({db:{auth:{getUser:asy
 function request(url='https://example.com'){return new Request('https://api.test',{method:'POST',headers:{Origin:'https://marleo.tech','Authorization':'Bearer test'},body:JSON.stringify({url})});}
 test('source fetch is owner-only and never forwards auth to the source website',async()=>{let called=0;assert.equal((await handler('client',async()=>{called++;throw Error();})(request())).status,401);assert.equal(called,0);const h=handler('owner',async(url,init)=>{called++;assert.ok(!init.headers.Authorization);assert.equal(init.redirect,'manual');return new Response('Public information '.repeat(20),{headers:{'Content-Type':'text/plain'}});});const r=await h(request());assert.equal(r.status,200);const data=await r.json();assert.equal(data.ok,true);assert.ok(data.text.includes('Public information'));});
 test('redirects are revalidated and source errors are not reported as facts',async()=>{assert.equal((await handler('owner',async()=>new Response(null,{status:302,headers:{Location:'https://private.example.com'}}))(request())).status,400);assert.equal((await handler('owner',async()=>new Response('Forbidden',{status:403}))(request())).status,400);assert.equal((await handler('owner',async()=>new Response('x'.repeat(350001),{headers:{'Content-Type':'text/plain'}}))(request())).status,400);});
+
+const {naturalDraft}=await import('../hq/outreach-copy.mjs');
+test('conversational drafts use known contact and sector, one question and no invented offer',()=>{
+ for(const language of ['nl','en'])for(const cat of ['Schoonmaakbedrijven','Kappers','Restaurants',''])for(const channel of ['email','whatsapp']){
+ const draft=naturalDraft({naam:'Example business',contact:'Bram',cat,language},channel);
+ assert.equal((draft.body.match(/\?/g)||[]).length,1);assert.ok(draft.body.split(/\s+/).length<90);
+ assert.match(draft.body,/Bram/);assert.doesNotMatch(draft.body,/gratis|free|€|onderzocht|kennismaking/);
+ }
+ assert.doesNotMatch(naturalDraft({contact:'info@example.com'}).body,/info@example.com/);
+});

@@ -8,7 +8,7 @@
  window.cpWebKind=function(d){return pipelineWebsite(d)?'heeft':'onbekend';};
  if(window.CPWEB){CPWEB['heeft']='Website geregistreerd (kwaliteit onbekend)';CPWEB['onbekend']='Website nog te controleren';}
  window.dealNoSite=function(d){return !pipelineWebsite(d);};
- window.waMsg=function(d){var name=d.naam||d.name||'jullie bedrijf';return 'Dag! Ik ben Giannis van Marleo Tech. We helpen bedrijven met IT-beheer, AI-automatisering, CRM op maat en websites.\n\nIk maak graag kennis met '+name+' om te bekijken welke processen jullie willen verbeteren. Wie is hiervoor de juiste contactpersoon?\n\nGroeten,\nGiannis · Marleo Tech';};
+ window.waMsg=function(d){var name=d.naam||d.name||'jullie bedrijf';return 'Dag, Giannis van Marleo hier.\n\nEven een vraag over '+name+'. Ik maak websites voor kleine bedrijven.\n\nIs een nieuwe website iets waar jullie aan denken, of is dat nu niet aan de orde?';};
  window.MSG_TPL=function(d){return waMsg(d);};
  window.pipelineWebsiteHTML=function(d){var u=pipelineWebsite(d);return u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(new URL(u).hostname)+'</a><span class="sb"> · kwaliteit niet beoordeeld</span>':'<span class="sb">Website nog te controleren</span>';};
  const prior=window.rPipeline;window.rPipeline=function(){var result=prior.apply(this,arguments);var box=main().querySelector('.topbar');if(box&&!main().querySelector('.pipeline-data-note')){var note=document.createElement('p');note.className='hint pipeline-data-note';note.textContent='Een ontbrekende link betekent niet dat het bedrijf geen website heeft. Oude importgegevens zijn niet automatisch geverifieerd. Een bestaande website sluit een kans voor IT, AI of CRM niet uit.';box.after(note);}return result;};

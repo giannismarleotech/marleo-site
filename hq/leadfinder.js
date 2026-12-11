@@ -1,7 +1,7 @@
-import {mountLocation,mountSectors,openOutreach} from './europe-prospects.js?v=20261209-sectors-pending';
+import {mountLocation,mountSectors,openOutreach} from './europe-prospects.js?v=20261211-human14';
 import {dossierHTML} from './company-dossier.js?v=20261209-contacts';
 import {publicContacts} from './prospects.js?v=20261208-daylight';
-import {OWNER} from './agents-core.js?v=20261125-research';
+import {OWNER} from './agents-core.js?v=20261211-human14';
 const own=()=>window.SESSION?.role==='admin'&&window.CLOUD?.uid===OWNER;
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safe=u=>{try{const x=new URL(u);return x.protocol==='https:'&&!x.username&&!x.password?x.href:'';}catch{return '';}};

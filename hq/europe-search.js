@@ -1,4 +1,4 @@
-import './europe-prospects.js?v=20261209-sectors-pending';
+import './europe-prospects.js?v=20261211-human14';
 window.lfSearch=async function(){
   var c=lfCfg();var q=document.getElementById('lf_q').value.trim(),loc=document.getElementById('lf_loc').value.trim(),n=parseInt(document.getElementById('lf_n').value)||20;
   if(!q||!loc){toast('Vul wat en waar in',true);return}
