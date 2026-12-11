@@ -549,3 +549,10 @@ html[data-hq-ui="clarity"] #growth-prospects{
  html[data-hq-ui="clarity"] .pr-detail{animation:hq-panel-enter .2s ease-out}
  @keyframes hq-panel-enter{from{opacity:0;translate:12px 0}to{opacity:1;translate:0 0}}
 }
+
+/* Clear daylight surfaces: keep Marleo accents, improve separation. */
+:root[data-hq-ui="clarity"]:not([data-theme="dark"]){--bg:#f1f4f8!important;--bg2:#ffffff!important;--panel:#ffffff!important;--panel2:#eaf0f6!important;--text:#223047!important;--muted:#526079!important;--line:#d8e0ea!important;--track:#dfe6ef!important;--hq-input:#ffffff!important;--hq-selected:#f8eaf2!important}
+html[data-hq-ui="clarity"]{scrollbar-gutter:stable}
+html[data-hq-ui="clarity"] :is(button,a,input,select,textarea){touch-action:manipulation}
+html[data-hq-ui="clarity"] :is(#mBody,.pr-detail){overscroll-behavior:contain}
+@media(prefers-reduced-motion:reduce){html[data-hq-ui="clarity"] *,html[data-hq-ui="clarity"] *:before,html[data-hq-ui="clarity"] *:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
