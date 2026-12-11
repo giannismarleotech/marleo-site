@@ -1,4 +1,4 @@
-import {brandedMail,checkCopy} from '../_shared/marleo-brand.mjs';
+import {brandedMail,checkCopy,GMAIL_SIGNATURE,withSignature,withTextSignature} from '../_shared/marleo-brand.mjs';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -32,7 +32,7 @@ type Mail = { to: string; subject: string; html: string; text?: string; attach?:
 async function resendSend(m: Mail) {
   const key = Deno.env.get("RESEND_API_KEY"); if (!key) throw new Error("RESEND_API_KEY ontbreekt");
   checkCopy(m.subject,m.text || m.html.replace(/<[^>]*>/g, " "));
-  let html = m.marketing && m.text ? brandedMail(m.subject,m.text,{unsubUrl:m.unsubUrl}) : m.html; const attachments: any[] = [];
+  let html = m.marketing && m.text ? brandedMail(m.subject,m.text,{unsubUrl:m.unsubUrl}) : withSignature(m.html); const attachments: any[] = [];
   const re = /https:\/\/marleo\.tech\/(marleo-(?:logo-mail(?:-dark)?|mail-[a-z]+)\.png)/g; const names = new Set<string>(); let x;
   while ((x = re.exec(html))) names.add(x[1]);
   let i = 0;
@@ -40,7 +40,7 @@ async function resendSend(m: Mail) {
   if (m.attach?.b64) attachments.push({ filename: m.attach.name, content: m.attach.b64, content_type: m.attach.type || "application/octet-stream" });
   const headers: Record<string, string> = {};
   if (m.unsubUrl) { headers["List-Unsubscribe"] = `<${m.unsubUrl}>, <mailto:info@marleo.tech?subject=afmelden>`; headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"; }
-  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ from: m.marketing ? "Marleo Tech <hello@marleo.tech>" : m.personal ? FROM_GIANNIS : FROM, to: [m.to], reply_to: m.marketing ? "hello@marleo.tech" : m.personal ? "giannis@marleo.tech" : "info@marleo.tech", subject: m.subject, html, text: m.text || undefined, headers: Object.keys(headers).length ? headers : undefined, attachments: attachments.length ? attachments : undefined }) });
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ from: m.marketing ? "Marleo Tech <hello@marleo.tech>" : m.personal ? FROM_GIANNIS : FROM, to: [m.to], reply_to: m.marketing ? "hello@marleo.tech" : m.personal ? "giannis@marleo.tech" : "info@marleo.tech", subject: m.subject, html, text: m.text ? withTextSignature(m.text) : undefined, headers: Object.keys(headers).length ? headers : undefined, attachments: attachments.length ? attachments : undefined }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j?.message || ("Resend " + r.status));
   return j;
@@ -51,7 +51,7 @@ function shell(tag: string, title: string, intro: string, card: string, after: s
     + `<tr><td bgcolor="#12131c" style="background:#12131c;padding:22px 32px"><table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#12131c"><tr><td bgcolor="#12131c"><img src="https://marleo.tech/marleo-logo-mail-dark.png" width="190" height="48" alt="marleo.tech" style="display:block;border:0;width:190px;height:48px;font-family:Arial,sans-serif;font-size:24px;font-weight:800;color:#ffffff"></td><td align="right" bgcolor="#12131c" style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:2px;color:#9aa0b8;text-transform:uppercase">${esc(tag)}</td></tr></table></td></tr>`
     + `<tr><td style="height:4px;line-height:4px;font-size:0;background:#ef4056;background-image:linear-gradient(90deg,#f97c1f,#ef4056,#e91e7b)">&nbsp;</td></tr>`
     + `<tr><td style="padding:34px 32px 8px;font-family:Arial,Helvetica,sans-serif;color:#1a1a22"><div style="font-size:26px;font-weight:800;line-height:1.2;color:#14141c;margin:0 0 14px">${title}</div><div style="font-size:15px;line-height:1.65;color:#3d3f52">${intro}</div>${card}${after}</td></tr>`
-    + `<tr><td style="padding:8px 32px 30px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#3d3f52"><div style="border-top:1px solid #e6e7ef;padding-top:18px"><b style="color:#14141c">Giannis Baert</b><br>Founder · Marleo<br>T +32 456 92 00 25 · <a href="mailto:info@marleo.tech" style="color:#ef4056;text-decoration:none">info@marleo.tech</a> · <a href="https://marleo.tech" style="color:#ef4056;text-decoration:none">marleo.tech</a></div></td></tr>`
+    + `<tr><td style="padding:8px 32px 30px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#3d3f52"><div style="border-top:1px solid #e6e7ef;padding-top:18px">${GMAIL_SIGNATURE}</div></td></tr>`
     + `</table><div style="font-family:Arial,sans-serif;font-size:11px;color:#9aa0b8;padding:14px">Marleo · Graaf van Hoornestraat 2B, 9850 Nevele · BTW BE 1041.196.713</div></td></tr></table></body></html>`;
 }
 
