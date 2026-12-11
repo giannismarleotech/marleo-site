@@ -89,3 +89,6 @@ function syncThemeLabel(){const b=document.getElementById("themeBtn");if(!b)retu
 new MutationObserver(syncThemeLabel).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 new MutationObserver(syncThemeLabel).observe(document.getElementById("sidebar")||document.body,{childList:true,subtree:true});syncThemeLabel();
 
+
+
+import './studio.js?v=20261211-1';

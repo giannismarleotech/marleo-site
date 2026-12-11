@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {brief,briefHTML,shortText,filterMails,normalizeMail,dashboardData,day} from '../hq/studio-core.mjs';
+let tests=0;const test=(name,fn)=>{fn();tests++;console.log('PASS '+name)};
+test('Never invents missing activity or client needs',()=>{const b=brief({company:'Test'});assert.match(b.activity,/nog niet/);assert.equal(b.offer.length,0);assert.equal(b.verified,false);});
+test('Turns services into plain-language proposals',()=>{const b=brief({company:'Test',prospect:{sector:'Bouwbedrijf',services:['CRM op maat','Website']}});assert.match(b.activity,/geregistreerd/);assert.match(b.offer[0].why,/Aanvragen, offertes/);});
+test('Escapes untrusted company information',()=>{const h=briefHTML({company:'X',facts:'<script>alert(1)</script>',prospect:{contact:'<img src=x>'}});assert.ok(!h.includes('<script>'));assert.ok(!h.includes('<img src=x>'));});
+test('Long AI output does not become the short description',()=>{assert.ok(shortText('Een bouwbedrijf. '+'Lange uitleg '.repeat(100)).length<=211);});
+test('Pipeline is across all dates and excludes won/lost',()=>{const s=dashboardData({deals:[{stage:'nieuw',value:100,created:1},{stage:'offerte',value:250},{stage:'gewonnen',value:500},{stage:'verloren',value:900},{stage:'nieuw',value:-1}]});assert.equal(s.potential,350);assert.equal(s.open.length,3);assert.equal(s.missing,1);});
+test('Due tasks distinguish completed tasks',()=>{assert.equal(dashboardData({tasks:[{done:true},{done:false}]}).tasks.length,1);});
+test('Mail normalization does not call sent delivered',()=>{assert.equal(normalizeMail({id:'a',status:'sent'}).status,'sent');assert.equal(normalizeMail({id:'b',status:'sent',delivered_at:'2026-12-11'}).status,'delivered');});
+test('Bounce overrides provider acceptance',()=>assert.equal(normalizeMail({status:'sent',bounced:true}).status,'bounced'));
+const mails=[normalizeMail({id:'a',status:'sent',subject:'Website',recipient:'a@example.org',sent_at:'2026-12-10T23:30:00Z'}),normalizeMail({id:'b',status:'review',subject:'CRM',recipient:'b@example.org',created_at:'2026-12-10T12:00:00Z'})];
+test('Date filters use Brussels day',()=>{assert.equal(day(new Date('2026-12-10T23:30:00Z')),'2026-12-11');assert.equal(filterMails(mails,{from:'2026-12-11'}).length,1);});
+test('Mail search and status combine',()=>{assert.equal(filterMails(mails,{tab:'sent',q:'website'}).length,1);assert.equal(filterMails(mails,{tab:'sent',q:'CRM'}).length,0);assert.equal(filterMails(mails,{tab:'review'}).length,1);});
+test('No sent date is invented for pending mails',()=>assert.equal(mails[1].sentAt,undefined));
+console.log(tests+' studio tests passed.');
