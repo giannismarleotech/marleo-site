@@ -46,3 +46,24 @@ window.MarleoStudio={handles:v=>['studio','communication','pipeline','contactrep
 const healthWatch=new MutationObserver(()=>{const label=document.getElementById('st-system-health'),strip=document.getElementById('hq-health-strip');if(label&&strip){const text=strip.textContent.split(' · ')[0]||'Systeemstatus';if(label.textContent!==text)label.textContent=text;}});healthWatch.observe(root(),{childList:true,subtree:true,characterData:true});
 
 const originalDeal=window.vDeal;if(originalDeal)window.vDeal=function(id){const result=originalDeal.apply(this,arguments);if(allowed()){const deal=(window.DATA?.deals||[]).find(d=>d.id===id),body=document.getElementById('mBody');if(deal&&body){body.querySelector('.st-brief')?.remove();body.insertAdjacentHTML('afterbegin',briefHTML(deal));}}return result;};
+
+// Animate route changes without delaying navigation or remounting forms.
+const motionRuns=new WeakMap();
+function revealWorkspace(element,drawer=false){
+ if(!element?.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ motionRuns.get(element)?.cancel();
+ const animation=element.animate(drawer?[{opacity:.55,transform:'translateX(20px)'},{opacity:1,transform:'translateX(0)'}]:[{opacity:.4,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:drawer?230:210,easing:'cubic-bezier(.2,.8,.2,1)'});
+ motionRuns.set(element,animation);
+}
+const motionGo=window.go;
+window.go=function(view){
+ const previous=window.VIEW,area=root(),position={x:scrollX,y:scrollY,top:area?.scrollTop||0,left:document.getElementById('sb-results')?.scrollLeft||0,lanes:[...document.querySelectorAll('.sb-lane')].map(e=>[e.dataset.phase,e.querySelector('.sb-cards')?.scrollTop||0])};
+ const result=motionGo.apply(this,arguments);
+ if(allowed()){
+  if(previous!==window.VIEW)revealWorkspace(root());
+  else requestAnimationFrame(()=>{if(previous!==window.VIEW)return;window.scrollTo({left:position.x,top:position.y,behavior:'instant'});if(root())root().scrollTop=position.top;const board=document.getElementById('sb-results');if(board)board.scrollLeft=position.left;for(const [phase,top]of position.lanes){const lane=[...document.querySelectorAll('.sb-lane')].find(e=>e.dataset.phase===phase)?.querySelector('.sb-cards');if(lane)lane.scrollTop=top;}});
+ }
+ return result;
+};
+const motionOpen=window.openM;
+window.openM=function(){const wasOpen=document.getElementById('mBackdrop')?.classList.contains('open'),result=motionOpen.apply(this,arguments);if(allowed()&&!wasOpen)revealWorkspace(document.getElementById('mBox'),true);return result;};
