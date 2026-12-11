@@ -91,4 +91,4 @@ new MutationObserver(syncThemeLabel).observe(document.getElementById("sidebar")|
 
 
 
-import './studio.js?v=20261211-1';
+import './studio.js?v=20261211-3';
