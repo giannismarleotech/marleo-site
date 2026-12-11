@@ -1,4 +1,5 @@
-import {naturalDraft} from './outreach-copy.mjs?v=20261211-price15';
+import {naturalDraft} from './outreach-copy.mjs?v=20261211-language17';
+import {messageLanguage,attachLanguage,openWhatsApp} from './whatsapp-language.js?v=20261211-language17';
 /* Shared European search location and outreach defaults. No messages are sent. */
 export const countries={BE:'België',NL:'Netherlands',DE:'Germany',FR:'France',LU:'Luxembourg',GB:'United Kingdom',IE:'Ireland',ES:'Spain',PT:'Portugal',IT:'Italy',AT:'Austria',CH:'Switzerland',DK:'Denmark',SE:'Sweden',NO:'Norway',FI:'Finland',IS:'Iceland',PL:'Poland',CZ:'Czechia',SK:'Slovakia',HU:'Hungary',RO:'Romania',BG:'Bulgaria',GR:'Greece',CY:'Cyprus',MT:'Malta',SI:'Slovenia',HR:'Croatia',EE:'Estonia',LV:'Latvia',LT:'Lithuania',AL:'Albania',AD:'Andorra',BA:'Bosnia and Herzegovina',BY:'Belarus',XK:'Kosovo',LI:'Liechtenstein',MD:'Moldova',MC:'Monaco',ME:'Montenegro',MK:'North Macedonia',RU:'Russia',SM:'San Marino',RS:'Serbia',TR:'Türkiye',UA:'Ukraine',VA:'Vatican City',AM:'Armenia',AZ:'Azerbaijan',GE:'Georgia'};
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -8,7 +9,7 @@ async function geography(){
  if(!dataset)dataset=(async()=>{const r=await fetch('../src/local-seo/snapshot.json.gz');if(!r.ok)throw Error('Locatiebron niet bereikbaar');const data=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();if(!data.records||!data.registry?.countries)throw Error('Ongeldige locatiebron');return data;})().catch(e=>{dataset=null;throw e;});
  return dataset;
 }
-export function languageFor(p){const code=String(p?.countryCode||p?.info?.countryCode||p?.prospect?.countryCode||'').toUpperCase();return p?.language==='en'||p?.language==='nl'?p.language:code&&code!=='BE'?'en':'nl';}
+export function languageFor(p){return messageLanguage(p);}
 export function mountLocation(field,{countryCode='BE',onChange=()=>{}}={}){
  if(!field)return;
  let code=countries[countryCode]?countryCode:'BE',rows=[],page=0,request=0;
@@ -35,12 +36,8 @@ export function englishDraft(p,kind='email'){
  return draft.body;
 }
 
-export function openOutreach(p){
- const english=languageFor(p)==='en';const draft=english?englishDraft(p):window.mailMsg(p);
- const call=english?englishDraft(p,'call'):'Hallo, met Giannis van Marleo. Spreek ik met de verantwoordelijke voor jullie website of bedrijfssystemen? Past een korte kennismaking?\n\nWat gebruiken jullie vandaag? Wat willen jullie verbeteren?\n\nZou een vrijblijvend gesprek van 15 minuten nuttig zijn? Welke dag past voor jullie?\n\nGeen interesse? Bedank hen en respecteer dat. Bevestig eerst de bedrijfsgegevens; benoem alleen gecontroleerde feiten.';
- const blocks=[['E-mail',draft.subject+'\n\n'+draft.body],['Korte pitch',english?englishDraft(p,'short'):window.waMsg(p)],['Belscript',call]];
- openM('Contactvoorbereiding · '+(english?'Engels':'Nederlands'),'<p class="hint">Vrijblijvende concepten. Controleer en personaliseer vóór gebruik.</p>'+blocks.map(([label,text])=>'<label>'+label+'<textarea readonly rows="8" style="width:100%">'+esc(text)+'</textarea></label>').join(''),'<button class="btn subtle" onclick="closeM()">Sluiten</button>');
-}
+export function openOutreach(p){openWhatsApp(p);}
+
 window.MarleoEurope={countries,languageFor,englishDraft,openOutreach};
 for(const name of ['mailMsg','waMsg','itPitch']){window[name]=function(p){const draft=naturalDraft({...p,language:languageFor(p)},name==='mailMsg'?'email':'whatsapp',window.DATA?.products||[]);return name==='mailMsg'?draft:draft.body;};}
 

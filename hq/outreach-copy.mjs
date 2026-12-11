@@ -11,6 +11,7 @@ export function priceContext(products=[],service='web'){
 }
 const seed=value=>{let n=2166136261;for(const c of String(value)){n^=c.charCodeAt(0);n=Math.imul(n,16777619);}return n>>>0;};
 export function naturalDraft(p={},channel='email',products=[]){
+ if((p.language||p.info?.language)==='fr')return frenchDraft(p,channel,products);
  const lang=p.language||p.info?.language,code=p.countryCode||p.info?.countryCode;
  const en=lang==='en'||(lang!=='nl'&&code&&code!=='BE'),company=clean(p.naam||p.company||p.name||p.title)||(en?'your business':'jullie bedrijf');
  const contact=p.contact||p.contactName||p.prospect?.contact;const full=typeof contact==='string'?clean(contact,70):'',first=full&&!/@|\d|https?:|onbekend|unknown|nvt|info|directie|zaakvoerder/i.test(full)?full.split(/\s+/)[0]:'';
@@ -62,4 +63,20 @@ export function naturalDraft(p={},channel='email',products=[]){
  const body=opening+'\n\n'+context+' '+personalOffer+(price?'\n\n'+price:'')+'\n\n'+chosen+(channel==='whatsapp'?'':en?'\n\nBest,\nMarleo Tech':'\n\nGroeten,\nMarleo Tech');
  const subjects=en?[topic+company,'An idea for '+company,topic+company]:[topic+company,'Een idee voor '+company,'Even afstemmen — '+company];
  return {subject:subjects[(variant>>>14)%subjects.length],body,pricing};
+}
+
+function frenchDraft(p,channel,products){
+ const company=clean(p.naam||p.company||p.name||p.title)||'votre entreprise';
+ const raw=p.contact||p.contactName||p.prospect?.contact;
+ const first=typeof raw==='string'&&!/@|\d|https?:|onbekend|unknown|nvt|info|directie|zaakvoerder/i.test(raw)?clean(raw,70).split(/\s+/)[0]:'';
+ const service=p.segment||p.service||p.seg||p.mode||((p.dossier||p.prospect)?'crm':'web');
+ const web=!['it','crm','ai','large'].includes(service)&&!p.dossier&&!p.prospect;
+ const pricing=priceContext(products,service),sector=clean(p.cat||p.category).toLowerCase();
+ const ideas=/kapper|beauty|salon|kinesi|physio|therap|dentist|tandarts/.test(sector)?'un site clair pour présenter vos prestations et permettre de demander un rendez-vous':/restaurant|brasserie|frit|traiteur|horeca|cater/.test(sector)?'un site où vos clients trouvent facilement votre offre, vos horaires et vos coordonnées':/bouw|renov|dak|loodgiet|schilder|kuis|clean|tuin|install|garage|detailing/.test(sector)?'un site qui met vos réalisations en valeur, avec un formulaire pour demander un devis':'un site clair avec vos services, vos photos et un moyen simple de vous contacter';
+ const intro='Bonjour'+(first?' '+first:'')+','+(channel==='whatsapp'?" c’est Giannis de Marleo.":'');
+ const offer=web?'Pour '+company+', je pense à '+ideas+'.':service==='it'?'Nous aidons les petites équipes à gérer leurs ordinateurs, leurs e-mails et leurs questions informatiques au quotidien.':'Nous créons des outils pour regrouper les demandes clients et leur suivi au même endroit.';
+ let price=web?'Votre site sur mesure coûte 279 € HT, sans frais supplémentaires, avec des révisions et des modifications illimitées incluses.':'';
+ if(!web&&pricing){const amount=new Intl.NumberFormat('fr-BE',{style:'currency',currency:'EUR'}).format(pricing.amount);price=service==='it'?'L’assistance informatique est proposée à partir de '+amount+' HT par heure.':'Un CRM de base est proposé à partir de '+amount+' HT.';}
+ const question=web?'Souhaitez-vous que je vous envoie une idée pour votre site ?':'Souhaitez-vous que je vous explique ce que nous pourrions mettre en place pour votre entreprise ?';
+ return {subject:'Une idée pour '+company,body:intro+'\n\n'+offer+(price?'\n\n'+price:'')+'\n\n'+question+(channel==='whatsapp'?'':'\n\nBien à vous,\nMarleo Tech'),pricing};
 }
