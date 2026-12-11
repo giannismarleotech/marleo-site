@@ -91,7 +91,7 @@ import("./hosting.js?v=vimexx-20261123");
 import("./portal-admin.js?v=20261123-language1");
 
 // Cloud sales assistants; no local model or automatic outbound messages.
-import("./agents.js?v=20261208-daylight").then(()=>import("./control-center.js?v=20261209-cards2")).then(()=>import("./websites.js?v=20261123-sites")).then(()=>import("./agent-mail.js?v=20261125-research")).then(()=>import("./navigation.js?v=20261209-smooth7"));
+import("./agents.js?v=20261208-daylight").then(()=>import("./control-center.js?v=20261209-cards2")).then(()=>import("./websites.js?v=20261123-sites")).then(()=>import("./agent-mail.js?v=20261125-research")).then(()=>import("./navigation.js?v=20261209-smooth7")).then(()=>import("./n8n-imports.js?v=20261211-1"));
 var agentsStyles=document.createElement("link");agentsStyles.rel="stylesheet";agentsStyles.href="agents.css?v=20261125-research";document.head.append(agentsStyles);
 
 var controlStyles=document.createElement("link");controlStyles.rel="stylesheet";controlStyles.href="control-center.css?v=20261123-selection";document.head.append(controlStyles);
@@ -100,6 +100,3 @@ var websiteStyles=document.createElement("link");websiteStyles.rel="stylesheet";
 
 // Refresh the shared theme after all legacy workspace styles are registered.
 function refreshMarleoTheme(){const marleoTheme=document.querySelector('link[href*="workspace-clarity.css"]');if(marleoTheme)marleoTheme.href='workspace-clarity.css?v=20261209-polish9';}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refreshMarleoTheme,{once:true});else refreshMarleoTheme();
-
-// Scoped prospect import, loaded after the existing navigation.
-import("./navigation.js?v=20261209-smooth7").then(()=>import("./n8n-imports.js?v=20261211-1"));
