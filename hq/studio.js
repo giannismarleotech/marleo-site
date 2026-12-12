@@ -68,13 +68,19 @@ function communication(){
  document.getElementById('st-date-filters').ontoggle=e=>{mailState.filters=e.currentTarget.open;};
  for(const [id,key]of [['st-mail-q','q'],['st-mail-from','from'],['st-mail-to','to']])document.getElementById(id).addEventListener(key==='q'?'input':'change',e=>{mailState[key]=e.target.value;document.getElementById('st-date-active').textContent=mailState.from||mailState.to?'· actief':'';renderMailRows();});
  document.getElementById('st-mail-clear').onclick=()=>{mailState.from='';mailState.to='';document.getElementById('st-mail-from').value='';document.getElementById('st-mail-to').value='';document.getElementById('st-date-active').textContent='';renderMailRows();};
- document.getElementById('st-mail-refresh').onclick=()=>loadMails(true);document.getElementById('st-mail-more').onclick=()=>loadMails(false);if(mailLoaded)renderMailRows();loadMails(true);nav();
+ document.getElementById('st-mail-refresh').onclick=()=>loadMails(true);document.getElementById('st-mail-more').onclick=()=>loadMails(false);if(mailLoaded)renderMailRows();loadMails(true);
 }
 function renderMailRows(){const list=document.getElementById('st-mail-results');if(!list)return;const rows=filterMails(mails,mailState);document.getElementById('st-mail-count').textContent=rows.length+(rows.length===1?' bericht':' berichten')+' in deze selectie';list.innerHTML=rows.length?`<table class="st-mail-table"><thead><tr><th>Bericht & ontvanger</th><th>Status</th><th>Datum</th><th>Verzendroute</th></tr></thead><tbody>${rows.map(r=>`<tr data-mail="${esc(r.id)}" tabindex="0" role="button" aria-label="Open ${esc(r.title)}"><td>${esc(r.title)}<small>${esc(r.to)}</small></td><td data-label="Status"><span class="st-badge ${['sent','delivered'].includes(r.status)?'good':['failed','error','uncertain','bounced'].includes(r.status)?'bad':'warn'}">${esc(mailLabels[r.status]||r.status)}</span></td><td data-label="Datum">${stamp(r.at)}</td><td data-label="Route">${r.source==='agent'?'Agent · hello':'HQ-verzenddienst'}</td></tr>`).join('')}</tbody></table>`:'<div class="st-empty"><b>Geen berichten in deze selectie</b><p>Probeer een andere status, zoekterm of periode.</p></div>';for(const row of list.querySelectorAll('[data-mail]')){row.onclick=()=>openMail(row.dataset.mail);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openMail(row.dataset.mail);}};}const b=document.getElementById('st-mail-more');b.hidden=!more;}
 function openMail(id){const r=mails.find(x=>x.id===id);if(!r)return;const review=r.source==='agent'&&r.status==='review';window.openM(r.title,`<dl class="st-mail-meta"><dt>Aan</dt><dd>${esc(r.to)}</dd><dt>Status</dt><dd>${esc(mailLabels[r.status]||r.status)}</dd><dt>Aangemaakt</dt><dd>${stamp(r.createdAt)}</dd><dt>Verzonden</dt><dd>${stamp(r.sentAt)}</dd><dt>Afgeleverd</dt><dd>${r.deliveredAt?stamp(r.deliveredAt):'Niet bevestigd'}</dd></dl>${r.error?'<p class="st-alert st-error">'+esc(r.error)+'</p>':''}${review?'<p class="st-alert">Controleer ontvanger, aanbod en tekst. Goedkeuren verstuurt deze ene mail.</p><label>Ontvanger<input id="st-review-to" type="email" value="'+esc(r.to)+'"></label><label>Onderwerp<input id="st-review-subject" value="'+esc(r.title)+'"></label><label>Bericht<textarea id="st-review-body" rows="12">'+esc(r.body)+'</textarea></label>':'<div class="st-mail-body">'+esc(r.body||'Voor dit oudere bericht is geen tekstversie opgeslagen. De verzendregistratie staat hierboven.')+'</div>'}<p class="st-footnote">${r.source==='agent'?'Agentmail via hello@marleo.tech.':'Verstuurd of ingepland via de HQ-verzenddienst.'} Verzonden betekent dat de verzenddienst het bericht heeft aanvaard; dit bewijst geen ontvangst of lezing.</p><p id="st-review-error" role="status"></p>`,review?'<button class="btn subtle" id="st-review-reject">Afwijzen</button> <button class="btn" id="st-review-approve">Goedkeuren en versturen</button> <button class="btn subtle" onclick="closeM()">Sluiten</button>':'<button class="btn subtle" onclick="closeM()">Sluiten</button>',true);
  if(review){for(const decision of ['approve','reject'])document.getElementById('st-review-'+decision).onclick=async()=>{const buttons=[...document.querySelectorAll('#mFoot button')];buttons.forEach(b=>b.disabled=true);try{const recipient=document.getElementById('st-review-to'),subject=document.getElementById('st-review-subject'),body=document.getElementById('st-review-body');if(!recipient.reportValidity())throw Error('Controleer het e-mailadres.');const res=await window.sb.functions.invoke('hq-team',{body:{action:'review',id:r.sourceId,decision,recipient:recipient.value,subject:subject.value,body:body.value}});if(res.error||!res.data?.ok)throw Error(res.data?.error||'De wijziging is niet bevestigd. Vernieuw eerst voor je opnieuw probeert.');window.closeM();await loadMails(true);}catch(e){document.getElementById('st-review-error').textContent=e.message;}finally{buttons.forEach(b=>b.disabled=false);}};}}
 const previousBuild=window.buildMenu;window.buildMenu=function(){const r=previousBuild.apply(this,arguments);nav();return r;};
-const previousGo=window.go;window.go=function(view){if(!allowed())return previousGo.apply(this,arguments);if(view==='dashboard'||view==='home')view='studio';let result;if(['studio','communication','pipeline','contactreports','agentcenter','n8nimports'].includes(view)){window.MarleoNavigation?.capture();window.VIEW=view;document.body.classList.remove('hq-leadfinder');document.getElementById('sidebar')?.classList.remove('open');if(view==='studio'){dashboard();loadTeam().then(()=>{if(window.VIEW==='studio')dashboard();});}else if(view==='pipeline')renderSalesBoard();else if(view==='contactreports')renderContactReports();else if(view==='agentcenter')result=window.MarleoAgentCenter?.render();else if(view==='n8nimports')result=window.MarleoN8nImports?.render();else communication();window.scrollTo({top:0,behavior:'instant'});window.MarleoNavigation?.record();}else result=previousGo.call(this,view);nav();return result;};
+const previousGo=window.go;window.go=function(view){if(!allowed())return previousGo.apply(this,arguments);if(view==='dashboard'||view==='home')view='studio';let result;if(['studio','communication','pipeline','contactreports','agentcenter','n8nimports'].includes(view)){window.VIEW=view;document.body.classList.remove('hq-leadfinder');document.getElementById('sidebar')?.classList.remove('open');if(view==='studio'){
+ dashboard();
+ if(!team||Date.now()-lastTeam>=25000){
+  const home=document.getElementById('home-dashboard');
+  loadTeam().then(()=>{if(window.VIEW==='studio'&&home?.isConnected)dashboard();});
+ }
+}else if(view==='pipeline')renderSalesBoard();else if(view==='contactreports')renderContactReports();else if(view==='agentcenter')result=window.MarleoAgentCenter?.render();else if(view==='n8nimports')result=window.MarleoN8nImports?.render();else communication();}else result=previousGo.call(this,view);nav();return result;};
 // Keep refreshes quiet. Only the overview is redrawn; never a customer form or open dialog.
 setInterval(async()=>{if(!allowed()||document.hidden||window.VIEW!=='studio'||document.getElementById('mBackdrop')?.classList.contains('open'))return;await loadTeam();if(window.VIEW==='studio')dashboard();},30000);
 let initialized=false;function boot(){if(!allowed())return;nav();if(!initialized){initialized=true;try{if(!localStorage.getItem('marleo-board7')){document.documentElement.dataset.theme='light';localStorage.setItem('marleo-board7','1');}}catch{}const wanted=new URLSearchParams(location.search).get('view');if(['studio','home','pipeline','communication'].includes(wanted))window.go(wanted==='home'?'studio':wanted);else if(!wanted&&['dashboard','controlcenter','studio'].includes(window.VIEW))window.go('studio');}}
@@ -89,14 +95,20 @@ const originalDeal=window.vDeal;if(originalDeal)window.vDeal=function(id){const 
 // Animate route changes without delaying navigation or remounting forms.
 const motionRuns=new WeakMap();
 function revealWorkspace(element,drawer=false){
- if(!element?.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ if(!element?.animate)return;
  motionRuns.get(element)?.cancel();
- const animation=element.animate(drawer?[{opacity:.85,transform:'translateX(10px)'},{opacity:1,transform:'translateX(0)'}]:[{opacity:.94},{opacity:1}],{duration:drawer?180:130,easing:'cubic-bezier(.2,.8,.2,1)'});
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const slide=drawer&&window.VIEW==='pipeline'&&matchMedia('(min-width:861px)').matches;
+ const frames=drawer
+  ? [{opacity:.82,transform:slide?'translateX(12px)':'translateY(6px)'},{opacity:1,transform:'none'}]
+  : [{opacity:.9},{opacity:1}];
+ const animation=element.animate(frames,{duration:drawer?165:125,easing:'cubic-bezier(.22,.75,.22,1)'});
  motionRuns.set(element,animation);
 }
 let restoreFrame=0;
 const motionGo=window.go;
 window.go=function(view){
+ if(allowed()&&(view==='home'||view==='dashboard'))view='studio';
  cancelAnimationFrame(restoreFrame);
  const previous=window.VIEW,area=root(),position=previous!==view?null:{x:scrollX,y:scrollY,top:area?.scrollTop||0,left:document.getElementById('sb-results')?.scrollLeft||0,resultsTop:document.getElementById('sb-results')?.scrollTop||0,lanes:[...document.querySelectorAll('.sb-lane')].map(e=>[e.dataset.phase,e.querySelector('.sb-cards')?.scrollTop||0])};
  if(allowed()&&previous!==view)window.MarleoNavigation?.capture();
@@ -117,4 +129,8 @@ window.go=function(view){
 // Late module wrappers delegate here so every route uses the same shell and history.
 window.MarleoStudio.navigate=window.go;
 const motionOpen=window.openM;
-window.openM=function(){const wasOpen=document.getElementById('mBackdrop')?.classList.contains('open'),result=motionOpen.apply(this,arguments);if(allowed()&&!wasOpen)revealWorkspace(document.getElementById('mBox'),true);return result;};
+window.openM=function(){const wasOpen=document.getElementById('mBackdrop')?.classList.contains('open'),result=motionOpen.apply(this,arguments);if(allowed()&&!wasOpen){
+ const body=document.getElementById('mBody');
+ if(body)body.scrollTop=0;
+ revealWorkspace(document.getElementById('mBox'),true);
+}return result;};

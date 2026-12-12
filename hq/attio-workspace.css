@@ -508,3 +508,24 @@ html[data-hq-ui] body.hq-studio.hq-attio.hq-monday {
   & :is(#mainArea,#sidebar,#mBox) * {transition:none!important;scroll-behavior:auto!important}
  }
 }
+
+/* The workspace runs the dialog entrance once, including on rapid reopen. */
+html[data-hq-ui] body.hq-studio.hq-attio.hq-monday {
+ & #mBackdrop #mBox, & #mainArea.viewin { animation:none!important }
+ & :is(#navmenu,#mainArea,#mBox,#st-workspacebar) :is(button,a.btn) {
+  touch-action:manipulation;
+ }
+ & :is(#navmenu,#mainArea,#mBox,#st-workspacebar) :is(button:enabled,a.btn):active {
+  box-shadow:inset 0 0 0 100vmax #53142d16!important;
+  transition-duration:0s!important;
+ }
+ @media(prefers-reduced-motion:no-preference){
+  & #sidebar #navmenu button, & #mainArea #home-dashboard button {
+   transition:background-color 130ms ease,color 110ms ease,box-shadow 130ms ease!important;
+  }
+ }
+ @media(hover:hover){
+  & #sidebar #navmenu button:not(.active):hover,
+  & #mainArea #home-dashboard :is(.home-row,.home-agent):hover {background-color:#fff1f6!important}
+ }
+}
