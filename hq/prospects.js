@@ -1,6 +1,6 @@
 import {briefHTML,shortText} from './studio-core.mjs?v=20261211-1';
 import {dossierHTML} from './company-dossier.js?v=20261208-1';
-import {OWNER} from './agents-core.js?v=20261125-research';
+import {OWNER,newTask} from './agents-core.js?v=20261125-research';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const SERVICES=['AI & automatisering','CRM op maat','Klantportaal','Systeemkoppelingen','Managed IT','Cybersecurity','Cloud & Microsoft 365','Website','Webshop','Branding'];
 const owner=()=>window.SESSION?.role==='admin'&&window.CLOUD?.uid===OWNER;
@@ -41,6 +41,7 @@ function prospectDetail(r,labels,open,redraw,position=null){
  panel.querySelector('.pr-detail-links').insertAdjacentHTML('afterend',briefHTML(r));
  panel.querySelector('#pr-close').onclick=()=>{activeCard=null;panel.hidden=true;document.querySelector(`[data-pr-open="${CSS.escape(r.id)}"]`)?.focus();};
  const refreshDetail=()=>{const position={panel:panel.scrollTop,main:main().scrollTop,page:window.scrollY};redraw();prospectDetail(r,labels,open,redraw,position);};
+ panel.querySelector('.pr-detail-links').before(leadActions(r,()=>editProfile(r,refreshDetail),refreshDetail));
  panel.querySelector('#pr-edit-simple').onclick=()=>editProfile(r,()=>refreshDetail());
  panel.querySelector('#pr-advanced').onclick=()=>open(r.id);
  panel.querySelectorAll('[data-pr-service]').forEach(b=>b.onclick=()=>{if(!owner())return;const s=SERVICES[Number(b.dataset.prService)];r.prospect=r.prospect||{};const values=new Set(r.prospect.services||[]);values.has(s)?values.delete(s):values.add(s);r.prospect.services=[...values];r.updated=Date.now();saveData();b.setAttribute('aria-pressed',String(values.has(s)));b.textContent=(values.has(s)?'✓ ':'+ ')+s;});
@@ -51,9 +52,9 @@ export function renderProspects(records,labels,open,add,focusId=null){
  if(!owner())return;
  const isClient=r=>r.relationship==='client'||!!window.MarleoDirectory?.customer(r);
  const list=records.filter(r=>!isClient(r));
- const counts={all:list.length,large:list.filter(isLarge).length,today:list.filter(due).length,review:list.filter(r=>!checked(r)).length,clients:records.filter(isClient).length};
- const selected=records.filter(r=>(mode==='clients'?isClient(r):!isClient(r))&&(mode!=='large'||isLarge(r))&&(mode!=='today'||due(r))&&(mode!=='review'||!checked(r))&&(size==='all'||isLarge(r))&&(service==='all'||r.prospect?.services?.includes(service))&&[r.company,r.prospect?.sector,r.prospect?.city,r.prospect?.contact].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Number(due(b))-Number(due(a))||Number(isLarge(b))-Number(isLarge(a))||Number(b.prospect?.priority==='Hoog')-Number(a.prospect?.priority==='Hoog')||a.company.localeCompare(b.company));
- main().innerHTML=`<div class="pr-workspace"><header class="pr-header"><div><p class="pr-section-label">MARLEO / GROEI</p><h1>Jouw volgende klanten.</h1><p>Bekijk het bedrijf. Kies je aanbod. Plan de volgende stap.</p></div><div class="pr-header-actions"><button class="btn subtle" id="pr-new">+ Zelf toevoegen</button><button class="btn" id="pr-search-new">Nieuwe bedrijven zoeken ↗</button></div></header><nav class="pr-view-tabs" aria-label="Prospects filteren">${[['all','Alle prospects'],['large','Grotere bedrijven'],['today','Opvolgen'],['review','Nog controleren'],['clients','Bestaande klanten']].map(([v,t])=>`<button data-mode="${v}" aria-pressed="${mode===v}">${t}<span>${counts[v]}</span></button>`).join('')}</nav><div class="pr-toolbar"><label class="pr-search-label"><span>Zoek een bedrijf</span><input id="pr-query" type="search" value="${esc(query)}" placeholder="Naam, sector of regio…"></label><label><span>Aanbod</span><select id="pr-service"><option value="all">Alle diensten</option>${SERVICES.map(s=>`<option${service===s?' selected':''}>${esc(s)}</option>`).join('')}</select></label><label><span>Omvang</span><select id="pr-size"><option value="all">Alle groottes</option><option value="large"${size==='large'?' selected':''}>50+ medewerkers</option></select></label></div><div class="pr-list-caption"><span>${selected.length} bedrijven</span><span>Opvolging eerst · grotere bedrijven bovenaan</span></div><div class="pr-cards">${selected.map(r=>{const p=r.prospect||{},contact=p.contact||p.email||publicContacts(r)[0]?.value;return `<article class="pr-company-card"><div class="pr-card-top"><span class="pr-monogram">${esc(r.company.slice(0,2).toUpperCase())}</span><span class="pr-stage">${esc(stageNames[r.stage]||'Nieuw')}</span></div><h2>${esc(r.company)}</h2><p class="pr-company-meta">${esc([p.sector,p.city].filter(Boolean).join(' · ')||'Bedrijfsinformatie nog aanvullen')}${isLarge(r)?' · '+esc(p.size)+' medewerkers':''}</p><p class="pr-description">${esc(shortText(p.description||r.facts||'Bekijk de website en vul aan wat dit bedrijf doet.'))}</p><div class="pr-chips">${(p.services||[]).slice(0,3).map(s=>`<span>${esc(s)}</span>`).join('')||'<span class="pr-muted">+ Kies je aanbod</span>'}</div><p class="pr-card-contact">${contact?'Contact: '+esc(contact):'Contactpersoon nog zoeken'}</p><div class="pr-next ${due(r)?'due':''}"><span>VOLGENDE STAP${r.nextDate?' · '+esc(r.nextDate):''}</span><p>${esc(r.nextAction||'Kies wat je wilt doen')}</p></div><footer><small class="${checked(r)?'pr-verified':''}">${checked(r)?'✓ Bron nagekeken':'○ Nog te controleren'}</small><button class="btn subtle" data-pr-open="${esc(r.id)}">Bekijk bedrijf →</button></footer></article>`;}).join('')}</div>${selected.length?'':`<div class="pr-empty"><h2>${records.length?'Geen bedrijven in deze selectie':'Je prospectoverzicht begint hier.'}</h2><p>${records.length?'Kies een ander tabblad of wis je zoekopdracht.':'Zoek bedrijven of voeg zelf een prospect toe. Elk bedrijf krijgt één overzichtelijke fiche.'}</p><button class="btn subtle" id="pr-reset">${records.length?'Toon alle prospects':'Zoek je eerste bedrijven'}</button></div>`}<aside id="pr-detail" class="pr-detail" aria-label="Bedrijfsfiche" hidden></aside></div>`;
+ const counts={fresh:list.filter(fresh).length,all:list.length,large:list.filter(isLarge).length,today:list.filter(due).length,review:list.filter(r=>!checked(r)).length,clients:records.filter(isClient).length};
+ const selected=records.filter(r=>(mode==='clients'?isClient(r):!isClient(r))&&(mode!=='fresh'||fresh(r))&&(mode!=='large'||isLarge(r))&&(mode!=='today'||due(r))&&(mode!=='review'||!checked(r))&&(size==='all'||isLarge(r))&&(service==='all'||r.prospect?.services?.includes(service))&&[r.company,r.prospect?.sector,r.prospect?.city,r.prospect?.contact].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Number(fresh(b))-Number(fresh(a))||Number(due(b))-Number(due(a))||Number(isLarge(b))-Number(isLarge(a))||Number(b.prospect?.priority==='Hoog')-Number(a.prospect?.priority==='Hoog')||a.company.localeCompare(b.company));
+ main().innerHTML=`<div class="pr-workspace"><header class="pr-header"><div><p class="pr-section-label">MARLEO / GROEI</p><h1>Bedrijven & leads</h1><p>Open een bedrijf om te bellen, een bericht te schrijven of een taak in te plannen.</p></div><div class="pr-header-actions"><button class="btn subtle" id="pr-new">+ Zelf toevoegen</button><button class="btn" id="pr-search-new">Nieuwe bedrijven zoeken ↗</button></div></header><nav class="pr-view-tabs" aria-label="Prospects filteren">${[['all','Alle prospects'],['fresh','Nieuw vandaag'],['large','Grotere bedrijven'],['today','Opvolgen'],['review','Nog controleren'],['clients','Bestaande klanten']].map(([v,t])=>`<button data-mode="${v}" aria-pressed="${mode===v}">${t}<span>${counts[v]}</span></button>`).join('')}</nav><div class="pr-toolbar"><label class="pr-search-label"><span>Zoek een bedrijf</span><input id="pr-query" type="search" value="${esc(query)}" placeholder="Naam, sector of regio…"></label><label><span>Aanbod</span><select id="pr-service"><option value="all">Alle diensten</option>${SERVICES.map(s=>`<option${service===s?' selected':''}>${esc(s)}</option>`).join('')}</select></label><label><span>Omvang</span><select id="pr-size"><option value="all">Alle groottes</option><option value="large"${size==='large'?' selected':''}>50+ medewerkers</option></select></label></div><div class="pr-list-caption"><span>${selected.length} bedrijven</span><span>Opvolging eerst · grotere bedrijven bovenaan</span></div><div class="pr-cards">${selected.map(r=>{const p=r.prospect||{},contact=p.contact||p.email||publicContacts(r)[0]?.value;return `<article class="pr-company-card"><div class="pr-card-top"><span class="pr-monogram">${esc(r.company.slice(0,2).toUpperCase())}</span><span class="pr-stage">${esc(stageNames[r.stage]||'Nieuw')}</span></div><h2>${esc(r.company)}</h2><p class="pr-company-meta">${esc([p.sector,p.city].filter(Boolean).join(' · ')||'Bedrijfsinformatie nog aanvullen')}${isLarge(r)?' · '+esc(p.size)+' medewerkers':''}</p><p class="pr-description">${esc(shortText(p.description||r.facts||'Bekijk de website en vul aan wat dit bedrijf doet.'))}</p><div class="pr-chips">${(p.services||[]).slice(0,3).map(s=>`<span>${esc(s)}</span>`).join('')||'<span class="pr-muted">+ Kies je aanbod</span>'}</div><p class="pr-card-contact">${contact?'Contact: '+esc(contact):'Contactpersoon nog zoeken'}</p><div class="pr-next ${due(r)?'due':''}"><span>VOLGENDE STAP${r.nextDate?' · '+esc(r.nextDate):''}</span><p>${esc(r.nextAction||'Kies wat je wilt doen')}</p></div><footer><small class="${checked(r)?'pr-verified':''}">${checked(r)?'✓ Bron nagekeken':'○ Nog te controleren'}</small><button class="btn subtle" data-pr-open="${esc(r.id)}">Bekijk bedrijf →</button></footer></article>`;}).join('')}</div>${selected.length?'':`<div class="pr-empty"><h2>${records.length?'Geen bedrijven in deze selectie':'Je prospectoverzicht begint hier.'}</h2><p>${records.length?'Kies een ander tabblad of wis je zoekopdracht.':'Zoek bedrijven of voeg zelf een prospect toe. Elk bedrijf krijgt één overzichtelijke fiche.'}</p><button class="btn subtle" id="pr-reset">${records.length?'Toon alle prospects':'Zoek je eerste bedrijven'}</button></div>`}<aside id="pr-detail" class="pr-detail" aria-label="Bedrijfsfiche" hidden></aside></div>`;
  const redraw=()=>renderProspects(records,labels,open,add);
  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;activeCard=null;redraw();});
  document.querySelectorAll('[data-pr-open]').forEach(b=>b.onclick=()=>prospectDetail(records.find(r=>r.id===b.dataset.prOpen),labels,open,redraw));
@@ -67,3 +68,49 @@ export function renderProspects(records,labels,open,add,focusId=null){
 
 const css=document.createElement('link');css.rel='stylesheet';css.href='prospects.css?v=20261208-cards';document.head.append(css);
 
+
+const dayKey=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Brussels'});
+const fresh=r=>Number.isFinite(Number(r.created))&&dayKey.format(Number(r.created))===dayKey.format(Date.now());
+export function leadActions(r,edit,refresh){
+ const p=r.prospect||{},deal=(DATA.deals||[]).find(d=>(r.dealId&&d.id===r.dealId)||d.agentRecordId===r.id);
+ const phone=(p.phone||deal?.tel||'').trim(),email=(p.email||deal?.email||'').trim();
+ const bar=document.createElement('section');
+ bar.className='ag-card';bar.style.cssText='padding:18px;border-top:3px solid #ff2a86;margin:12px 0;overflow-wrap:anywhere';
+ bar.innerHTML='<strong style="font-size:19px">'+esc(r.company)+'</strong><p style="font-size:15px;margin:6px 0 12px">'+esc([p.city,phone,email].filter(Boolean).join(' · ')||'Vul de contactgegevens aan om te starten.')+'</p><div style="display:flex;flex-wrap:wrap;gap:8px"></div>';
+ const row=bar.querySelector('div');
+ function action(label,fn,primary=false){
+  const b=document.createElement('button');b.type='button';b.className=primary?'btn':'btn subtle';b.textContent=label;b.style.minHeight='42px';b.onclick=fn;row.append(b);
+ }
+ const digits=phone.replace(/\D/g,'');
+ const intl=phone.startsWith('+')?digits:digits.startsWith('00')?digits.slice(2):digits.startsWith('0')&&(!p.countryCode||p.countryCode==='BE')?'32'+digits.slice(1):digits;
+ if(/^\+?[\d ()./-]+$/.test(phone)&&/^\d{8,15}$/.test(intl)){
+  if(!deal?.waOptOut&&!r.waOptOut)action('WhatsApp',()=>{
+   const wa=window.MarleoMessageLanguage;
+   if(!wa)return toast('WhatsApp wordt nog geladen. Probeer opnieuw.',true);
+   const services=p.services||[];
+   const segment=deal?.segment||(services.includes('Website')?'web':'crm');
+   wa.openWhatsApp({id:r.id,naam:r.company,tel:phone,contact:p.contact,cat:p.sector,segment,language:r.language,countryCode:r.countryCode},{
+    phoneDigits:intl,onOpen:text=>{if(deal)window.MarleoContacts?.pending(deal,'whatsapp',text);}
+   });
+  },true);
+  action('Bellen',()=>location.href='tel:'+phone.replace(/[^+\d]/g,''));
+ }
+ if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))action('E-mail schrijven',()=>mMail({to:email,subject:'',text:'',dealId:deal?.id||'',custId:r.customerId||''}));
+ if(deal)action('Deal openen',()=>vDeal(deal.id));
+ else action('Naar pipeline',()=>{if(!checked(r))return edit();window.MarleoAgents.addDeal(r);});
+ action('Opvolging plannen',()=>{
+  openM('Opvolgen · '+r.company,'<form id="lead-plan"><label>Wat ga je doen?<input name="action" required maxlength="250" value="'+esc(r.nextAction||'Contact opnemen')+'"></label><label>Opvolgdatum<input type="date" name="date" required value="'+esc(r.nextDate||dayKey.format(Date.now()))+'"></label><button class="btn" type="submit">Taak opslaan</button></form>','<button class="btn subtle" onclick="closeM()">Annuleren</button>');
+  document.getElementById('lead-plan').onsubmit=e=>{
+   e.preventDefault();if(!owner())return;
+   const f=new FormData(e.target),next=f.get('action').trim(),date=f.get('date');if(!next||!date)return;
+   DATA.tasks??=[];
+   const existing=DATA.tasks.find(t=>t.agentRecordId===r.id&&!t.done&&t.agentTaskDate===date);
+   r.nextAction=next;r.nextDate=date;r.updated=Date.now();if(deal)deal.follow=date;
+   if(existing)existing.desc=next;else DATA.tasks.push(newTask(r,date,nid('task')));
+   saveData();closeM();refresh();toast('Opvolging bewaard in Taken');
+  };
+ });
+ action('Gegevens aanvullen',edit);
+ const status=document.createElement('p');status.style.margin='12px 0 0';status.textContent=r.nextDate?'Opvolging op '+r.nextDate+' · '+(r.nextAction||'Contact opnemen'):'Nog geen opvolging gepland';bar.append(status);
+ return bar;
+}

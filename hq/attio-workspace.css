@@ -529,3 +529,7 @@ html[data-hq-ui] body.hq-studio.hq-attio.hq-monday {
   & #mainArea #home-dashboard :is(.home-row,.home-agent):hover {background-color:#fff1f6!important}
  }
 }
+
+/* Contact and follow-up dialogs must remain above the open prospect sheet. */
+html[data-hq-ui] body.hq-studio.hq-attio.hq-monday #mBackdrop.open{z-index:10000!important}
+html[data-hq-ui] body.hq-studio.hq-attio.hq-monday #pr-detail .ag-card button{min-height:44px!important}
