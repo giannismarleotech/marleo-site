@@ -461,3 +461,50 @@ html[data-hq-ui] body.hq-studio.hq-attio.hq-monday #ac-team-queue{border-left:4p
  #home-dashboard .home-agent small{grid-column:2;grid-row:4}
  #home-dashboard .home-link{min-height:44px}
 }
+
+/* Marleo workspace · brand header and reading sizes */
+html[data-hq-ui] body.hq-studio.hq-attio.hq-monday {
+ --crm-muted:#484555; --crm-link:#9f1554; --crm-line:#dcdbe4; --crm-canvas:#f5f5f9;
+ & #st-workspacebar {
+  background:linear-gradient(108deg,#09090f 45%,#221522 89%,#301721) !important;
+  border:0!important; box-shadow:0 2px 8px #11111d12!important;
+  backdrop-filter:none!important;
+  &::after {content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--crm-gradient);pointer-events:none}
+  & :is(button,.brand-home,.brand-home .crm-wordmark,.board-workspace-label,.board-workspace-label span,#brand-more) {
+   color:white!important;-webkit-text-fill-color:white!important;background-color:transparent!important;border-color:#625968!important;
+  }
+  & button.brand-home {border:0!important;box-shadow:none!important}
+  & #brand-more {background:#302935!important;min-height:40px}
+  & button:focus-visible {outline-color:#ff8a2b!important}
+ }
+ & #sidebar #navmenu button {font-size:15px!important;min-height:40px;line-height:1.35!important}
+ & #sidebar #navmenu button.active {
+  background:linear-gradient(100deg,#ffebdc,#ffe8f3)!important;box-shadow:none!important;
+  position:relative;font-weight:700!important
+ }
+ & #sidebar #navmenu button.active::before {content:"";position:absolute;inset:6px auto 6px 0;width:4px;border-radius:4px;background:linear-gradient(#ff8a2b,#ff2a86)!important}
+ & :is(#mainArea,#mBox) {
+  & :is(.hint,.st-hint,.st-subtitle,.ag-card p,.home-agent p,.home-panel p,.home-link,.btn) {font-size:14px!important;line-height:1.5!important}
+  & :is(input:not([type=checkbox],[type=radio]),select,textarea) {font-size:15px!important;line-height:1.4!important}
+  & :is(input,textarea)::placeholder {color:#625e70!important;opacity:1}
+  & :is(.sb-list td,.sb-list td button,.sb-card,.sb-card p,.st-mail-row,.home-agent strong) {font-size:14px!important;line-height:1.45!important}
+  & :is(.sb-list th,.sb-status,.home-agent small,.home-agent-state,.st-badge,.sb-filters label,.st-eyebrow) {font-size:13px!important;letter-spacing:.01em!important}
+  & :is(.sb-list-wrap,.sb-cards,#sb-results) {overscroll-behavior-y:auto!important;scroll-snap-type:none!important}
+  & :is(.btn,.home-agent,.sb-card,.home-summary button) {transition:background-color .14s ease,border-color .14s ease,box-shadow .14s ease!important}
+  & :is(.btn,.home-agent,.sb-card,.home-summary button):hover {transform:none!important}
+ }
+ & #mainArea #home-dashboard {
+  & .home-summary button {border-radius:14px!important;box-shadow:0 3px 10px #22173708!important;font-size:15px!important}
+  & .home-summary button small {font-size:13px!important;line-height:1.5!important;color:var(--crm-muted)!important}
+  & .home-summary button:hover {box-shadow:0 4px 14px #22173714!important}
+  & .home-columns>section {border-radius:14px!important}
+  & .home-columns p {line-height:1.55!important;font-size:14px!important}
+ }
+ @media(max-width:860px){
+  & :is(#mainArea,#mBox) :is(input:not([type=checkbox],[type=radio]),select,textarea){font-size:16px!important}
+  & #mainArea #home-dashboard .home-summary button{min-height:88px!important}
+ }
+ @media(prefers-reduced-motion:reduce){
+  & :is(#mainArea,#sidebar,#mBox) * {transition:none!important;scroll-behavior:auto!important}
+ }
+}

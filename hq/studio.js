@@ -91,17 +91,25 @@ const motionRuns=new WeakMap();
 function revealWorkspace(element,drawer=false){
  if(!element?.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  motionRuns.get(element)?.cancel();
- const animation=element.animate(drawer?[{opacity:.55,transform:'translateX(20px)'},{opacity:1,transform:'translateX(0)'}]:[{opacity:.8},{opacity:1}],{duration:drawer?180:130,easing:'cubic-bezier(.2,.8,.2,1)'});
+ const animation=element.animate(drawer?[{opacity:.85,transform:'translateX(10px)'},{opacity:1,transform:'translateX(0)'}]:[{opacity:.94},{opacity:1}],{duration:drawer?180:130,easing:'cubic-bezier(.2,.8,.2,1)'});
  motionRuns.set(element,animation);
 }
+let restoreFrame=0;
 const motionGo=window.go;
 window.go=function(view){
- const previous=window.VIEW,area=root(),position={x:scrollX,y:scrollY,top:area?.scrollTop||0,left:document.getElementById('sb-results')?.scrollLeft||0,resultsTop:document.getElementById('sb-results')?.scrollTop||0,lanes:[...document.querySelectorAll('.sb-lane')].map(e=>[e.dataset.phase,e.querySelector('.sb-cards')?.scrollTop||0])};
+ cancelAnimationFrame(restoreFrame);
+ const previous=window.VIEW,area=root(),position=previous!==view?null:{x:scrollX,y:scrollY,top:area?.scrollTop||0,left:document.getElementById('sb-results')?.scrollLeft||0,resultsTop:document.getElementById('sb-results')?.scrollTop||0,lanes:[...document.querySelectorAll('.sb-lane')].map(e=>[e.dataset.phase,e.querySelector('.sb-cards')?.scrollTop||0])};
  if(allowed()&&previous!==view)window.MarleoNavigation?.capture();
  const result=motionGo.apply(this,arguments);
  if(allowed()){
   if(previous!==window.VIEW){root()?.scrollTo({top:0,left:0,behavior:'instant'});window.scrollTo({top:0,left:0,behavior:'instant'});window.MarleoNavigation?.record();revealWorkspace(root());}
-  else requestAnimationFrame(()=>{if(previous!==window.VIEW)return;window.scrollTo({left:position.x,top:position.y,behavior:'instant'});if(root())root().scrollTop=position.top;const board=document.getElementById('sb-results');if(board){board.scrollLeft=position.left;board.scrollTop=position.resultsTop;}for(const [phase,top]of position.lanes){const lane=[...document.querySelectorAll('.sb-lane')].find(e=>e.dataset.phase===phase)?.querySelector('.sb-cards');if(lane)lane.scrollTop=top;}});
+  else if(position) restoreFrame=requestAnimationFrame(()=>{if(previous!==window.VIEW)return;window.scrollTo({left:position.x,top:position.y,behavior:'instant'});if(root())root().scrollTop=position.top;const board=document.getElementById('sb-results');if(board){board.scrollLeft=position.left;board.scrollTop=position.resultsTop;}if(position.lanes.length){
+   const offsets=new Map(position.lanes);
+   for(const lane of document.querySelectorAll('.sb-lane')){
+    const top=offsets.get(lane.dataset.phase),cards=lane.querySelector('.sb-cards');
+    if(cards&&top!=null)cards.scrollTop=top;
+   }
+  }});
   const url=new URL(location.href);if(url.searchParams.get('view')!==window.VIEW){url.searchParams.set('view',window.VIEW);history.replaceState(history.state,'',url);}
  }
  return result;
