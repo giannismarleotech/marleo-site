@@ -35,6 +35,7 @@ F = {
  'ssl': ('Beveiligde verbinding (SSL) en snelle hosting', 'Secure connection (SSL) and fast hosting', 'Connexion sécurisée (SSL) et hébergement rapide'),
 }
 C = {
+ 'davy': ['services', 'gallery', 'whatsapp'],
  'fer': ['services', 'gallery', 'emailrequest'],
  'friet': ['services', 'menu', 'mascot', 'unipage'],
  'foam': ['prices', 'beforeafter', 'quote', 'onsite'],

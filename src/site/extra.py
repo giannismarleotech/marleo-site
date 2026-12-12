@@ -156,6 +156,10 @@ DEEP = {
 # ---------------------------------------------------------------------------
 # Portfolio: client website projects and available public links. img = key in shots folder (s_<img>_d.png / _m.png)
 PORTFOLIO = [
+ dict(name='Dakwerken Davy Vandermeulen',slug='dakwerken-davy-vandermeulen',url='https://dakwerken-davy.giannismarleotech.workers.dev/',img='davy',
+  nl=('Zink- en dakwerken · Waregem', 'De kleuren van Davy’s werkkledij komen terug op de website. Foto’s van eigen werven tonen zijn zink- en dakwerk. Op je gsm bel of WhatsApp je Davy rechtstreeks.'),
+  en=('Zinc work and roofing · Waregem', 'A website in the colours of Davy’s workwear. Photos from his own projects show the zinc details and roofing, with direct links to call or message him on WhatsApp.'),
+  fr=('Zinguerie et toiture · Waregem', 'Le site reprend les couleurs des vêtements de travail de Davy. Ses photos de chantier illustrent la zinguerie et la toiture. Un appel ou un message WhatsApp suffit pour le joindre.')),
  dict(name='Het Verkoopbureau', slug='het-verkoopbureau', url='https://crm-het-verkoopbureau.giannismarleotech.workers.dev/', img='het-verkoopbureau', desktop_only=True,
   nl=('CRM op maat · B2B sales', 'Een centrale werkplek voor prospecten, campagnes, bellijsten, gesprekregistratie en commerciële opvolging.'),
   en=('Custom CRM · B2B sales', 'A central workspace for prospects, campaigns, call lists, conversation logging and sales follow-up.'),
