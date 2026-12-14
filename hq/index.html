@@ -18,14 +18,14 @@
 <!-- Download the workspace before the legacy modules finish evaluating. -->
 <link id="hq-studio-style" rel="stylesheet" href="studio.css?v=20261211-1">
 <link id="hq-attio-style" rel="stylesheet" href="attio-workspace.css?v=20261211-clarity9">
-<link rel="modulepreload" href="agents.js?v=20261208-daylight">
+<link rel="modulepreload" href="agents.js?v=20261211-price15">
 <link rel="modulepreload" href="control-center.js?v=20261211-price15">
 <link rel="modulepreload" href="websites.js?v=20261123-sites">
 <link rel="modulepreload" href="agent-mail.js?v=20261125-research">
 <link rel="modulepreload" href="navigation.js?v=20261211-clarity9">
-<link rel="modulepreload" href="n8n-imports.js?v=20261211-mail10">
+<link rel="modulepreload" href="n8n-imports.js?v=20261211-regions13">
 <link rel="modulepreload" href="agent-center.js?v=20261211-regions13">
-<link rel="modulepreload" href="studio.js?v=20261211-regions13">
+<link rel="modulepreload" href="studio.js?v=20261214-workbench1">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -610,6 +610,9 @@ input:focus,select:focus,textarea:focus{border-color:#ff2a86!important;box-shado
 </style>
 </head>
 <body>
+<style>html.hq-start #loginView,html.hq-start #appView{display:none!important}#hq-opening{display:none}html.hq-start #hq-opening{display:grid;place-content:center;min-height:100dvh;background:#f7f7fb;color:#222239;text-align:center;font:600 16px system-ui}#hq-opening b{font:800 30px system-ui;letter-spacing:-1px;margin-bottom:12px}#hq-opening span{color:#ba2458}</style>
+<div id="hq-opening" role="status"><b>marleo<span>.tech</span></b>Werkruimte openen…</div>
+<script>document.documentElement.classList.add('hq-start');function hqReveal(){document.documentElement.classList.remove('hq-start')}setTimeout(hqReveal,12000)</script>
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="mg" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#F97C1F"/><stop offset="50%" stop-color="#EF4056"/><stop offset="100%" stop-color="#E91E7B"/></linearGradient></defs></svg>
 
 <div id="loginView">
@@ -780,8 +783,10 @@ async function cloudLogin(mail,pass){
 }
 async function cloudEnter(user){
   if(window.HQCache){var cached=await HQCache.prepare(user.id);if(cached&&Array.isArray(cached.customers)){DATA=cached;migrate(DATA)}storageOK=true}
-  CLOUD.uid=user.id;SESSION={role:'admin',name:'Giannis',email:user.email};
-  await cloudPull(true);cloudStart();enterApp();
+  CLOUD.uid=user.id;
+  await Promise.all([cloudPull(true),window.hqModulesReady]);
+  SESSION={role:'admin',name:'Giannis',email:user.email};
+  cloudStart();enterApp();
 }
 async function cloudChangePassword(np){if(!sb)return;var r=await sb.auth.updateUser({password:np});if(r.error)toast(r.error.message,true);else toast('✅ Wachtwoord gewijzigd')}
 
@@ -956,8 +961,14 @@ function enterApp(){
   document.getElementById('uName').textContent=SESSION.name;
   document.getElementById('uRole').textContent=SESSION.role==='admin'?'Beheerder':'Klant';
   document.getElementById('uAvatar').textContent=SESSION.name.charAt(0).toUpperCase();
-  buildMenu();go(SESSION.role==='admin'?'dashboard':'cportal');
-  if(SESSION.role==='admin'){startAutoSync();setTimeout(updateSyncBadge,900);startTaskPopups();initNotifs();setTimeout(function(){showDagstart(false);},700);}
+  buildMenu();
+  var target='dashboard';
+  if(SESSION.role==='admin'&&window.MarleoStudio&&CLOUD.uid==='77f6201e-8836-46b8-9c7a-0c118c4db61e'){
+    var preferred=new URLSearchParams(location.search).get('view');
+    target=['pipeline','studio','communication','agentcenter','contactreports','n8nimports','agents','customers','tasks','agenda','websites','monitor','websiteleads','leadfinder'].includes(preferred)?preferred:'studio';
+  }
+  go(SESSION.role==='admin'?target:'cportal');hqReveal();
+  if(SESSION.role==='admin'){startAutoSync();setTimeout(updateSyncBadge,900);startTaskPopups();initNotifs();if(!window.MarleoStudio)setTimeout(function(){showDagstart(false);},700);}
   if(!storageOK)toast("Opslag geblokkeerd, open via https zodat wijzigingen bewaard blijven",true);
 }
 function logout(){try{localStorage.removeItem(REMEMBER_KEY);}catch(e){}if(sb){sb.auth.signOut().then(function(){location.reload()})}else location.reload()}
@@ -2522,20 +2533,15 @@ function rCTickets(){
   '<div class="panelbox"><div class="empty"><span class="big">\uD83C\uDFAB</span>Nog geen tickets<br><span style="font-size:.82rem">Mail info@marleo.tech om een ticket te openen</span></div></div>';
 }
 
-// ===== auto-login bij opstart (onthoud mij 30 dagen) =====
-(function(){
-  function boot(){ try{ tryAutoLogin(); }catch(e){} }
-  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',boot);}
-  else{boot();}
-})();
-
-// ===== auto-login bij opstart (onthoud mij 30 dagen) =====
-(function(){
-  function boot(){ try{ tryAutoLogin(); }catch(e){} }
-  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',boot);}
-  else{boot();}
-})();
-
+// Restore once. Never show the legacy sign-in view during session recovery.
+document.addEventListener('DOMContentLoaded',async function(){
+ try{
+  if(!sb){tryAutoLogin();return}
+  var r=await sb.auth.getSession();
+  if(r.data&&r.data.session)await cloudEnter(r.data.session.user);
+ }catch(e){console.error('HQ startup failed',e?.name)}
+ finally{hqReveal()}
+},{once:true});
 /* ===== LEADFINDER: bedrijven zonder (goede) website vinden via n8n + Google Places ===== */
 var LEADS=[];var LEADS_BUSY=false;var LFMODE='web';
 function lfCfg(){DATA.settings=DATA.settings||{};if(!DATA.settings.leadfinder)DATA.settings.leadfinder={apiKey:'',lastQ:'',lastLoc:''};return DATA.settings.leadfinder}
@@ -6759,7 +6765,7 @@ async function rAnalytics(){
 <link rel="stylesheet" href="daylight.css?v=20261208-1">
 
 <script src="health.js?v=20261208-growth1"></script>
-<script src="enterprise.js?v=20261211-price15"></script>
+<script src="enterprise.js?v=20261214-start"></script>
 <script src="bank-manual.js"></script>
 <link rel="stylesheet" href="seo.css">
 <script type="module" src="seo.mjs"></script>
