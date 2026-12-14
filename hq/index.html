@@ -4,6 +4,29 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Marleo HQ, CRM & boekhouding</title>
+<style>
+@layer hqContrast {
+ @media screen {
+ html[data-hq-ui][data-theme=dark] body {
+  & :is(.gsearch,.ac-live,.ac-metrics>div,.sr-metrics>div,.sr-region-panel,.sb-overview,.sb-list-wrap .mb-group,.sr-service button,.sr-region-panel button,.pr-view-tabs button,.dossier-tabs button,.ag2k,.st-step,.home-number,.home-agent-icon,.contact-initial,.pr-monogram,.sr-service button span,.pr-view-tabs button span){
+   background:#1b1b28!important;color:#f6f5fb!important;-webkit-text-fill-color:currentColor!important;border-color:#494655!important;box-shadow:none!important;
+  }
+  & :is(.gsearch,.ac-live,.ac-metrics>div,.sr-metrics>div,.sr-region-panel,.sb-overview,.pr-view-tabs button,.dossier-tabs button,.ag2k,.home-agent-icon,.contact-initial,.pr-monogram) :is(span,svg,strong,b,small,p,label,summary,em,i,.icw,div:not([class])){
+   color:#eeeaf6!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;
+  }
+  & :is(.gsearch,.home-agent-icon,.ag2k,.ag2pill) svg{stroke:currentColor!important}
+  & :is(.home-agent-icon,.contact-initial,.pr-monogram,.home-number,.ag2k,.st-step,.sr-service button span,.pr-view-tabs button span){background:#392238!important;color:#ffb6ca!important}
+  & :is(.home-agent-icon,.ag2k) :is(svg,.icw){color:#ffb6ca!important}
+  & :is(.sr-service,.sr-region-panel,.pr-view-tabs,.dossier-tabs) button:is([aria-pressed=true],[aria-selected=true],.active,.on){background:#472237!important;border-color:#ff7fa5!important;color:#fff!important;box-shadow:inset 0 -2px #ff7fa5!important}
+  & :is(.sr-service,.sr-region-panel,.pr-view-tabs,.dossier-tabs) button:hover,.gsearch:hover{background:#302b3e!important;border-color:#e694af!important}
+  & :is(.ac-live,.ag2pill){background:#19352e!important;color:#94f4d0!important}
+  & .ag2pill:not(.web){background:#422e19!important;color:#ffdb91!important}
+  & .ag2pill[style]{background:#49232e!important;color:#ffbcc7!important}
+  & .ag2pill :is(.icw,svg){color:inherit!important}
+ }
+ }
+}
+</style>
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="./manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
