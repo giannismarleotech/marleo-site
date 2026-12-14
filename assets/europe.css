@@ -163,3 +163,6 @@ main .rv:focus-within{opacity:1!important;transform:none!important}
 html.js main .rv{transition-duration:.42s}
 @media(max-width:760px){.ml-work{grid-template-columns:1fr;margin-block:10px 24px}.ml-work a{gap:4px;padding:17px 4px}.ml-work a+a{border-left:none;border-top:1px solid #ffffff17}.ml-work small{font-size:14px}.eu-home .eu-hero .eu-hero-note{font-size:13px}}
 @media(prefers-reduced-motion:reduce){html.js main .rv,.ml-work a{transition:none!important}}
+
+#domform .dom, #domform .dom input, #domform .domres, #domform .domres>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:540px){#domform{padding:18px}#domform .dom{display:grid;grid-template-columns:minmax(0,1fr)}#domform .dom :is(.btn,input){width:100%;min-height:50px}#domform .domres>div{flex-wrap:wrap;gap:8px}}
