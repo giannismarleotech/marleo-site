@@ -87,7 +87,7 @@ d.addEventListener('keydown',function(e){
 
 /* reveal bij scrollen */
 if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
- var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target)}})},{rootMargin:'0px 0px -8% 0px',threshold:.05});
+ var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target)}})},{rootMargin:'0px 0px 96px 0px',threshold:0});
  $$('.rv').forEach(function(el){io.observe(el)});
 }else $$('.rv').forEach(function(el){el.classList.add('in')});
 
@@ -126,7 +126,7 @@ let active=0,clock
 function pause(){clearInterval(clock);clock=null;play.textContent=active===3?play.dataset.replay:play.dataset.play;play.setAttribute('aria-pressed','false')}
 function show(i){active=i;frames.forEach((f,j)=>{f.hidden=i!==j;steps[j].setAttribute('aria-pressed',String(i===j))})
 line.style.transform='scaleX('+((i+1)/4)+')'
-next.textContent=i===3?play.dataset.replay:next.dataset.next
+next.textContent=i===3?steps[0].textContent.replace(/^01/,''):next.dataset.next
 if(!reduce.matches)frames[i].querySelector('.paper').animate([{opacity:.3,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:380,easing:'ease-out'})
 if(i===3||!clock)pause()}
 steps.forEach((b,i)=>b.onclick=()=>{pause();show(i)})
