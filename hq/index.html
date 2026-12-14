@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl" data-hq-ui="clarity">
+<html lang="nl" data-hq-ui="clarity" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -610,7 +610,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff2a86!important;box-shado
 </style>
 </head>
 <body>
-<style>html.hq-start #loginView,html.hq-start #appView{display:none!important}#hq-opening{display:none}html.hq-start #hq-opening{display:grid;place-content:center;min-height:100dvh;background:#f7f7fb;color:#222239;text-align:center;font:600 16px system-ui}#hq-opening b{font:800 30px system-ui;letter-spacing:-1px;margin-bottom:12px}#hq-opening span{color:#ba2458}</style>
+<style>html.hq-start #loginView,html.hq-start #appView{display:none!important}#hq-opening{display:none}html.hq-start #hq-opening{display:grid;place-content:center;min-height:100dvh;background:#09090f;color:#faf9fc;text-align:center;font:600 16px system-ui}#hq-opening b{font:800 30px system-ui;letter-spacing:-1px;margin-bottom:12px}#hq-opening span{color:#ff8260}</style>
 <div id="hq-opening" role="status"><b>marleo<span>.tech</span></b>Werkruimte openen…</div>
 <script>document.documentElement.classList.add('hq-start');function hqReveal(){document.documentElement.classList.remove('hq-start')}setTimeout(hqReveal,12000)</script>
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="mg" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#F97C1F"/><stop offset="50%" stop-color="#EF4056"/><stop offset="100%" stop-color="#E91E7B"/></linearGradient></defs></svg>
@@ -4241,10 +4241,9 @@ function newcoMsg(id){var x=newcoGet(id);if(!x)return;
    demo standaard vanuit profielinfo
    =================================================================== */
 /* ---- thema ---- */
-function curTheme(){return DATA.settings?.uiEdition==='marleo-clarity-2'?(DATA.settings.theme2||'light'):'light'}
-function applyTheme(t){t=document.body.classList.contains('hq-monday')?'light':(t||curTheme());document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark');
-  DATA.settings=DATA.settings||{};DATA.settings.theme2=t;DATA.settings.uiEdition='marleo-clarity-2';}
-function toggleTheme(){var t=curTheme()==='dark'?'light':'dark';applyTheme(t);try{saveData()}catch(e){}var b=document.getElementById('themeBtn');if(b)b.textContent=t==='dark'?'☀️ Licht':'🌙 Donker';toast(t==='dark'?'Donker thema':'Licht thema')}
+function curTheme(){try{return localStorage.getItem('marleo-hq-web-theme')==='light'?'light':'dark'}catch{return 'dark'}}
+function applyTheme(t){document.documentElement.dataset.theme=t||curTheme()}
+function toggleTheme(){var t=document.documentElement.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('marleo-hq-web-theme',t)}catch{}applyTheme(t);var b=document.getElementById('themeBtn');if(b)b.textContent=t==='dark'?'Licht':'Donker'}
 applyTheme();
 (function(){try{var raw=localStorage.getItem(LS_KEY);}catch(e){}applyTheme()})();
 
@@ -6777,6 +6776,6 @@ async function rAnalytics(){
 <link rel="stylesheet" href="personal.css?v=20261205">
 <script src="personal.js?v=20261205"></script>
 <script type="module" src="monthly-goal.js?v=20261208-3"></script>
-<link rel="stylesheet" href="workspace-clarity.css?v=20261209-unified1">
+<link rel="stylesheet" href="workspace-clarity.css?v=marleo18">
 </body>
 </html>
