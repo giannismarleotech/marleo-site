@@ -591,3 +591,65 @@ html[data-hq-ui="clarity"] .ac-station summary{min-height:240px}
  @keyframes hq-content-in{from{opacity:.35}to{opacity:1}}
 }
 @media(max-width:600px){html[data-hq-ui="clarity"] .ac-grid{gap:14px}html[data-hq-ui="clarity"] .ac-scene{height:92px}html[data-hq-ui="clarity"] .ac-station summary{min-height:0}html[data-hq-ui="clarity"] .ac-team-item summary strong{min-width:0;flex-basis:100%}html[data-hq-ui="clarity"] .ac-team-item .btn{width:100%;margin-bottom:8px}}
+
+/* Shared Marleo web identity. Screen only; document and print styles remain separate. */
+@layer marleoHQ {
+@media screen {
+html[data-hq-ui][data-theme=dark] {
+ color-scheme:dark;
+ &,:is(body,#appView,#sidebar,#mainArea,#home-dashboard,#sales-board,#mBox,.ac-page,.ag-workspace,.st-page,.pr-workspace,.cc-workspace){
+ --bg:#09090f!important;--bg2:#0d0d16!important;--panel:#13131d!important;--panel2:#191923!important;--line:#302e3a!important;--text:#faf9fc!important;--muted:#bbb8c7!important;--track:#282731!important;
+ --blue:#abbbff!important;--green:#73deb2!important;--red:#ff909c!important;--amber:#ffc47d!important;--pink:#ff86ae!important;--orange:#ffab69!important;
+ --grad:linear-gradient(90deg,#ff8a2b,#ff2a86)!important;
+ --crm-canvas:#09090f!important;--crm-surface:#13131d!important;--crm-surface-soft:#191923!important;--crm-line:#302e3a!important;--crm-input-line:#565161!important;--crm-muted:#bbb8c7!important;--crm-link:#ff98b7!important;--crm-ink:#faf9fc!important;--crm-hover:#232130!important;--crm-orange-soft:#3c271e!important;--crm-pink-soft:#3e2032!important;--crm-orange-ink:#ffb778!important;
+ --crm-success-bg:#12352c!important;--crm-success-ink:#81edc1!important;--crm-error-bg:#411f2e!important;--crm-error-ink:#ffa6b7!important;--crm-warning-bg:#382919!important;--crm-warning-ink:#ffce91!important;
+ --home-bg:#13131d!important;--home-soft:#191923!important;--home-muted:#bbb8c7!important;--home-text:#faf9fc!important;--home-line:#302e3a!important;--home-accent:#ff97af!important;
+ --sb-lane:#101019!important;--sb-card:#191923!important;--sb-text:#faf9fc!important;--sb-muted:#c6c3d1!important;--sb-line:#363340!important;
+ }
+ &,body,#appView,#mainArea,#loginView,#hq-opening{background:#09090f!important;color:#faf9fc!important}
+ body,button,input,textarea,select,:is(h1,h2,h3,h4,.btn,.crm-wordmark){font-family:MarleoInter,Inter,system-ui,sans-serif!important}
+ #hq-opening span{color:#ff8260!important}
+ #st-workspacebar{background:#09090f!important;border-bottom:1px solid #302e3a!important;box-shadow:none!important}
+ #st-workspacebar:after{display:none!important}
+ #st-workspacebar .crm-wordmark em,.gtext{background:var(--grad)!important;background-clip:text!important;-webkit-background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important}
+ #sidebar,#sidebar .userbox,#sidebar .navmenu,.mobile-top,.mobbar,.topbar,.st-header,.sb-heading,.pr-header,.ac-header,.ag-header{background:#0d0d16!important;border-color:#302e3a!important;color:#fff!important}
+ #sidebar #navmenu button{background:transparent!important;color:#dddbe6!important;-webkit-text-fill-color:currentColor!important;border-radius:11px!important}
+ #sidebar #navmenu button.active{background:linear-gradient(105deg,#35231b,#321b2b)!important;color:white!important}
+ #sidebar #navmenu button:hover{background:#24212e!important}
+ :is(#sidebar,#mainArea,#mBox,#loginView,#hq-opening){color:#faf9fc!important;-webkit-text-fill-color:currentColor!important}
+ :is(#mainArea,#sidebar,#mBox,#loginView) :is(h1,h2,h3,h4,legend,.val,.name,.title,.sb-name,.home-number,.home-pipeline-total,.pr-detail-title,.ag-title,.st-title,.ac-title,#uName){color:#faf9fc!important;-webkit-text-fill-color:currentColor!important;letter-spacing:-.03em!important}
+ #mainArea h1,#mainArea .topbar h2{font-weight:550!important;letter-spacing:-.048em!important;line-height:1.13!important}
+ :is(#mainArea,#sidebar,#mBox,#loginView) :is(.hint,.sub,.muted,.label,.lbl,.desc,.home-note,.home-empty,.st-subtitle,.st-hint,.st-footnote,.pr-list-caption,#uRole,.navsec,.sec-title,small,label,p):not([contenteditable] *,.st-mail-body *){color:#c3bfce!important;-webkit-text-fill-color:currentColor!important}
+ :is(.home-eyebrow,.st-eyebrow,.ac-eyebrow,.ag-eyebrow,.pr-eyebrow,.sb-eyebrow,#mq summary){color:#ffac76!important;-webkit-text-fill-color:currentColor!important}
+ :is(#mainArea,#mBox,#sidebar,#loginView) :is(.panelbox,.panel,.stat,.card,.login-card,.home-panel,.home-summary button,.home-agent,.home-shortcuts button,#mq section,.ac-card,.ac-station,.ac-team-item,.ac-workfloor,.ag-card,.ag-role,.pr-company-card,.st-panel,.st-focus-panel,.st-sales-panel,.st-companies-panel,.cc-panel,.cc-attention-item,.sb-card,.sb-deal,.sb-list-wrap,.st-mail-searchbar,.st-alert,.sb-toolbar,.pr-toolbar,.filters,.toolbar,.cal-day,.task-row,.task-card,.kpi,.tile,.box,.setting-card){
+ background:#13131d!important;border-color:#302e3a!important;color:#faf9fc!important;-webkit-text-fill-color:currentColor!important;box-shadow:none!important;border-radius:16px!important}
+ :is(.home-welcome,.home-footer,.home-columns,#home-dashboard,#sales-board,.ac-page,.pr-workspace,.ag-workspace,.cc-workspace,.st-page,.home-list,.home-summary,.home-agent-grid,#mq){background:transparent!important;color:#faf9fc!important}
+ :is(#mBox,.modal,.modal-header,.modal-body,.modal-footer,#mHead,#mBody,#mFoot,#pr-detail,.pr-detail,.pr-detail-top,.sb-lane,.sb-cards,.ac-team-body,.ac-station-detail,.ac-body,.ag-cardhead,.cc-section-head,.st-mail-meta,.sb-card-top,.sb-card-bottom,.sb-filters,.home-row,.home-contact-scroll,.home-phases,.st-row){background:#11111b!important;border-color:#302e3a!important;color:#faf9fc!important;-webkit-text-fill-color:currentColor!important}
+ #mBackdrop{background:#04040bd9!important}
+ :is(#mq,.home-panel,.home-agent,.home-summary,.sb-card,.ag-card,.ac-card,.ac-station,.pr-company-card) :is(b,strong,span):not([class*="status"],[class*="badge"],.pill,.gtext,[data-k],.home-agent-state){color:inherit!important;-webkit-text-fill-color:currentColor!important}
+ #mq :is(a,button,summary,details),.home-row,.home-link{background:transparent!important;color:#f8f6fc!important;-webkit-text-fill-color:currentColor!important;border-color:#34313e!important}
+ #mq summary,.home-link{color:#ff9eb9!important}
+ #mq [data-k]{color:#ffce91!important;-webkit-text-fill-color:currentColor!important}
+ #mq [data-k=Online]{color:#81edc1!important}
+ #mq [data-k=Controleren]{color:#ffa6b7!important}
+ :is(#mainArea,#mBox) :is(table,thead,tbody,tr,th,td):not(.st-mail-body *,[contenteditable] *,.invoice-preview *){
+ background:#13131d!important;color:#eeeef6!important;border-color:#302e3a!important;-webkit-text-fill-color:currentColor!important}
+ :is(#mainArea,#mBox) table thead th{background:#201f2a!important;color:#d4d0df!important}
+ :is(#mainArea,#mBox) table tbody tr:hover td{background:#211e2c!important}
+ :is(#mainArea,#mBox,#loginView,#sidebar) :is(input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=submit]),select,textarea,option){background:#0d0d16!important;color:#fff!important;-webkit-text-fill-color:currentColor!important;border-color:#565161!important;caret-color:#ff8a2b!important}
+ :is(input,textarea)::placeholder{color:#aaa5b7!important;-webkit-text-fill-color:#aaa5b7!important;opacity:1!important}
+ :is(#mainArea,#mBox,#loginView,#sidebar) :is(.btn,.home-secondary,.st-badge,.sb-status,.pill,.badge,.tag,.chip,.home-agent-state,.ac-state,.ac-real-status,.home-status,.cc-state,.sb-toolbar button,.sb-filters button,.st-section-nav button,#themeBtn,#mq .mq-actions button){
+ background:#22212e!important;color:#f3eff7!important;-webkit-text-fill-color:currentColor!important;border-color:#494452!important;border-radius:999px!important;box-shadow:none!important}
+ :is(.btn.primary,#loginView .btn:not(.subtle),#mq #open-workbench,.btn.btn-p,.btn.active,.sb-toolbar button.active,.st-section-nav button.active){background:linear-gradient(90deg,#ff8a2b,#ff457f)!important;color:#09090f!important;-webkit-text-fill-color:#09090f!important;border-color:transparent!important;border-radius:999px!important;font-weight:700!important}
+ #mq #open-workbench{padding:12px 19px!important;justify-content:center!important}
+ :is(#mainArea,#mBox) :is(.pill.betaald,.pill.done,.st-badge.good,.home-agent-state.working,.ac-state[data-state=running]){background:#12352c!important;color:#81edc1!important}
+ :is(#mainArea,#mBox) :is(.btn.danger,.pill.vervallen,.pill.hoog,.st-badge.bad,.home-agent-state.attention){background:#411f2e!important;color:#ffa6b7!important}
+ :is(#mainArea,#mBox) :is(.pill.bezig,.st-badge.warn,.ac-state[data-state=waiting]){background:#382919!important;color:#ffce91!important}
+ :is(#mainArea,#mBox) :is(.btn:not(.primary),.sb-card,.pr-company-card,.home-summary button,.home-agent,.home-row,#mq a,#mq button:not(#open-workbench)):hover{background:#282434!important;border-color:#81516a!important;color:white!important}
+ :is(button,a,summary,input,textarea,select):focus-visible{outline:2px solid #ffab73!important;outline-offset:2px!important}
+ #sidebar #themeBtn{display:inline-flex!important;align-items:center!important}
+ @media(max-width:760px){#mainArea h1{font-size:clamp(25px,6.6vw,32px)!important}#mq section{padding:16px!important}#mainArea :is(input,select,textarea),#mBox :is(input,select,textarea){font-size:16px!important}}
+}
+html[data-hq-ui] #sidebar #themeBtn{display:inline-flex!important}
+}
+}
