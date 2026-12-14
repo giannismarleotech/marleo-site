@@ -107,4 +107,4 @@ new MutationObserver(syncThemeLabel).observe(document.getElementById("sidebar")|
 
 
 
-import './studio.js?v=20261211-regions13';
+import './studio.js?v=20261214-workbench1';
