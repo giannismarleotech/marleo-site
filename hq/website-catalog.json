@@ -88,19 +88,12 @@
     {
       "id": "monga",
       "name": "MONGA Automotive",
-      "url": "https://monga-automotive.netlify.app",
+      "url": "https://monga-automotive.be",
       "sector": "Bestelwagen inrichting & cardetailing · Eernegem",
       "type": "Website",
       "image": "/assets/work/monga-720.webp",
       "provenance": "Marleo-portfolio",
-      "sourceUrl": "https://marleo.tech/projecten/",
-      "verification": {
-        "checkedAt": "2026-11-23T21:39:20.180969+00:00",
-        "status": "reachable",
-        "httpStatus": 200,
-        "finalUrl": "https://monga-automotive.netlify.app",
-        "pageTitle": "Bestelwagen inrichting & cardetailing Eernegem | MONGA Automotive"
-      }
+      "sourceUrl": "https://marleo.tech/projecten/"
     },
     {
       "id": "elena",
@@ -342,6 +335,156 @@
         "finalUrl": "https://fluppybirdburger.netlify.app/",
         "pageTitle": "Fluppy Bird — De Legende van Fluppe uit Nevele"
       }
+    },
+    {
+      "name": "Dakwerken Davy Vandermeulen",
+      "sector": "Voorbeeldsite · Cloudflare",
+      "id": "site-dakwerken-davy-giannismarleotech-workers-dev",
+      "url": "https://dakwerken-davy.giannismarleotech.workers.dev",
+      "type": "Website",
+      "image": "/assets/work/davy-720.webp",
+      "provenance": "Marleo Work",
+      "sourceUrl": "https://marleo.tech/en/projecten/dakwerken-davy-vandermeulen/"
+    },
+    {
+      "name": "Het Verkoopbureau",
+      "sector": "Website",
+      "id": "site-hetverkoopbureau-be",
+      "url": "https://hetverkoopbureau.be",
+      "type": "Website",
+      "image": "/assets/work/het-verkoopbureau-720.webp",
+      "provenance": "Marleo Work",
+      "sourceUrl": "https://marleo.tech/en/projecten/het-verkoopbureau/"
+    },
+    {
+      "name": "Nabili Air",
+      "sector": "Website",
+      "id": "site-nabili-air-be",
+      "url": "https://nabili-air.be",
+      "type": "Website",
+      "image": "/assets/work/nabili-air-720.webp",
+      "provenance": "Marleo Work",
+      "sourceUrl": "https://marleo.tech/en/projecten/nabili-air/"
+    },
+    {
+      "name": "Nabili Atelier",
+      "sector": "Website",
+      "id": "site-nabili-atelier-be",
+      "url": "https://nabili-atelier.be",
+      "type": "Website",
+      "image": "/assets/work/nabili-atelier-720.webp",
+      "provenance": "Marleo Work",
+      "sourceUrl": "https://marleo.tech/en/projecten/nabili-atelier/"
+    },
+    {
+      "name": "Nabili Interiors",
+      "sector": "Website",
+      "id": "site-nabili-be",
+      "url": "https://nabili.be",
+      "type": "Website",
+      "image": "/assets/work/nabili-interiors-720.webp",
+      "provenance": "Marleo Work",
+      "sourceUrl": "https://marleo.tech/bekijk/nabili-interiors/"
+    },
+    {
+      "name": "Blansaer Installatietechniek",
+      "sector": "Voorbeeldsite · Cloudflare",
+      "id": "site-blansaer-giannismarleotech-workers-dev",
+      "url": "https://blansaer.giannismarleotech.workers.dev",
+      "type": "Website",
+      "image": "/assets/work/blansaer-720.webp",
+      "provenance": "Marleo Work",
+      "sourceUrl": "https://marleo.tech/bekijk/blansaer/"
+    },
+    {
+      "name": "Air Masters Stables",
+      "sector": "Alleen portfolio · live domein onbekend",
+      "id": "site-marleo-tech-bekijk-air-masters-stables-",
+      "url": "https://marleo.tech/bekijk/air-masters-stables/",
+      "type": "Website",
+      "image": "/assets/work/airmasters-stables-720.webp",
+      "provenance": "Marleo Work",
+      "sourceUrl": "https://marleo.tech/bekijk/air-masters-stables/"
+    },
+    {
+      "name": "Marleo België",
+      "sector": "Website",
+      "id": "site-marleo-be",
+      "url": "https://marleo.be",
+      "type": "Website",
+      "image": "",
+      "provenance": "Cloudflare",
+      "sourceUrl": "https://marleo.be"
+    },
+    {
+      "name": "Baertweb",
+      "sector": "Website",
+      "id": "site-baertweb-be",
+      "url": "https://baertweb.be",
+      "type": "Website",
+      "image": "",
+      "provenance": "Cloudflare",
+      "sourceUrl": "https://baertweb.be"
+    },
+    {
+      "name": "Drone Mach",
+      "sector": "Voorbeeldsite · Cloudflare",
+      "id": "site-dronemach-giannismarleotech-workers-dev",
+      "url": "https://dronemach.giannismarleotech.workers.dev",
+      "type": "Website",
+      "image": "",
+      "provenance": "Cloudflare",
+      "sourceUrl": "https://dronemach.giannismarleotech.workers.dev"
+    },
+    {
+      "name": "Plekk",
+      "sector": "Voorbeeldsite · Cloudflare",
+      "id": "site-plekk-giannismarleotech-workers-dev",
+      "url": "https://plekk.giannismarleotech.workers.dev",
+      "type": "Website",
+      "image": "",
+      "provenance": "Cloudflare",
+      "sourceUrl": "https://plekk.giannismarleotech.workers.dev"
+    },
+    {
+      "name": "Device Build",
+      "sector": "Voorbeeldsite · Cloudflare",
+      "id": "site-device-build-pages-dev",
+      "url": "https://device-build.pages.dev",
+      "type": "Website",
+      "image": "",
+      "provenance": "Cloudflare",
+      "sourceUrl": "https://device-build.pages.dev"
+    },
+    {
+      "name": "Dakwerken Vanackere",
+      "sector": "Voorbeeldsite · Cloudflare",
+      "id": "site-dakwerken-vanackere-pages-dev",
+      "url": "https://dakwerken-vanackere.pages.dev",
+      "type": "Website",
+      "image": "",
+      "provenance": "Cloudflare",
+      "sourceUrl": "https://dakwerken-vanackere.pages.dev"
+    },
+    {
+      "name": "Schilderwerken Isabelle Heyse",
+      "sector": "Voorbeeldsite · Cloudflare",
+      "id": "site-schilderwerken-isabelle-heyse-pages-dev",
+      "url": "https://schilderwerken-isabelle-heyse.pages.dev",
+      "type": "Website",
+      "image": "",
+      "provenance": "Cloudflare",
+      "sourceUrl": "https://schilderwerken-isabelle-heyse.pages.dev"
+    },
+    {
+      "name": "TJ Schilderwerken",
+      "sector": "Voorbeeldsite · Cloudflare",
+      "id": "site-tj-schilderwerken-pages-dev",
+      "url": "https://tj-schilderwerken.pages.dev",
+      "type": "Website",
+      "image": "",
+      "provenance": "Cloudflare",
+      "sourceUrl": "https://tj-schilderwerken.pages.dev"
     }
   ]
 }
