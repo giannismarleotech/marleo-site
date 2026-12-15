@@ -458,7 +458,9 @@ def kb_article(a):
 
 UPDATED_URLS=set()
 
+from service_context import enrich
 def write(path, s):
+    s=enrich(path, s)
     full = os.path.join(ROOT, path.lstrip('/'), 'index.html')
     os.makedirs(os.path.dirname(full), exist_ok=True)
     old=open(full,encoding='utf-8').read() if os.path.exists(full) else None
