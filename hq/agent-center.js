@@ -110,4 +110,4 @@ new MutationObserver(syncThemeLabel).observe(document.getElementById("sidebar")|
 
 
 
-import './studio.js?v=20261214-workbench1';
+import './studio.js?v=20261215-contrast2';
