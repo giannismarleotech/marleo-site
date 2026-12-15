@@ -243,6 +243,26 @@ function prospectDesk(){
  const filters=[
  ['today','Vandaag nieuw',x=>x.fresh&&x.day===today],['new','Alle nieuwe',x=>x.fresh],['none','Zonder website',x=>x.fresh&&x.type==='none'],['notfound','Geen site gevonden',x=>x.fresh&&x.type==='notfound'],['improve','Site verbeteren',x=>x.fresh&&x.type==='improve'],['crm','CRM / IT / AI',x=>x.fresh&&x.type==='crm'],['check','Site controleren',x=>x.fresh&&x.type==='check'],['due','Opvolgen',x=>x.due],['draft','Met concept',x=>x.fresh&&x.draft],['all','Alle open',()=>true]];
  box.innerHTML=`<style>
+ html body #mainArea #alex-desk{
+ --ax-bg:#fff;--ax-card:#f6f6fb;--ax-ink:#191927;--ax-muted:#454458;--ax-border:#c4c4d2;--ax-button:#fff;--ax-active:#2a1c30;--ax-on:#fff;--ax-accent:#962450;--ax-hover:#ffe9e2;
+ background:var(--ax-bg)!important;color:var(--ax-ink)!important;border-color:var(--ax-border)!important;
+}
+html[data-theme="dark"] body #mainArea #alex-desk{
+ --ax-bg:#13131d;--ax-card:#1c1c2a;--ax-ink:#faf9ff;--ax-muted:#d1cfdf;--ax-border:#505066;--ax-button:#29293a;--ax-active:#ffae82;--ax-on:#22111c;--ax-accent:#ffadbf;--ax-hover:#423046
+}
+html body #mainArea #alex-desk article{background:var(--ax-card)!important;border-color:var(--ax-border)!important}
+html body #mainArea #alex-desk :is(h2,h3,b,strong,article,article div,details){color:var(--ax-ink)!important}
+html body #mainArea #alex-desk h3{font-size:18px!important;line-height:1.35!important}
+html body #mainArea #alex-desk p{color:var(--ax-muted)!important;font-size:15px!important;line-height:1.55!important}
+html body #mainArea #alex-desk summary{color:var(--ax-accent)!important}
+html body #mainArea #alex-desk :is(button,input,a,.ax-text){background:var(--ax-button)!important;color:var(--ax-ink)!important;border-color:var(--ax-border)!important;font-size:15px!important;line-height:1.4!important}
+html body #mainArea #alex-desk input::placeholder{color:var(--ax-muted)!important;opacity:1!important}
+html body #mainArea #alex-desk :is(button,a):hover{background:var(--ax-hover)!important}
+html body #mainArea #alex-desk :is(button[aria-pressed=true],a.ax-main,button.ax-main){background:var(--ax-active)!important;color:var(--ax-on)!important;border-color:var(--ax-active)!important}
+html body #mainArea #alex-desk .ax-tag{background:#ffede7!important;color:#812414!important}
+html body #mainArea #alex-desk :is(h3,p,b,strong,button,a,summary,.ax-text){white-space:normal!important;overflow-wrap:anywhere!important;max-width:100%;height:auto!important;opacity:1!important;-webkit-text-fill-color:currentColor!important}
+html body #mainArea #alex-desk .ax-text{white-space:pre-line!important}
+@media(max-width:650px){html body #mainArea #alex-desk input{font-size:16px!important}html body #mainArea #alex-desk :is(button,a){min-height:44px!important;padding:9px!important}}
  #alex-desk{grid-column:1/-1;min-width:0;margin:16px 0 24px;padding:clamp(12px,2vw,24px);background:#fff;border:1px solid #dcdce5;border-radius:18px;color:#191928;line-height:1.5;font-size:15px;box-shadow:0 6px 24px #19192808}
  #alex-desk.ax-fold>:is(p,.ax-tabs,.ax-list),#alex-desk.ax-fold input{display:none!important} #alex-desk *{box-sizing:border-box;letter-spacing:normal;text-transform:none;overflow-wrap:anywhere}
  #alex-desk :is(.ax-flex,.ax-tabs){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
