@@ -1752,12 +1752,24 @@ function rQuotes(){
   var list=DATA.invoices.filter(function(iv){return iv.type==='offerte';}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
   main().innerHTML=
   '<div class="topbar"><div><h2>Offertes</h2><div class="sub">'+list.length+' offerte(s)</div></div>'+
-  '<button class="btn" onclick="mInvoice();setTimeout(function(){var t=document.getElementById(\'i_type\');if(t){t.value=\'offerte\';if(t.onchange)t.onchange();}},120)">+ Nieuwe offerte</button></div>'+
-  '<div class="panelbox" style="padding:8px 12px">'+
-  (list.length?'<div style="overflow-x:auto"><table><thead><tr><th>Nummer</th><th>Klant</th><th>Datum</th><th>Geldig tot</th><th>Bedrag</th><th></th></tr></thead><tbody>'+
-    list.map(function(iv){return '<tr style="cursor:default"><td><b>'+esc(iv.ref)+'</b></td><td>'+esc(custName(iv.customerId))+'</td><td>'+fmtD(iv.date)+'</td><td>'+fmtD(iv.due)+'</td><td>'+eur(invTot(iv))+'</td>'+
-    '<td><div class="rowactions"><button class="iconbtn" onclick="invPdf(\''+iv.id+'\')" title="PDF">\uD83D\uDCC4</button><button class="iconbtn" onclick="mInvoice(\''+iv.id+'\')" title="Bewerk">\u270E</button><button class="iconbtn" onclick="quoteToInvoice(\''+iv.id+'\')" title="Omzetten naar factuur">\u2192\uD83E\uDDFE</button></div></td></tr>';}).join('')+
-    '</tbody></table></div>':'<div class="empty"><span class="big">\uD83D\uDCDD</span>Nog geen offertes. Maak er een aan; bij akkoord zet je hem met \u00e9\u00e9n klik om naar een factuur.</div>')+'</div>';
+  '<button class="btn" onclick="mInvoice();setTimeout(function(){var t=document.getElementById(\'i_type\');if(t){t.value=\'offerte\';if(t.onchange)t.onchange();}},120)">+ Nieuwe offerte</button></div>';
+  var host=document.createElement('section');host.id='quote-list';main().append(host);
+  host.innerHTML='<style>#quote-list article{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}#quote-list .qinfo{flex:1 1 270px;min-width:0;overflow-wrap:anywhere}#quote-list small{display:block;line-height:1.55;margin-top:5px}#quote-list .qbuttons{display:flex;gap:8px;flex-wrap:wrap}#quote-list button{min-height:44px}#quote-list .qstate{display:block;margin-top:8px;font-size:14px;font-weight:600}html[data-theme=dark] #quote-list .qstate{color:#ffb477}html[data-theme=dark] #quote-list .signed{color:#85edc9}@media(max-width:680px){#quote-list .qbuttons{width:100%}#quote-list button{flex:auto}#quote-list .primary{flex-basis:100%}}</style><p>Open een offerte om ze te controleren of kies Laten tekenen om een klantlink te maken. Je kiest zelf hoe je die deelt.</p>';
+  if(!list.length)host.insertAdjacentHTML('beforeend','<p>Nog geen offertes. Kies Nieuwe offerte om te beginnen.</p>');
+  list.forEach(function(iv){
+    var card=document.createElement('article'),id=iv.id;
+    card.innerHTML='<div class="qinfo"><b>'+esc(iv.ref)+' · '+esc(custName(iv.customerId))+'</b><small>'+fmtD(iv.date)+(iv.due?' · Geldig tot '+fmtD(iv.due):'')+'</small><span class="qstate"></span></div><strong>'+eur(invTot(iv))+'</strong><div class="qbuttons"></div>';
+    var state=card.querySelector('.qstate');
+    function status(){state.classList.toggle('signed',!!iv.signed);state.textContent=iv.signed?'Ondertekend door '+iv.signed.name+' · '+new Date(iv.signed.at).toLocaleString('nl-BE'):iv.offerToken?'Link aangemaakt · nog geen handtekening geregistreerd':'Nog geen ondertekenlink'}
+    status();
+    function action(label,fn,primary){var b=document.createElement('button');b.type='button';b.className='btn '+(primary?'primary':'subtle');b.textContent=label;b.onclick=async function(){if(b.disabled)return;b.disabled=true;try{await fn()}catch(err){toast(err.message,true)}finally{b.disabled=false;status()}};card.querySelector('.qbuttons').append(b)}
+    action(iv.signed?'Getekende versie':'Laten tekenen',function(){return offerLink(id)},true);
+    action('Openen',function(){vInvoice(id)});
+    action('PDF',function(){invPdf(id)});
+    if(!iv.signed)action('Bewerken',function(){mInvoice(id)});
+    action('Naar factuur',function(){quoteToInvoice(id)});
+    host.append(card)
+  })
 }
 function quoteToInvoice(id){
   var q=DATA.invoices.find(function(x){return x.id===id});if(!q)return;
@@ -4493,19 +4505,20 @@ async function offerLink(ivid){var iv=DATA.invoices.find(function(x){return x.id
   var row=(r.data&&r.data[0])||null;
   if(!row){var tok=offToken();var ins=await sb.from('offer_links').insert({token:tok,user_id:CLOUD.uid,invoice_id:iv.id,data:offSnapshot(iv)});if(ins.error){toast(ins.error.message,true);return}row={token:tok,status:'open'}}
   else if(row.status!=='getekend'){var updated=await sb.from('offer_links').update({data:offSnapshot(iv)}).eq('user_id',CLOUD.uid).eq('token',row.token).neq('status','getekend').select('token');if(updated.error||!updated.data?.length){toast('De offerte kon niet worden bijgewerkt. Vernieuw de ondertekenstatus en probeer opnieuw.',true);return}} // altijd de laatste versie tonen
-  iv.offerToken=row.token;saveData();
+  if(iv.offerToken!==row.token){iv.offerToken=row.token;saveData()}
   var url=offUrl(row.token);var c=customer(iv.customerId)||{};var vn=c.contact?c.contact.split(' ')[0]:'';
   var txt='Dag'+(vn?' '+vn:'')+', hier is de offerte '+iv.ref+' ('+eur(invTot(iv))+' incl. btw). Je kan ze bekijken, downloaden en meteen online ondertekenen via deze link:\n'+url+'\n\nGroeten, Giannis (Marleo)';
-  var st=row.status==='getekend'?'<div class="notecard" style="border-color:rgba(34,197,94,.5)"><b>✍️ Ondertekend</b> door '+esc(row.signed_name)+' op '+new Date(row.signed_at).toLocaleString('nl-BE')+'</div>':(row.viewed_at?'<div class="hint">👀 De klant opende de offerte op '+new Date(row.viewed_at).toLocaleString('nl-BE')+'</div>':'<div class="hint">Nog niet geopend door de klant.</div>');
+  var st=row.status==='getekend'?'<div class="notecard" style="border-color:rgba(34,197,94,.5)"><b>✍️ Ondertekend</b> door '+esc(row.signed_name)+' op '+new Date(row.signed_at).toLocaleString('nl-BE')+'</div>':(row.viewed_at?'<div class="hint">Link geopend op '+new Date(row.viewed_at).toLocaleString('nl-BE')+'</div>':'<div class="hint">Nog niet geopend door de klant.</div>');
   openM('🔗 Offerte '+esc(iv.ref)+' laten tekenen',
     st+'<div class="fgroup" style="margin-top:10px"><label>Link voor de klant</label><input readonly value="'+esc(url)+'" onclick="this.select()"></div>'+
     '<div class="fgroup"><label>Bericht</label><textarea id="off_txt" style="min-height:120px">'+esc(txt)+'</textarea></div>'+
     '<div class="hint">De klant ziet de offerte, kan ze downloaden als PDF en tekent met vinger of muis. HQ haalt de ondertekenstatus automatisch op zolang het geopend is. Na ondertekening wordt de offerte aanvaard; naam en tijdstip blijven zichtbaar.</div>',
-    '<button class="btn subtle" onclick="navigator.clipboard.writeText(\''+url+'\');toast(\'Link gekopieerd\')">📋 Kopieer link</button>'+
+    '<button class="btn subtle" onclick="copyQuoteUrl(this)">📋 Kopieer link</button>'+
     (isMobile(c.phone)?'<a class="btn subtle" href="https://wa.me/'+telDigits(c.phone)+'?text='+encodeURIComponent(txt)+'" target="_blank" rel="noopener">💬 WhatsApp</a>':'')+
     '<button class="btn subtle" onclick="window.open(\''+url+'\',\'_blank\')">👁 Bekijk</button>'+
-    '<button class="btn" onclick="offMail(\''+iv.id+'\')">✉️ Mail link</button>',true);
+    '<button class="btn" onclick="offMail(\''+iv.id+'\')">E-mail opstellen</button>',true);
 }
+async function copyQuoteUrl(btn){var field=document.getElementById('off_txt').parentElement.previousElementSibling.querySelector('input');try{await navigator.clipboard.writeText(field.value);btn.textContent='Link gekopieerd'}catch(e){field.focus();field.select();toast('Kopieer de geselecteerde link handmatig',true)}}
 function offMail(ivid){var iv=DATA.invoices.find(function(x){return x.id===ivid});var c=customer(iv.customerId)||{};var txt=(document.getElementById('off_txt')||{}).value||'';closeM();
   setTimeout(function(){mMail({to:c.email||'',subject:'Offerte '+iv.ref+' – online bekijken en ondertekenen',text:txt,custId:c.id})},60)}
 /* ondertekende offertes binnenhalen */
