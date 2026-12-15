@@ -123,6 +123,7 @@ function dashboard(){
   document.getElementById('home-refresh').onclick=async e=>{const b=e.currentTarget;document.getElementById("mq")._last=0;b.disabled=true;b.textContent='Bijwerken…';await loadTeam(true);if(window.VIEW==='studio')dashboard();b.disabled=false;b.textContent='Overzicht vernieuwen';};
  }
  workOverview();opsDesk();
+ prospectDesk();
  homePart('mq-review',(!ready?'<p>'+ (teamError?'Agentstatus niet beschikbaar':'Agentresultaten ophalen…')+'</p>':s.review.length?'<button data-go="agentcenter">'+s.review.length+' resultaten wachten op je beoordeling →</button>':'')+(s.due.length?'<button data-go="pipeline">'+s.due.length+' deals op te volgen →</button>':''))
 
  const contacts=[...(window.DATA?.deals||[])].slice(-5).reverse();
@@ -164,12 +165,12 @@ const previousGo=window.go;window.go=function(view){if(!allowed())return previou
   const home=document.getElementById('home-dashboard');
   loadTeam().then(()=>{if(window.VIEW==='studio'&&home?.isConnected)dashboard();});
  }
-}else if(view==='pipeline')renderSalesBoard();else if(view==='contactreports')renderContactReports();else if(view==='agentcenter')result=window.MarleoAgentCenter?.render();else if(view==='n8nimports')result=window.MarleoN8nImports?.render();else communication();}else result=previousGo.call(this,view);nav();return result;};
+}else if(view==='pipeline')(renderSalesBoard(),prospectDesk());else if(view==='contactreports')renderContactReports();else if(view==='agentcenter')result=window.MarleoAgentCenter?.render();else if(view==='n8nimports')result=window.MarleoN8nImports?.render();else communication();}else result=previousGo.call(this,view);nav();return result;};
 // Keep refreshes quiet. Only the overview is redrawn; never a customer form or open dialog.
 setInterval(async()=>{if(!allowed()||document.hidden||window.VIEW!=='studio'||document.getElementById('mBackdrop')?.classList.contains('open'))return;await loadTeam();if(window.VIEW==='studio')dashboard();},30000);
 let initialized=false;function boot(){if(!allowed())return;nav();if(!initialized){initialized=true;if(window.VIEW!=='dashboard'&&window.VIEW!=='controlcenter')return;const wanted=new URLSearchParams(location.search).get('view');if(['studio','home','pipeline','communication'].includes(wanted))window.go(wanted==='home'?'studio':wanted);else if(!wanted&&['dashboard','controlcenter','studio'].includes(window.VIEW))window.go('studio');}}
 if(document.getElementById('appView')?.classList.contains('active'))queueMicrotask(boot);else{const entry=new MutationObserver(()=>{if(document.getElementById('appView')?.classList.contains('active')){entry.disconnect();boot();}});entry.observe(document.getElementById('appView'),{attributes:true,attributeFilter:['class']});}
-window.MarleoStudio={refreshShell:nav,handles:v=>['studio','communication','pipeline','contactreports','agentcenter','n8nimports'].includes(v),render:v=>{if(['agentcenter','n8nimports'].includes(v)){window.VIEW=v;const result=v==='agentcenter'?window.MarleoAgentCenter?.render():window.MarleoN8nImports?.render();nav();return result;}window.VIEW=v;v==='studio'?dashboard():v==='pipeline'?renderSalesBoard():v==='contactreports'?renderContactReports():communication();nav();},openMail,refresh:()=>loadTeam(true),briefHTML};
+window.MarleoStudio={refreshShell:nav,handles:v=>['studio','communication','pipeline','contactreports','agentcenter','n8nimports'].includes(v),render:v=>{if(['agentcenter','n8nimports'].includes(v)){window.VIEW=v;const result=v==='agentcenter'?window.MarleoAgentCenter?.render():window.MarleoN8nImports?.render();nav();return result;}window.VIEW=v;v==='studio'?dashboard():v==='pipeline'?(renderSalesBoard(),prospectDesk()):v==='contactreports'?renderContactReports():communication();nav();},openMail,refresh:()=>loadTeam(true),briefHTML};
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.getElementById('sidebar')?.classList.remove('open');document.getElementById('brand-more')?.setAttribute('aria-expanded','false');}});
 const healthWatch=new MutationObserver(()=>{const label=document.getElementById('st-system-health'),strip=document.getElementById('hq-health-strip');if(label&&strip){const text=strip.textContent.split(' · ')[0]||'Systeemstatus';if(label.textContent!==text)label.textContent=text;}});healthWatch.observe(root(),{childList:true,subtree:true,characterData:true});
@@ -218,3 +219,87 @@ window.openM=function(){const wasOpen=document.getElementById('mBackdrop')?.clas
  if(body)body.scrollTop=0;
  revealWorkspace(document.getElementById('mBox'),true);
 }return result;};
+
+function prospectDesk(){
+ const host=root().querySelector('#home-dashboard,#sales-board');if(!host||!allowed())return;
+ const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Brussels'}),today=fmt.format(new Date());
+ const date=n=>Number(n)>0&&Number.isFinite(new Date(+n).getTime())?fmt.format(+n):'';
+ const link=v=>{try{const u=new URL(v);return /^https?:$/.test(u.protocol)?u.href:''}catch{return ''}};
+ const types={none:'Zonder website · bevestigd',notfound:'Geen site gevonden',improve:'Site verbeteren',crm:'CRM / IT / AI',check:'Website controleren',existing:'Website aanwezig'};
+ const list=(window.DATA?.deals||[]).filter(d=>d&&!['gewonnen','verloren'].includes(d.stage)&&!d.doNotContact&&!d.optOut&&!d.unsubscribed&&!d.waOptOut&&!d.emailOptOut).map(d=>{
+ const note=String(d.note||''),source=link(d.alexSource||note.match(/Bron:\s*(https?:\/\/\S+)/i)?.[1]),site=link(window.pipelineWebsite?.(d)||d.website);
+ const type=['crm','it','ai'].includes(d.segment)?'crm':source&&d.alexReason&&['none','notfound','improve','crm'].includes(d.alexType)&&!(site&&['none','notfound'].includes(d.alexType))?d.alexType:site?'existing':'check';
+ const fresh=d.stage==='nieuw'&&!d.laatstContact&&!d.contactEvents?.some?.(ev=>ev.status==='sent'||ev.direction==='in');
+ const draft=String(d.alexDraft||note.split(/Concept Alex\s*·\s*niet verstuurd/i)[1]?.split(/\n\s*\n(?:Bron:|Log:)/)[0]||d.bericht||'').trim();
+ const phone=String(d.tel||'').replace(/[^0-9]/g,'').replace(/^00/,'');
+ const wa=phone.replace(/^04(?=\d{8}$)/,'324');
+ return {d,source,site,type,fresh,draft,phone,wa,day:date(d.created),due:!!d.follow&&d.follow<=today};
+ }).sort((a,b)=>Number(b.d.created||0)-Number(a.d.created||0));
+ let box=host.querySelector('#alex-desk');
+ const signature=JSON.stringify([today,list.map(x=>[x.d,x.site])]);if(box?._sig===signature)return;
+ const old=box?._state||{},state={filter:old.filter||(list.some(x=>x.fresh&&x.day===today)?'today':'new'),q:old.q||'',limit:old.limit||3};
+ if(!box){box=document.createElement('section');box.id='alex-desk';host.querySelector('header').after(box)}
+ box._state=state;box._sig=signature;
+ const filters=[
+ ['today','Vandaag nieuw',x=>x.fresh&&x.day===today],['new','Alle nieuwe',x=>x.fresh],['none','Zonder website',x=>x.fresh&&x.type==='none'],['notfound','Geen site gevonden',x=>x.fresh&&x.type==='notfound'],['improve','Site verbeteren',x=>x.fresh&&x.type==='improve'],['crm','CRM / IT / AI',x=>x.fresh&&x.type==='crm'],['check','Site controleren',x=>x.fresh&&x.type==='check'],['due','Opvolgen',x=>x.due],['draft','Met concept',x=>x.fresh&&x.draft],['all','Alle open',()=>true]];
+ box.innerHTML=`<style>
+ #alex-desk{grid-column:1/-1;min-width:0;margin:16px 0 24px;padding:clamp(12px,2vw,24px);background:#fff;border:1px solid #dcdce5;border-radius:18px;color:#191928;line-height:1.5;font-size:15px;box-shadow:0 6px 24px #19192808}
+ #alex-desk.ax-fold>:is(p,.ax-tabs,.ax-list),#alex-desk.ax-fold input{display:none!important} #alex-desk *{box-sizing:border-box;letter-spacing:normal;text-transform:none;overflow-wrap:anywhere}
+ #alex-desk :is(.ax-flex,.ax-tabs){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+ #alex-desk .ax-flex{justify-content:space-between}
+ #alex-desk :is(h2,h3,b,strong){margin:0;color:#171625;font-weight:700}
+ #alex-desk h2{font-size:23px}#alex-desk h3{font-size:18px}
+ #alex-desk p{font-size:14px;color:#49495d;margin:5px 0 10px}
+ #alex-desk :is(button,a,input){min-height:42px;max-width:100%;height:auto;white-space:normal;display:inline-flex;align-items:center;gap:7px;background:white;color:#212135;border:1px solid #cfcfda;border-radius:10px;line-height:1.35;font-family:inherit;font-size:14px;font-weight:600;padding:9px 13px;text-decoration:none;cursor:pointer;transition:background .16s}
+ #alex-desk input{width:min(100%,290px);cursor:text;font-weight:400}
+ #alex-desk :is(button,a):hover{background:#fff1eb;border-color:#da5e46}
+ #alex-desk :is([aria-pressed=true],.ax-main){background:#211929;color:white;border-color:#211929}
+ #alex-desk :focus-visible{outline:3px solid #cc3568;outline-offset:2px}
+ #alex-desk .ax-tag{font-size:13px;font-weight:700;background:#ffede7;color:#822c19;border-radius:7px;padding:4px 9px}
+ #alex-desk article{display:block;background:#fafafd;border:1px solid #dfdfe9;border-radius:13px;padding:15px;margin:10px 0}
+ #alex-desk details{padding:10px 0;color:#252537}#alex-desk summary{cursor:pointer;font-weight:600}
+ #alex-desk .ax-text{white-space:pre-line;background:#fff;border-left:3px solid #e74965;padding:12px;color:#242133}
+ #alex-desk .ax-brand{background:linear-gradient(100deg,#ff9038,#ee3275);height:4px;width:62px;border-radius:5px;margin-bottom:10px}
+ @media(max-width:650px){#alex-desk .ax-tabs>*{flex:1 1 43%;justify-content:center}#alex-desk input{width:100%}#alex-desk article{padding:11px}}
+ </style><div class="ax-brand"></div><div class="ax-flex"><h2>Prospects van Alex</h2><button class="ax-hide" aria-expanded="true">Inklappen</button><input type="search" placeholder="Bedrijf, regio, e-mail of nummer" aria-label="Zoek open prospects"></div>
+ <p>Dagselectie om 08.00 uur · ${list.filter(x=>x.day===today&&x.d.kanaal==='Dagselectie').length} vandaag nog open. Kies een groep en controleer je bericht vóór verzending.</p>
+ <div class="ax-tabs">${filters.map(([id,label,test])=>`<button data-tab="${id}">${label} · ${list.filter(test).length}</button>`).join('')}</div>
+ <p aria-live="polite"></p><div class="ax-list"></div>`;
+ const hide=box.querySelector(".ax-hide");hide.onclick=()=>{const folded=box.classList.toggle("ax-fold");hide.textContent=folded?"Prospects tonen":"Inklappen";hide.setAttribute("aria-expanded",String(!folded))};if(box.classList.contains("ax-fold")){box.classList.remove("ax-fold");hide.click()};
+ const search=box.querySelector('input'),out=box.querySelector('.ax-list');search.value=state.q;
+ function draw(){
+ const [,label,test]=filters.find(f=>f[0]===state.filter);
+ box.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===state.filter)));
+ const rows=list.filter(x=>test(x)&&[x.d.naam,x.d.contact,x.d.plaats,x.d.cat,x.d.tel,x.phone,x.d.email,x.site].join(' ').toLowerCase().includes(state.q.trim().toLowerCase()));
+ box.querySelector('[aria-live]').textContent=label+' · '+rows.length+' resultaten'+(state.filter==='none'?' · Alleen expliciet bevestigd. Kijk ook bij “Geen site gevonden”.':state.filter==='notfound'?' · Alex vond bij controle geen eigen website. Vraag dit eerst na.':'');
+ out.replaceChildren();
+ if(!rows.length)out.innerHTML='<p>Geen prospects in deze selectie. Bekijk alle open dossiers of pas je zoekterm aan.</p>';
+ rows.slice(0,state.limit).forEach(({d,site,source,type,day,phone,wa,draft,due,fresh})=>{
+ const el=document.createElement('article'),E=v=>esc(String(v||''));
+ const email=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(d.email||''),mobile=/^324\d{8}$/.test(wa);
+ const next=d.volgendeActie||(due?'Neem opnieuw contact op':!fresh?'Bekijk de contactgeschiedenis':!email&&!phone?'Vul contactgegevens aan':type==='check'||type==='notfound'?'Vraag na of er een eigen website is':draft?'Lees het concept en kies je kanaal':'Bekijk de bron en schrijf een persoonlijk bericht');
+ el.innerHTML=`<div class="ax-flex"><h3>${E(d.naam)||'Naam ontbreekt'}</h3><span class="ax-tag">${types[type]}</span></div>
+ <p>${[d.contact,d.cat,d.plaats,day===today?'Vandaag':day,d.kanaal].filter(Boolean).map(E).join(' · ')}</p>
+ <div><b>${E(d.tel)||'Geen telefoon'}</b> · ${E(d.email)||'Geen e-mailadres'}</div>
+ <p>${E(d.alexReason||String(d.note||'').match(/^Mogelijke toepassing:\s*([^\n]*?)\s*Bron:/i)?.[1])}</p>
+ <strong>Volgende stap · ${E(next)} ${E(d.follow)}</strong>
+ ${draft&&fresh?'<details><summary>Concept van Alex bekijken</summary><p class="ax-text">'+E(draft)+'</p></details>':''}
+ <div class="ax-tabs" style="margin-top:10px"></div>`;
+ const bar=el.lastElementChild;
+ function action(label,fn,primary=false){const b=document.createElement(typeof fn==='string'?'a':'button');b.textContent=label;if(typeof fn==='string'){b.href=fn;b.target='_blank';b.rel='noopener noreferrer'}else b.onclick=fn;if(primary)b.className='ax-main';bar.append(b)}
+ if(email)action('E-mail opstellen',()=>window.mMail({to:d.email,dealId:d.id,subject:(type==='crm'?'Een idee voor ':'Website voor ')+(d.naam||'jullie bedrijf'),text:fresh?draft:''}),true);
+ if(mobile)action('WhatsApp openen','https://wa.me/'+wa+'?text='+encodeURIComponent(fresh?draft:''),!email);
+ if(phone.length>=8)action('Bellen','tel:'+(String(d.tel).trim().startsWith('+')?'+'+phone:String(d.tel).replace(/\D/g,'')));
+ if(site)action('Website',site);if(source)action('Bron',source);
+ action('Dossier',()=>window.vDeal(d.id));action('Gegevens wijzigen',()=>window.mDeal(d.id));
+ action('Opvolging plannen',()=>window.setVolgende(d.id));
+ if(type!=='crm')action('Voorbeeld maken',()=>window.mDemo(d.id));
+ action('Offerte maken',()=>{window.mInvoice();const t=document.getElementById('i_type');if(t){t.value='offerte';t.dispatchEvent(new Event('change'));const c=document.getElementById('i_cust');const client=d.customerId&&window.customer?.(d.customerId),q=document.getElementById('i_cust_q');if(client&&c&&q){c.value=d.customerId;q.value=client.name}else t.closest('.frow')?.insertAdjacentHTML('beforebegin','<p>Kies eerst de juiste klant voor '+E(d.naam)+'.</p>')}});
+ if(mobile)el.insertAdjacentHTML('beforeend','<p>Gsm-nummer · WhatsApp niet geverifieerd. Openen registreert geen verzending.</p>');
+ out.append(el);
+ });
+ if(rows.length>state.limit){const b=document.createElement('button');b.textContent='Meer tonen ('+(rows.length-state.limit)+')';b.onclick=()=>{state.limit+=10;draw()};out.append(b)}
+ }
+ box.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{state.filter=b.dataset.tab;state.limit=3;draw()});
+ search.oninput=()=>{state.q=search.value;state.limit=4;draw()};draw();
+}
