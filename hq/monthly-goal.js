@@ -66,3 +66,14 @@ const goalGo=window.go;window.go=function(view){
  const result=goalGo.apply(this,arguments);mount();return result;
 };
 if(allowed()){buildMenu();mount();}
+
+function managedStats(){
+ if(!allowed()||window.VIEW!=='analytics'||!window.sb)return;
+ const bar=document.querySelector('.a2bar0');
+ if(!bar||bar.dataset.webOverview)return;
+ bar.dataset.webOverview='1';
+ const slot=document.createElement('div');bar.before(slot);
+ import('/web-overview.js?v=1').then(m=>{if(slot.isConnected&&allowed())m.mount(slot,window.sb,false,true)}).catch(()=>{slot.textContent='Websiteoverzicht kon niet laden.'});
+}
+new MutationObserver(managedStats).observe(document.body,{subtree:true,childList:true});
+managedStats();
