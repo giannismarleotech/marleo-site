@@ -1,3 +1,70 @@
+
+// Website contact round. Keep edits in memory and only persist confirmed outcomes.
+const roundDrafts=new Map();
+function websiteRound(box,list){
+ const mobile=x=>/^324[5-9]\d{7}$/.test(x.wa);
+ const blocked=new Set((window.DATA.deals||[]).filter(d=>d&&(d.doNotContact||d.optOut||d.unsubscribed||d.waOptOut||d.emailOptOut||d.laatstContact||d.contacten?.length||d.contactEvents?.some?.(e=>e.direction==='in'||['sent','confirmed','delivered','read'].includes(e.status))||d.stage!=='nieuw')).map(d=>String(d.tel||'').replace(/\D/g,'').slice(-9)));
+ const seen=new Set(),rows=list.filter(x=>x.fresh&&x.d.segment==='web'&&mobile(x)&&!blocked.has(x.wa.slice(-9))&&!seen.has(x.wa)&&seen.add(x.wa));
+ const groups=[['Geen site gevonden',rows.filter(x=>['notfound','none'].includes(x.type))],['Site verbeteren',rows.filter(x=>x.type==='improve')],['Overige',rows.filter(x=>!['notfound','none','improve'].includes(x.type))]];
+ const panel=document.createElement('div');panel.id='gsm-round';box.querySelector('.ax-brand').after(panel);
+ let group=groups.findIndex(g=>g[1].length);if(group<0)group=0;
+ let id='';
+ try{[group,id]=JSON.parse(sessionStorage.getItem('hq-gsm-v1'))||[group,'']}catch{}
+ if(!groups[group])group=0;
+ function show(index){
+ const [label,items]=groups[group],n=items.length;
+ const i=index==null?Math.max(0,items.findIndex(x=>x.d.id===id)):(index+n)%Math.max(n,1);
+ const x=items[i];id=x?.d.id||'';
+ try{sessionStorage.setItem('hq-gsm-v1',JSON.stringify([group,id]))}catch{}
+ panel.innerHTML=`<style>
+ #gsm-round{border-bottom:1px solid #dcdce5;padding-bottom:18px;margin-bottom:20px;min-width:0}
+ #gsm-round :is(select,textarea){display:block!important;background:#fff!important;color:#191928!important;-webkit-text-fill-color:#191928!important;border:1px solid #aaaaba!important;border-radius:10px;width:100%!important;max-width:100%;font:16px/1.45 system-ui!important;padding:10px!important;margin:8px 0 12px}
+ #gsm-round textarea{height:145px!important;resize:vertical}
+ #gsm-round .ax-tabs{margin:10px 0}#gsm-round .ax-tabs>*{justify-content:center;flex:1 1 auto}
+ html body #mainArea #gsm-round .hot{background:#25172a!important;color:white!important;-webkit-text-fill-color:white!important}
+ #gsm-round progress{width:100%;accent-color:#ce285b;height:7px}
+ </style><h2>Websiteleads met gsm</h2><p>Werk ze één voor één af. Je kunt later terug naar een overgeslagen bedrijf.</p>
+ <div class="ax-tabs">${groups.map(([l,a],j)=>'<button class="'+(group===j?'hot':'')+'" aria-pressed="'+(group===j)+'">'+l+' · '+a.length+'</button>').join('')}</div>
+ <div class="round-body"></div>`;
+ panel.querySelectorAll('button').forEach((b,j)=>b.onclick=()=>{group=j;show(0)});
+ const body=panel.lastElementChild;
+ if(!x){body.textContent='Geen nieuwe gsm-leads in deze groep.';return}
+ const {d,wa,draft,site,source}=x;
+ body.innerHTML=`<div class="ax-flex"><button>← Vorige</button><strong>${i+1} van ${n}</strong><button>Volgende →</button></div><progress value="${i+1}" max="${n}"></progress>
+ <select aria-label="Kies een bedrijf"></select><h3></h3><p></p><strong></strong><div class="ax-tabs links"></div>
+ <label>Persoonlijk bericht<textarea aria-label="Persoonlijk bericht" placeholder="Schrijf hier je bericht"></textarea></label>
+ <div class="ax-tabs actions"></div><p>WhatsApp is niet geverifieerd. Openen verstuurt niets. Bevestig hieronder alleen wat je echt hebt gedaan.</p>
+ <div class="ax-tabs result"></div><p role="status"></p>`;
+ const [prev,next]=body.querySelectorAll('button');prev.onclick=()=>show(i-1);next.onclick=()=>show(i+1);prev.disabled=next.disabled=n===1;
+ const pick=body.querySelector('select');items.forEach(({d},j)=>pick.add(new Option([d.naam,d.plaats].filter(Boolean).join(' · '),j)));pick.selectedIndex=i;pick.onchange=()=>show(pick.selectedIndex);
+ body.querySelector('h3').textContent=[d.naam,d.plaats,d.cat].filter(Boolean).join(' · ');
+ body.querySelector('p').textContent=d.alexReason||label;
+ body.querySelector('p + strong').textContent=d.tel;
+ const field=body.querySelector('textarea');field.value=roundDrafts.get(id)??draft;
+ function add(cls,title,action){
+ const el=document.createElement(typeof action==='string'?'a':'button');el.textContent=title;
+ if(typeof action==='string'){el.href=action;el.target='_blank';el.rel='noopener noreferrer'}else el.onclick=action;
+ body.querySelector('.'+cls).append(el);return el}
+ if(source)add('links','Bron',source);if(site)add('links','Website',site);add('links','Dossier',()=>window.vDeal(d.id));
+ const waLink=add('actions','WhatsApp openen','https://wa.me/'+wa);waLink.className='hot';
+ function update(){waLink.href='https://wa.me/'+wa+'?text='+encodeURIComponent(field.value.trim())}
+ update();field.oninput=()=>{roundDrafts.set(id,field.value);update()};
+ add('actions','Bellen','tel:+'+wa);if(d.email)add('actions','E-mail opstellen',()=>window.mMail({to:d.email,dealId:d.id,subject:'Website voor '+d.naam,text:field.value}));
+ add('actions','Kopiëren',async()=>{try{await navigator.clipboard.writeText(field.value);body.lastElementChild.textContent='Bericht gekopieerd.'}catch{field.select();body.lastElementChild.textContent='Kopieer de geselecteerde tekst.'}});
+ function finish(isWA){
+ if(!allowed()||!window.DATA.deals.includes(d)||d.stage!=='nieuw'||d.laatstContact||d.doNotContact||d.optOut||d.unsubscribed||d.waOptOut||d.emailOptOut){window.go('pipeline');return}
+ if(!confirm((isWA?'Heb je het WhatsApp-bericht naar ':'Heb je telefonisch gesproken met ')+d.naam+'? De lead gaat naar Gecontacteerd.'))return;
+ const now=new Date(),channel=isWA?'WhatsApp':'Gebeld';
+ (d.contacten??=[]).push({t:+now,kanaal:channel});d.laatstContact=now.toLocaleDateString('sv-SE',{timeZone:'Europe/Brussels'});
+ (d.log??=[]).push({t:+now,txt:channel+' · handmatig bevestigd'});
+ (d.contactEvents??=[]).push({id:crypto.randomUUID(),dealId:d.id,direction:'out',channel:isWA?'whatsapp':'phone',status:'confirmed',address:'+'+wa,at:now.toISOString(),source:'manual',text:channel+' · handmatig bevestigd'});
+ roundDrafts.delete(d.id);show(i+1);window.setStage(d.id,'gecontacteerd');
+ }
+ add('result','WhatsApp verstuurd ✓',()=>finish(true));add('result','Telefonisch gesproken ✓',()=>finish(false));
+ }
+ show();
+}
+
 import {renderSalesBoard,renderContactReports} from './sales-board.mjs?v=20261211-regions13';
 import {esc,day,money,stamp,shortText,briefHTML,dashboardData,normalizeMail,filterMails,mailLabels} from './studio-core.mjs?v=20261211-1';
 const OWNER='77f6201e-8836-46b8-9c7a-0c118c4db61e';
@@ -322,4 +389,5 @@ html body #mainArea #alex-desk .ax-text{white-space:pre-line!important}
  }
  box.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{state.filter=b.dataset.tab;state.limit=3;draw()});
  search.oninput=()=>{state.q=search.value;state.limit=4;draw()};draw();
+ if(host.id==='sales-board')websiteRound(box,list);
 }
