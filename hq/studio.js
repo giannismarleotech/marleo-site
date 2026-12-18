@@ -296,7 +296,15 @@ function webHub(){
  const linked=new Set(clients.map(c=>c.id));
  const isWeb=c=>['web','website','websites'].includes(c.segment)||c.services?.some?.(s=>/^website\b/i.test(s.name));
  const leads=(window.DATA.deals||[]).filter(d=>d&&isWeb(d)&&!linked.has(d.customerId)&&!['gewonnen','verloren'].includes(d.stage));
+ const phoneNr=c=>String(c.phone||c.tel||'').replace(/\D/g,'').replace(/^00/,'').replace(/^04/,'324');
+ const blocked=c=>c.waOptOut||c.doNotContact||c.optOut||c.unsubscribed||c.emailOptOut||/geen interesse|niet meer contacteren|afgemeld/i.test(String(c.note||''));
+ const deny=new Set([...(window.DATA.customers||[]),...(window.DATA.deals||[])].filter(c=>c&&blocked(c)).map(phoneNr));
+ const seen=new Set(),mobile=[];
+ for(const c of [...clients.filter(isWeb),...leads]){
+ const nr=phoneNr(c);if(!/^324[5-9]\d{7}$/.test(nr)||deny.has(nr)||seen.has(nr))continue;
+ seen.add(nr);mobile.push(c)}
  const groups=[['Nieuwe prospects',leads.filter(d=>d.stage==='nieuw')],['In opvolging',leads.filter(d=>d.stage!=='nieuw')],['Websiteklanten',clients.filter(isWeb)],['Klant zonder categorie',clients.filter(c=>!c.segment&&!isWeb(c))]];
+ groups.push(['WhatsApp · prospects',mobile.filter(c=>leads.includes(c))],['WhatsApp · klanten',mobile.filter(c=>clients.includes(c))]);
  root().innerHTML=`<section id="web-hub"><style>
  #web-hub{max-width:1080px;margin:auto;padding:12px;min-width:0;color:#22202e;background:#fff;border-radius:16px}
  html body #mainArea #web-hub .wh-line>a[href^="https://wa.me/"]{background:#086346!important;color:white!important;min-height:52px!important;touch-action:manipulation}
@@ -320,17 +328,26 @@ function webHub(){
  const field=content.firstElementChild,out=content.lastElementChild;
  function draw(){
  out.replaceChildren();
- const rows=groups[index][1].filter(c=>[c.name,c.naam,c.plaats,c.tel,c.phone,c.email].join(' ').toLowerCase().includes(field.value.trim().toLowerCase())).sort((a,b)=>String(a.name||a.naam).localeCompare(String(b.name||b.naam),'nl'));
+ const rows=groups[index][1].filter(c=>[c.name,c.naam,c.plaats,c.tel,c.phone,c.email,c.stage,c.laatstContact].join(' ').toLowerCase().includes(field.value.trim().toLowerCase())).sort((a,b)=>(index===4?Number(b.stage==='nieuw')-Number(a.stage==='nieuw'):0)||String(a.name||a.naam).localeCompare(String(b.name||b.naam),'nl'));
  if(!rows.length)out.textContent='Geen resultaten';
  for(const c of rows){
  const row=document.createElement('div');row.className='wh-row';row.innerHTML='<div class="wh-info"><b></b><br><span></span></div><div class="wh-line"></div>';
  row.querySelector('b').textContent=c.name||c.naam;
  row.querySelector('span').textContent=[c.plaats,c.phone||c.tel,c.stage,c.follow].filter(Boolean).join(' · ');
  const menu=row.lastElementChild;
- button(menu,'Dossier',()=>index===1?window.vDeal(c.id):window.vCustomer(c.id));
+ button(menu,'Dossier',()=>index===1||index===4?window.vDeal(c.id):window.vCustomer(c.id));
  const tel=String(c.phone||c.tel||'').replace(/\D/g,'').replace(/^00/,'').replace(/^04/,'324');
  if(/^324[5-9]\d{7}$/.test(tel)&&!c.waOptOut&&!c.doNotContact&&!c.optOut&&!c.unsubscribed&&!c.emailOptOut){
- const a=document.createElement('a');a.href='https://wa.me/'+tel;a.textContent='WhatsApp openen';a.target='_blank';a.rel='noopener noreferrer';menu.append(a)}
+ const a=document.createElement('a');a.href='https://wa.me/'+tel;a.textContent='WhatsApp openen';a.target='_blank';a.rel='noopener noreferrer';
+ if(index>=4){
+ const name=c.naam||c.name||'',fresh=index===4&&c.stage==='nieuw'&&!c.laatstContact&&!c.contacten?.length&&!c.contactEvents?.length;
+ const initial=index===5?'Dag, Giannis van Marleo hier. Is er nog iets dat je graag aangepast ziet aan je website?':fresh?(c.alexDraft||'Dag, ik kwam '+name+' tegen'+(c.plaats?' in '+c.plaats:'')+'. Mag ik gratis en vrijblijvend een voorbeeld maken van hoe jullie zaak er online uit zou kunnen zien? Groeten, Giannis van Marleo'):'';
+ const area=document.createElement('textarea');area.value=initial;area.placeholder='Bekijk eerst het eerdere contact in het dossier.';area.setAttribute('aria-label','Bericht voor '+name);area.style.cssText='width:100%;flex:1 0 100%;height:115px;font:16px/1.4 system-ui;padding:10px;color:#191927!important;background:white!important;border:1px solid #bbb;border-radius:10px';
+ const notice=document.createElement('p');notice.className='wh-info';notice.textContent=(c.laatstContact?'Laatste contact '+c.laatstContact+' · ':'')+'Controleer toestemming en eerdere berichten. WhatsApp niet geverifieerd.';
+ const refresh=()=>{a.href='https://wa.me/'+tel+(area.value.trim()?'?text='+encodeURIComponent(area.value.trim()):'')};area.oninput=refresh;refresh();menu.append(notice,area);
+ a.style.setProperty('order','2','important')
+ }
+ menu.append(a)}
  out.append(row)
  }}
  field.oninput=draw;draw()
