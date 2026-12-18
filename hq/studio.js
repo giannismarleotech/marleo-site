@@ -1,6 +1,15 @@
 
 // Website contact round. Keep edits in memory and only persist confirmed outcomes.
 const roundDrafts=new Map();
+function compactFilter(parent,label,buttons,onSelect){
+ const select=document.createElement('select');
+ select.className='hq-compact-filter';
+ select.setAttribute('aria-label',label);
+ buttons.forEach((b,i)=>select.add(new Option(b.textContent,String(i))));
+ select.onchange=()=>onSelect(select.selectedIndex);
+ parent.before(select);
+ return select;
+}
 function websiteRound(box,list){
  const mobile=x=>/^324[5-9]\d{7}$/.test(x.wa);
  const blocked=new Set((window.DATA.deals||[]).filter(d=>d&&(d.doNotContact||d.optOut||d.unsubscribed||d.waOptOut||d.emailOptOut||d.laatstContact||d.contacten?.length||d.contactEvents?.some?.(e=>e.direction==='in'||['sent','confirmed','delivered','read'].includes(e.status))||d.stage!=='nieuw')).map(d=>String(d.tel||'').replace(/\D/g,'').slice(-9)));
@@ -23,12 +32,16 @@ function websiteRound(box,list){
  #gsm-round .ax-tabs{margin:10px 0}#gsm-round .ax-tabs>*{justify-content:center;flex:1 1 auto}
  html body #mainArea #gsm-round .hot{background:#25172a!important;color:white!important;-webkit-text-fill-color:white!important}
  html body #mainArea #gsm-round .actions>a.hot,html body #mainArea #web-hub .wh-line>a[href^="https://wa.me/"],html body #mainArea #alex-desk .ax-tabs>a[href^="https://wa.me/"]{display:flex!important;align-items:center!important;justify-content:center!important;min-height:51px!important;background:#086346!important;color:white!important;-webkit-text-fill-color:white!important;border:0!important;font-weight:700!important;touch-action:manipulation}
- @media(max-width:680px){html body #mainArea #gsm-round .actions>a,html body #mainArea #web-hub .wh-line>a,html body #mainArea #alex-desk .ax-tabs>a[href^="https://wa.me/"]{flex:1 0 100%!important;width:100%!important;order:-1}#gsm-round .ax-flex{gap:4px}#gsm-round .ax-flex strong{order:-1;width:100%;text-align:center}#gsm-round .ax-flex button{flex:1;justify-content:center}#web-hub .wh-row .wh-line{flex:1 0 100%}}
+ @media(max-width:680px){html body #mainArea #gsm-round .actions>a.hot,html body #mainArea #web-hub .wh-line>a{flex:1 0 100%!important;width:100%!important;order:-1}#gsm-round .ax-flex{gap:4px}#gsm-round .ax-flex strong{order:-1;width:100%;text-align:center}#gsm-round .ax-flex button{flex:1;justify-content:center}#web-hub .wh-row .wh-line{flex:1 0 100%}}
  #gsm-round progress{width:100%;accent-color:#ce285b;height:7px}
  </style><h2>Websiteleads met gsm</h2><p>Werk ze één voor één af. Je kunt later terug naar een overgeslagen bedrijf.</p>
  <div class="ax-tabs">${groups.map(([l,a],j)=>'<button class="'+(group===j?'hot':'')+'" aria-pressed="'+(group===j)+'">'+l+' · '+a.length+'</button>').join('')}</div>
  <div class="round-body"></div>`;
- panel.querySelectorAll('button').forEach((b,j)=>b.onclick=()=>{group=j;show(0)});
+ const tabs=panel.querySelector('.ax-tabs');
+ function changeGroup(j){group=j;show(0)}
+ const groupsMenu=compactFilter(tabs,'Groep websiteleads',[...tabs.children],changeGroup);
+ groupsMenu.selectedIndex=group;
+ [...tabs.children].forEach((b,j)=>b.onclick=()=>changeGroup(j));
  const body=panel.lastElementChild;
  if(!x){body.textContent='Geen nieuwe gsm-leads in deze groep.';return}
  const {d,wa,draft,site,source}=x;
@@ -62,7 +75,7 @@ function websiteRound(box,list){
  (d.contactEvents??=[]).push({id:crypto.randomUUID(),dealId:d.id,direction:'out',channel:isWA?'whatsapp':'phone',status:'confirmed',address:'+'+wa,at:now.toISOString(),source:'manual',text:channel+' · handmatig bevestigd'});
  roundDrafts.delete(d.id);show(i+1);window.setStage(d.id,'gecontacteerd');
  }
- add('result','WhatsApp verstuurd ✓',()=>finish(true));add('result','Telefonisch gesproken ✓',()=>finish(false));
+ add('result','Bevestig verzending via WhatsApp',()=>finish(true));add('result','Bevestig telefoongesprek',()=>finish(false));
  }
  show();
 }
@@ -187,7 +200,7 @@ function dashboard(){
  if(!allowed()||window.VIEW!=='studio')return;
  const s=dashboardData(window.DATA||{},team?.items||[]),ready=!!team;
  if(!document.getElementById('home-dashboard')){
-  homeParts.clear();root().innerHTML=`<div id="home-dashboard"><header class="home-welcome"><div><span class="home-eyebrow">MIJN WERKRUIMTE / OVERZICHT</span><h1>Vandaag bij Marleo</h1><p>Jouw acties, websites en verkoop op één plek.</p></div><button class="home-secondary" id="home-refresh">Overzicht vernieuwen</button></header><div id="mq"><section><h2>Wat vraagt jouw aandacht?</h2><p>Open een concept of lead om het te bekijken. Er wordt niets automatisch verstuurd vanuit dit overzicht.</p><button id="open-workbench" onclick="document.getElementById(\x27ops-desk\x27).scrollIntoView({block:\x27start\x27})">Naar werkbank · klanten, scanner en Studio ↓</button><div id="mq-review"></div><div id="mq-next"></div><details><summary>Planning en afgewerkte agenttaken</summary><div id="mq-later"></div></details><details><summary>Wat hebben mijn agents gedaan?</summary><div id="mq-history"></div></details><div class="mq-actions"><button data-go="tasks">Alle taken</button><button data-go="agentcenter">Agentactiviteit</button></div></section><section><h2>Mijn websites</h2><p id="mq-count" aria-live="polite"></p><div class="mq-actions"><input type="search" aria-label="Zoek website" placeholder="Zoek klant of domein"><select aria-label="Filter op status"><option value="">Alle statussen</option><option>Controleren</option><option>Online</option><option>Geen meting</option><option>Verouderd</option><option>Pauze</option><option>Portfolio</option></select></div><div id="mq-list"></div><div class="mq-actions"><button data-go="monitor">Uptime en beheer</button><button data-go="websites">Portfolio</button></div></section><section id="ops-desk" style="grid-column:1/-1;scroll-margin-top:100px"></section></div><div id="home-summary" class="home-summary"></div><div class="home-columns"><section class="home-panel home-agenda"><header><div><h2>Overige opvolging</h2><p>Opvolgingen, open taken en resultaten om te controleren</p></div><button class="home-link" data-go="tasks">Alle taken →</button></header><div id="home-actions" class="home-list"></div></section><section class="home-panel home-agents"><header><div><h2>Je digitale team</h2><p>Je agents en hun actuele status</p></div><button class="home-link" data-go="agentcenter">Open agents →</button></header><div id="home-agent-grid" class="home-agent-grid"></div><div id="home-status" class="home-status" role="status"></div></section><section class="home-panel home-customers"><header><div><h2>Recente deals</h2><p>Bedrijven in je pipeline en hun volgende opvolging</p></div><button class="home-link" data-go="pipeline">Alle deals →</button></header><div id="home-customers"></div></section><section class="home-panel home-correspondence"><header><div><h2>Recente correspondentie</h2><p>Geregistreerde agentacties en verzendingen</p></div><button class="home-link" data-go="communication">Alle berichten →</button></header><div id="home-activity" class="home-list"></div></section><section class="home-panel home-pipeline"><header><div><h2>Je verkooppipeline</h2><p>Van eerste contact tot offerte</p></div><button class="home-link" data-go="pipeline">Open deals →</button></header><div id="home-pipeline"></div></section></div><footer class="home-footer">Statusupdates verversen automatisch. Een geplande agent is niet voortdurend aan het werk.</footer></div>`;
+  homeParts.clear();root().innerHTML=`<div id="home-dashboard"><header class="home-welcome"><div><span class="home-eyebrow">MIJN WERKRUIMTE / OVERZICHT</span><h1>Vandaag bij Marleo</h1><p>Jouw acties, websites en verkoop op één plek.</p></div><button class="home-secondary" id="home-refresh" aria-label="Overzicht vernieuwen" title="Overzicht vernieuwen">Overzicht vernieuwen</button></header><div id="mq"><section><h2>Wat vraagt jouw aandacht?</h2><p>Open een concept of lead om het te bekijken. Er wordt niets automatisch verstuurd vanuit dit overzicht.</p><button id="open-workbench" onclick="document.getElementById(\x27ops-desk\x27).scrollIntoView({block:\x27start\x27})">Naar werkbank · klanten, scanner en Studio ↓</button><div id="mq-review"></div><div id="mq-next"></div><details><summary>Planning en afgewerkte agenttaken</summary><div id="mq-later"></div></details><details><summary>Wat hebben mijn agents gedaan?</summary><div id="mq-history"></div></details><div class="mq-actions"><button data-go="tasks">Alle taken</button><button data-go="agentcenter">Agentactiviteit</button></div></section><section><h2>Mijn websites</h2><p id="mq-count" aria-live="polite"></p><div class="mq-actions"><input type="search" aria-label="Zoek website" placeholder="Zoek klant of domein"><select aria-label="Filter op status"><option value="">Alle statussen</option><option>Controleren</option><option>Online</option><option>Geen meting</option><option>Verouderd</option><option>Pauze</option><option>Portfolio</option></select></div><div id="mq-list"></div><div class="mq-actions"><button data-go="monitor">Uptime en beheer</button><button data-go="websites">Portfolio</button></div></section><section id="ops-desk" style="grid-column:1/-1;scroll-margin-top:100px"></section></div><div id="home-summary" class="home-summary"></div><div class="home-columns"><section class="home-panel home-agenda"><header><div><h2>Overige opvolging</h2><p>Opvolgingen, open taken en resultaten om te controleren</p></div><button class="home-link" data-go="tasks">Alle taken →</button></header><div id="home-actions" class="home-list"></div></section><section class="home-panel home-agents"><header><div><h2>Je digitale team</h2><p>Je agents en hun actuele status</p></div><button class="home-link" data-go="agentcenter">Open agents →</button></header><div id="home-agent-grid" class="home-agent-grid"></div><div id="home-status" class="home-status" role="status"></div></section><section class="home-panel home-customers"><header><div><h2>Recente deals</h2><p>Bedrijven in je pipeline en hun volgende opvolging</p></div><button class="home-link" data-go="pipeline">Alle deals →</button></header><div id="home-customers"></div></section><section class="home-panel home-correspondence"><header><div><h2>Recente correspondentie</h2><p>Geregistreerde agentacties en verzendingen</p></div><button class="home-link" data-go="communication">Alle berichten →</button></header><div id="home-activity" class="home-list"></div></section><section class="home-panel home-pipeline"><header><div><h2>Je verkooppipeline</h2><p>Van eerste contact tot offerte</p></div><button class="home-link" data-go="pipeline">Open deals →</button></header><div id="home-pipeline"></div></section></div><footer class="home-footer">Statusupdates verversen automatisch. Een geplande agent is niet voortdurend aan het werk.</footer></div>`;
   document.getElementById('home-dashboard').onclick=e=>{const route=e.target.closest('[data-go]'),deal=e.target.closest('[data-deal]');if(route)window.go(route.dataset.go);else if(deal)window.vDeal(deal.dataset.deal);};
   document.getElementById('home-refresh').onclick=async e=>{const b=e.currentTarget;document.getElementById("mq")._last=0;b.disabled=true;b.textContent='Bijwerken…';await loadTeam(true);if(window.VIEW==='studio')dashboard();b.disabled=false;b.textContent='Overzicht vernieuwen';};
  }
@@ -306,12 +319,12 @@ function webHub(){
  const groups=[['Nieuwe prospects',leads.filter(d=>d.stage==='nieuw')],['In opvolging',leads.filter(d=>d.stage!=='nieuw')],['Websiteklanten',clients.filter(isWeb)],['Klant zonder categorie',clients.filter(c=>!c.segment&&!isWeb(c))]];
  groups.push(['WhatsApp · prospects',mobile.filter(c=>leads.includes(c))],['WhatsApp · klanten',mobile.filter(c=>clients.includes(c))]);
  root().innerHTML=`<section id="web-hub"><style>
- #web-hub{max-width:1080px;margin:auto;padding:12px;min-width:0;color:#22202e;background:#fff;border-radius:16px}
+ #web-hub>.hq-compact-filter{display:none!important} #web-hub{max-width:1080px;margin:auto;padding:12px;min-width:0;color:#22202e;background:#fff;border-radius:16px}
  html body #mainArea #web-hub .wh-line>a[href^="https://wa.me/"]{background:#086346!important;color:white!important;min-height:52px!important;touch-action:manipulation}
  @media(max-width:680px){#web-hub .wh-row .wh-line{flex:1 0 100%!important}#web-hub .wh-line>a{flex-basis:100%!important}}
  #web-hub *{box-sizing:border-box;overflow-wrap:anywhere}
  #web-hub .wh-line{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
- html body #mainArea #web-hub .wh-line>*,html body #mainArea #web-hub .wh-search{flex:1 1 144px;display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;height:auto!important;border-radius:12px;padding:10px!important;background:#f4f3f7!important;color:#221c2a!important;-webkit-text-fill-color:currentColor!important;border:1px solid #dedbe3;font:600 15px/1.4 system-ui!important;white-space:normal!important;text-decoration:none}
+ html body #mainArea #web-hub .wh-line>:is(button,a),html body #mainArea #web-hub .wh-search{flex:1 1 144px;display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;height:auto!important;border-radius:12px;padding:10px!important;background:#f4f3f7!important;color:#221c2a!important;-webkit-text-fill-color:currentColor!important;border:1px solid #dedbe3;font:600 15px/1.4 system-ui!important;white-space:normal!important;text-decoration:none}
  html body #mainArea #web-hub .wh-line>[aria-pressed=true]{background:#321d31!important;color:white!important;border-bottom:3px solid #f76351}
  html body #mainArea #web-hub .wh-search{width:100%;text-align:left;font-size:16px!important}
  #web-hub .wh-row{border-bottom:1px solid #dedbe3;padding:16px 4px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -321,6 +334,7 @@ function webHub(){
  const hub=root().firstElementChild,content=hub.lastElementChild,tabs=hub.querySelector('.wh-tabs');
  function button(parent,title,fn){const b=document.createElement('button');b.textContent=title;b.onclick=fn;parent.append(b);return b}
  function select(index){
+ groupFilter.selectedIndex=index;
  [...tabs.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(index===j)));
  content.innerHTML='<header></header>';
  if(index===0){prospectDesk(content,groups[0][1]);return}
@@ -342,7 +356,7 @@ function webHub(){
  if(index>=4){
  const name=c.naam||c.name||'',fresh=index===4&&c.stage==='nieuw'&&!c.laatstContact&&!c.contacten?.length&&!c.contactEvents?.length;
  const initial=index===5?'Dag, Giannis van Marleo hier. Is er nog iets dat je graag aangepast ziet aan je website?':fresh?(c.alexDraft||'Dag, ik kwam '+name+' tegen'+(c.plaats?' in '+c.plaats:'')+'. Mag ik gratis en vrijblijvend een voorbeeld maken van hoe jullie zaak er online uit zou kunnen zien? Groeten, Giannis van Marleo'):'';
- const area=document.createElement('textarea');area.value=initial;area.placeholder='Bekijk eerst het eerdere contact in het dossier.';area.setAttribute('aria-label','Bericht voor '+name);area.style.cssText='width:100%;flex:1 0 100%;height:115px;font:16px/1.4 system-ui;padding:10px;color:#191927!important;background:white!important;border:1px solid #bbb;border-radius:10px';
+ const area=document.createElement('textarea');area.value=initial;area.placeholder='Bekijk eerst het eerdere contact in het dossier.';area.setAttribute('aria-label','Bericht voor '+name);area.style.cssText='width:100%;flex:1 0 100%;height:115px;font:16px/1.4 system-ui;padding:10px;color:var(--ph-ink,#191927);background:var(--ph-panel,white);border:1px solid var(--ph-edge,#bbb);border-radius:10px';
  const notice=document.createElement('p');notice.className='wh-info';notice.textContent=(c.laatstContact?'Laatste contact '+c.laatstContact+' · ':'')+'Controleer toestemming en eerdere berichten. WhatsApp niet geverifieerd.';
  const refresh=()=>{a.href='https://wa.me/'+tel+(area.value.trim()?'?text='+encodeURIComponent(area.value.trim()):'')};area.oninput=refresh;refresh();menu.append(notice,area);
  a.style.setProperty('order','2','important')
@@ -352,9 +366,17 @@ function webHub(){
  }}
  field.oninput=draw;draw()
  }
- groups.forEach(([label,rows],i)=>button(tabs,label+' · '+rows.length,()=>select(i)));select(0)
+ groups.forEach(([label,rows],i)=>button(tabs,label+' · '+rows.length,()=>select(i)));
+ const groupFilter=compactFilter(tabs,'Groep websites',[...tabs.children],select);
+ select(0)
 }
 
+const quickIcons={
+ 'E-mail opstellen':'M3 5H21V19H3Z M3 6L12 13 21 6',
+ 'Bellen':'M6 3H4Q2.5 3 3 6C4 14 10 20 18 21Q21 21.5 21 20V16L16 14 14 16Q10 14 8 10L10 8 8 3Z',
+ 'WhatsApp openen':'M4 17A9.5 9.5 0 1 1 8 21L2 22Z M8 8Q8 14 16 16M8 8L10 10M16 16L14 14',
+ 'Dossier':'M2 6Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z M3 10H21'
+};
 function prospectDesk(custom,subset){
  const host=custom||root().querySelector('#home-dashboard,#sales-board');if(!host||!allowed())return;
  const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Brussels'}),today=fmt.format(new Date());
@@ -398,6 +420,13 @@ html body #mainArea #alex-desk .ax-tag{background:#ffede7!important;color:#81241
 html body #mainArea #alex-desk :is(h3,p,b,strong,button,a,summary,.ax-text){white-space:normal!important;overflow-wrap:anywhere!important;max-width:100%;height:auto!important;opacity:1!important;-webkit-text-fill-color:currentColor!important}
 html body #mainArea #alex-desk .ax-text{white-space:pre-line!important}
 @media(max-width:650px){html body #mainArea #alex-desk input{font-size:16px!important}html body #mainArea #alex-desk :is(button,a){min-height:44px!important;padding:9px!important}}
+ #mainArea #alex-desk button.ax-more,#mainArea #alex-desk .hq-compact-filter{display:none!important}
+ #alex-desk .ax-contact{display:flex;gap:3px 12px;flex-wrap:wrap}
+ #alex-desk .ax-contact span{min-width:0}
+ #alex-desk .ax-quick,#alex-desk .ax-other{margin-top:8px}
+ #alex-desk .ax-quick svg{flex:none}
+ html body #mainArea #alex-desk .ax-quick a[href^="https://wa.me/"]{background:#076044!important;color:white!important}
+
  #alex-desk{grid-column:1/-1;min-width:0;margin:16px 0 24px;padding:clamp(12px,2vw,24px);background:#fff;border:1px solid #dcdce5;border-radius:18px;color:#191928;line-height:1.5;font-size:15px;box-shadow:0 6px 24px #19192808}
  #alex-desk.ax-fold>:is(p,.ax-tabs,.ax-list),#alex-desk.ax-fold input{display:none!important} #alex-desk *{box-sizing:border-box;letter-spacing:normal;text-transform:none;overflow-wrap:anywhere}
  #alex-desk :is(.ax-flex,.ax-tabs){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -416,17 +445,20 @@ html body #mainArea #alex-desk .ax-text{white-space:pre-line!important}
  #alex-desk .ax-text{white-space:pre-line;background:#fff;border-left:3px solid #e74965;padding:12px;color:#242133}
  #alex-desk .ax-brand{background:linear-gradient(100deg,#ff9038,#ee3275);height:4px;width:62px;border-radius:5px;margin-bottom:10px}
  @media(max-width:650px){#alex-desk .ax-tabs>*{flex:1 1 43%;justify-content:center}#alex-desk input{width:100%}#alex-desk article{padding:11px}}
- </style><div class="ax-brand"></div><div class="ax-flex"><h2>Prospects van Alex</h2><button class="ax-hide" aria-expanded="true">Inklappen</button><input type="search" placeholder="Bedrijf, regio, e-mail of nummer" aria-label="Zoek open prospects"></div>
- <p>Dagselectie om 08.00 uur · ${list.filter(x=>x.day===today&&x.d.kanaal==='Dagselectie').length} vandaag nog open. Kies een groep en controleer je bericht vóór verzending.</p>
+ </style><div class="ax-brand"></div><div class="ax-flex"><h2>Prospects van Alex</h2><button class="ax-hide" aria-expanded="true">Inklappen</button><input type="search" placeholder="Zoek bedrijf, regio of gsm" aria-label="Zoek op bedrijf, regio, e-mail of nummer"></div>
+ <p class="ax-today">08.00 · ${list.filter(x=>x.day===today&&x.d.kanaal==='Dagselectie').length} open in de dagselectie</p>
  <div class="ax-tabs">${filters.map(([id,label,test])=>`<button data-tab="${id}">${label} · ${list.filter(test).length}</button>`).join('')}</div>
  <p aria-live="polite"></p><div class="ax-list"></div>`;
+ const filterPicker=compactFilter(box.querySelector(':scope > .ax-tabs'),'Filter prospects',[...box.querySelectorAll('[data-tab]')],i=>choose(filters[i][0]));
  const hide=box.querySelector(".ax-hide");hide.onclick=()=>{const folded=box.classList.toggle("ax-fold");hide.textContent=folded?"Prospects tonen":"Inklappen";hide.setAttribute("aria-expanded",String(!folded))};if(box.classList.contains("ax-fold")){box.classList.remove("ax-fold");hide.click()};
  const search=box.querySelector('input'),out=box.querySelector('.ax-list');search.value=state.q;
  function draw(){
+ filterPicker.selectedIndex=filters.findIndex(f=>f[0]===state.filter);
  const [,label,test]=filters.find(f=>f[0]===state.filter);
  box.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===state.filter)));
  const rows=list.filter(x=>test(x)&&[x.d.naam,x.d.contact,x.d.plaats,x.d.cat,x.d.tel,x.phone,x.d.email,x.site].join(' ').toLowerCase().includes(state.q.trim().toLowerCase()));
- box.querySelector('[aria-live]').textContent=label+' · '+rows.length+' resultaten'+(state.filter==='none'?' · Alleen expliciet bevestigd. Kijk ook bij “Geen site gevonden”.':state.filter==='notfound'?' · Alex vond bij controle geen eigen website. Vraag dit eerst na.':'');
+ box.querySelector('[aria-live]').textContent=label+' · '+rows.length+(rows.length===1?' resultaat':' resultaten')+(state.filter==='none'?' · Alleen expliciet bevestigd. Kijk ook bij “Geen site gevonden”.':state.filter==='notfound'?' · Alex vond bij controle geen eigen website. Vraag dit eerst na.':'');
+ box.querySelector('[aria-live]').classList.toggle('ax-repeated',!state.q.trim()&&!['none','notfound'].includes(state.filter));
  out.replaceChildren();
  if(!rows.length)out.innerHTML='<p>Geen prospects in deze selectie. Bekijk alle open dossiers of pas je zoekterm aan.</p>';
  rows.slice(0,state.limit).forEach(({d,site,source,type,day,phone,wa,draft,due,fresh})=>{
@@ -435,27 +467,47 @@ html body #mainArea #alex-desk .ax-text{white-space:pre-line!important}
  const next=d.volgendeActie||(due?'Neem opnieuw contact op':!fresh?'Bekijk de contactgeschiedenis':!email&&!phone?'Vul contactgegevens aan':type==='check'||type==='notfound'?'Vraag na of er een eigen website is':draft?'Lees het concept en kies je kanaal':'Bekijk de bron en schrijf een persoonlijk bericht');
  el.innerHTML=`<div class="ax-flex"><h3>${E(d.naam)||'Naam ontbreekt'}</h3><span class="ax-tag">${types[type]}</span></div>
  <p>${[d.contact,d.cat,d.plaats,day===today?'Vandaag':day,d.kanaal].filter(Boolean).map(E).join(' · ')}</p>
- <div><b>${E(d.tel)||'Geen telefoon'}</b> · ${E(d.email)||'Geen e-mailadres'}</div>
+ <div class="ax-contact"><b>${E(d.tel)||'Geen telefoon'}</b><span>${E(d.email)||'Geen e-mailadres'}</span></div>
  <p>${E(d.alexReason||String(d.note||'').match(/^Mogelijke toepassing:\s*([^\n]*?)\s*Bron:/i)?.[1])}</p>
  <strong>Volgende stap · ${E(next)} ${E(d.follow)}</strong>
  ${draft&&fresh?'<details><summary>Concept van Alex bekijken</summary><p class="ax-text">'+E(draft)+'</p></details>':''}
- <div class="ax-tabs" style="margin-top:10px"></div>`;
- const bar=el.lastElementChild;
- function action(label,fn,primary=false){const b=document.createElement(typeof fn==='string'?'a':'button');b.textContent=label;if(typeof fn==='string'){b.href=fn;b.target='_blank';b.rel='noopener noreferrer'}else b.onclick=fn;if(primary)b.className='ax-main';bar.append(b)}
+ <div class="ax-tabs ax-quick"></div>
+ <button type="button" class="ax-more" aria-expanded="false">Meer acties</button>
+ <div class="ax-tabs ax-other"></div>`;
+ const more=el.querySelector('.ax-more');
+ more.onclick=()=>{
+  const show=more.getAttribute('aria-expanded')!=='true';
+  more.setAttribute('aria-expanded',String(show));
+  more.textContent=show?'Minder acties':'Meer acties';
+ };
+ let bar=el.querySelector('.ax-quick');
+ function action(label,fn,primary=false){const b=document.createElement(typeof fn==='string'?'a':'button');b.textContent=label;if(typeof fn==='string'){b.href=fn;b.target='_blank';b.rel='noopener noreferrer'}else b.onclick=fn;if(primary)b.className='ax-main';
+ if(bar.classList.contains('ax-quick')){
+  const path=quickIcons[label];
+  if(path){
+   b.innerHTML='<svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
+   const caption=document.createElement('span');
+   caption.textContent=label.split(' ')[0];b.append(caption);b.setAttribute('aria-label',label);
+  }
+ }
+ bar.append(b)}
  if(email)action('E-mail opstellen',()=>window.mMail({to:d.email,dealId:d.id,subject:(type==='crm'?'Een idee voor ':'Website voor ')+(d.naam||'jullie bedrijf'),text:fresh?draft:''}),true);
  if(mobile)action('WhatsApp openen','https://wa.me/'+wa+'?text='+encodeURIComponent(fresh?draft:''),!email);
  if(phone.length>=8)action('Bellen','tel:'+(String(d.tel).trim().startsWith('+')?'+'+phone:String(d.tel).replace(/\D/g,'')));
+ action('Dossier',()=>window.vDeal(d.id));
+ bar=el.querySelector('.ax-other');
  if(site)action('Website',site);if(source)action('Bron',source);
- action('Dossier',()=>window.vDeal(d.id));action('Gegevens wijzigen',()=>window.mDeal(d.id));
+ action('Gegevens wijzigen',()=>window.mDeal(d.id));
  action('Opvolging plannen',()=>window.setVolgende(d.id));
  if(type!=='crm')action('Voorbeeld maken',()=>window.mDemo(d.id));
  action('Offerte maken',()=>{window.mInvoice();const t=document.getElementById('i_type');if(t){t.value='offerte';t.dispatchEvent(new Event('change'));const c=document.getElementById('i_cust');const client=d.customerId&&window.customer?.(d.customerId),q=document.getElementById('i_cust_q');if(client&&c&&q){c.value=d.customerId;q.value=client.name}else t.closest('.frow')?.insertAdjacentHTML('beforebegin','<p>Kies eerst de juiste klant voor '+E(d.naam)+'.</p>')}});
- if(mobile)el.insertAdjacentHTML('beforeend','<p>Gsm-nummer · WhatsApp niet geverifieerd. Openen registreert geen verzending.</p>');
+ if(mobile)more.insertAdjacentHTML('beforebegin','<p class="ax-hint">WhatsApp niet geverifieerd. Openen verstuurt niets.</p>');
  out.append(el);
  });
  if(rows.length>state.limit){const b=document.createElement('button');b.textContent='Meer tonen ('+(rows.length-state.limit)+')';b.onclick=()=>{state.limit+=10;draw()};out.append(b)}
  }
- box.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{state.filter=b.dataset.tab;state.limit=3;draw()});
+ function choose(key){state.filter=key;state.limit=3;draw()}
+ box.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>choose(b.dataset.tab));
  search.oninput=()=>{state.q=search.value;state.limit=4;draw()};draw();
  if(custom||host.id==='sales-board')websiteRound(box,list);
  if(host.id==='sales-board'){const open=document.createElement('button');open.textContent='Alle websiteklanten →';open.onclick=()=>window.go('webhub');box.prepend(open)}

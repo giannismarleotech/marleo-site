@@ -89,7 +89,7 @@ if(admin()&&document.getElementById('navmenu').children.length)window.buildMenu(
 })();
 
 // Load shared workspace improvements for the existing HQ shell.
-import("./workspace.js?v=20261209-mobile8");
+import("./workspace.js?v=20261218-pocket");
 
 import("./sync-dashboard.js?v=storage-quota-20261123");
 
