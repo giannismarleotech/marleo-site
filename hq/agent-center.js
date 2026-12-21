@@ -110,4 +110,4 @@ new MutationObserver(syncThemeLabel).observe(document.getElementById("sidebar")|
 
 
 
-import './studio.js?v=20261218-pocket';
+import './studio.js?v=20261221-waoffer';

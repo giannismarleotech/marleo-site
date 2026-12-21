@@ -1,5 +1,5 @@
-import {naturalDraft} from './outreach-copy.mjs?v=20261211-language17';
-import {messageLanguage,attachLanguage,openWhatsApp} from './whatsapp-language.js?v=20261211-language17';
+import {naturalDraft} from './outreach-copy.mjs?v=20261221-waoffer';
+import {messageLanguage,attachLanguage,openWhatsApp} from './whatsapp-language.js?v=20261221-waoffer';
 /* Shared European search location and outreach defaults. No messages are sent. */
 export const countries={BE:'België',NL:'Netherlands',DE:'Germany',FR:'France',LU:'Luxembourg',GB:'United Kingdom',IE:'Ireland',ES:'Spain',PT:'Portugal',IT:'Italy',AT:'Austria',CH:'Switzerland',DK:'Denmark',SE:'Sweden',NO:'Norway',FI:'Finland',IS:'Iceland',PL:'Poland',CZ:'Czechia',SK:'Slovakia',HU:'Hungary',RO:'Romania',BG:'Bulgaria',GR:'Greece',CY:'Cyprus',MT:'Malta',SI:'Slovenia',HR:'Croatia',EE:'Estonia',LV:'Latvia',LT:'Lithuania',AL:'Albania',AD:'Andorra',BA:'Bosnia and Herzegovina',BY:'Belarus',XK:'Kosovo',LI:'Liechtenstein',MD:'Moldova',MC:'Monaco',ME:'Montenegro',MK:'North Macedonia',RU:'Russia',SM:'San Marino',RS:'Serbia',TR:'Türkiye',UA:'Ukraine',VA:'Vatican City',AM:'Armenia',AZ:'Azerbaijan',GE:'Georgia'};
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();

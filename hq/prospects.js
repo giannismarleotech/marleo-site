@@ -84,12 +84,13 @@ export function leadActions(r,edit,refresh){
  const digits=phone.replace(/\D/g,'');
  const intl=phone.startsWith('+')?digits:digits.startsWith('00')?digits.slice(2):digits.startsWith('0')&&(!p.countryCode||p.countryCode==='BE')?'32'+digits.slice(1):digits;
  if(/^\+?[\d ()./-]+$/.test(phone)&&/^\d{8,15}$/.test(intl)){
-  if(!deal?.waOptOut&&!r.waOptOut)action('WhatsApp',()=>{
+  if(![deal,r].some(x=>x&&(x.waOptOut||x.doNotContact||x.unsubscribed||x.optOut||x.emailOptOut)))action('WhatsApp',()=>{
    const wa=window.MarleoMessageLanguage;
    if(!wa)return toast('WhatsApp wordt nog geladen. Probeer opnieuw.',true);
    const services=p.services||[];
    const segment=deal?.segment||(services.includes('Website')?'web':'crm');
-   wa.openWhatsApp({id:r.id,naam:r.company,tel:phone,contact:p.contact,cat:p.sector,segment,language:r.language,countryCode:r.countryCode},{
+   wa.openWhatsApp({id:r.id,naam:r.company,tel:phone,contact:p.contact,cat:p.sector,segment,language:r.language,countryCode:r.countryCode,
+    plaats:p.city,stage:deal?.stage,laatstContact:deal?.laatstContact,contacten:deal?.contacten,contactEvents:deal?.contactEvents,alexType:deal?.alexType,alexDraft:deal?.alexDraft,relationship:r.relationship==='client'||window.MarleoDirectory?.customer(r)?'client':r.relationship},{
     phoneDigits:intl,onOpen:text=>{if(deal)window.MarleoContacts?.pending(deal,'whatsapp',text);}
    });
   },true);

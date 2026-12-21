@@ -1,3 +1,45 @@
+import {websiteProposal} from './outreach-copy.mjs?v=20261221-waoffer';
+import {messageLanguage,attachLanguage} from './whatsapp-language.js?v=20261221-waoffer';
+
+const isWebsite=d=>!['it','crm','ai','large'].includes(d.segment)&&d.alexType!=='crm'&&(['web','website','websites'].includes(d.segment)||d.services?.some?.(s=>/^website\b/i.test(s?.name||s)));
+const waNumber=d=>String(d.phone||d.tel||'').replace(/\D/g,'').replace(/^00/,'').replace(/^04/,'324');
+const blockedContact=d=>d.waOptOut||d.doNotContact||d.optOut||d.unsubscribed||d.emailOptOut||/geen interesse|niet meer contacteren|afgemeld/i.test(String(d.note||''));
+const uncontacted=d=>d.stage==='nieuw'&&!d.laatstContact&&!d.contacten?.length&&!d.contactEvents?.some?.(e=>e.direction==='in'||['sent','confirmed','delivered','read','opened'].includes(e.status));
+function audience(){
+ const customers=(window.DATA.customers||[]).filter(Boolean);
+ const deals=(window.DATA.deals||[]).filter(Boolean);
+ const clients=customers.filter(c=>c.type==='klant');
+ const members=new Set(clients.map(c=>c.id).filter(Boolean));
+ const excluded=new Set([...customers,...deals].filter(blockedContact).map(waNumber).filter(Boolean));
+ const previous=new Set([...clients,...deals.filter(d=>!uncontacted(d))].map(waNumber).filter(Boolean));
+ return {
+  blocked:d=>blockedContact(d)||excluded.has(waNumber(d)),
+  eligible:d=>isWebsite(d)&&uncontacted(d)&&!members.has(d.customerId)&&!previous.has(waNumber(d))&&d.relationship!=='client'&&d.type!=='klant'
+ };
+}
+function proposal(d,lang=messageLanguage(d)){
+ return roundDrafts.get(d.id)?.[lang]??websiteProposal(d,lang,window.DATA?.products||[]);
+}
+// Keep unsent edits local. Every visible shortcut for this deal must match the editor.
+function bindProposal(area,link,d,number){
+ const id=String(d.id);
+ const update=()=>{
+  const texts=roundDrafts.get(d.id)||{};
+  texts[picker?.value||messageLanguage(d)]=area.value;
+  roundDrafts.set(d.id,texts);
+  link.href='https://wa.me/'+number+'?text='+encodeURIComponent(area.value.trim());
+  for(const node of document.querySelectorAll('[data-wa-preview]')){
+   if(node.dataset.waPreview!==id)continue;
+   if(node.tagName==='A')node.href=link.href;
+   else node.textContent=area.value;
+  }
+ };
+ area.value=proposal(d);
+ link.href='https://wa.me/'+number+'?text='+encodeURIComponent(area.value.trim());
+ area.oninput=update;
+ const picker=attachLanguage(area,d,{getText:lang=>proposal(d,lang)});
+ if(picker)picker.parentElement.style.cssText='display:block;width:100%;margin:4px 0;font-weight:600';
+}
 
 // Website contact round. Keep edits in memory and only persist confirmed outcomes.
 const roundDrafts=new Map();
@@ -12,8 +54,8 @@ function compactFilter(parent,label,buttons,onSelect){
 }
 function websiteRound(box,list){
  const mobile=x=>/^324[5-9]\d{7}$/.test(x.wa);
- const blocked=new Set((window.DATA.deals||[]).filter(d=>d&&(d.doNotContact||d.optOut||d.unsubscribed||d.waOptOut||d.emailOptOut||d.laatstContact||d.contacten?.length||d.contactEvents?.some?.(e=>e.direction==='in'||['sent','confirmed','delivered','read'].includes(e.status))||d.stage!=='nieuw')).map(d=>String(d.tel||'').replace(/\D/g,'').slice(-9)));
- const seen=new Set(),rows=list.filter(x=>x.fresh&&x.d.segment==='web'&&mobile(x)&&!blocked.has(x.wa.slice(-9))&&!seen.has(x.wa)&&seen.add(x.wa));
+ const recipients=audience();
+ const seen=new Set(),rows=list.filter(x=>x.fresh&&mobile(x)&&!recipients.blocked(x.d)&&recipients.eligible(x.d)&&!seen.has(x.wa)&&seen.add(x.wa));
  const groups=[['Geen site gevonden',rows.filter(x=>['notfound','none'].includes(x.type))],['Site verbeteren',rows.filter(x=>x.type==='improve')],['Overige',rows.filter(x=>!['notfound','none','improve'].includes(x.type))]];
  const panel=document.createElement('div');panel.id='gsm-round';box.querySelector('.ax-brand').after(panel);
  let group=groups.findIndex(g=>g[1].length);if(group<0)group=0;
@@ -28,7 +70,7 @@ function websiteRound(box,list){
  panel.innerHTML=`<style>
  #gsm-round{border-bottom:1px solid #dcdce5;padding-bottom:18px;margin-bottom:20px;min-width:0}
  #gsm-round :is(select,textarea){display:block!important;background:#fff!important;color:#191928!important;-webkit-text-fill-color:#191928!important;border:1px solid #aaaaba!important;border-radius:10px;width:100%!important;max-width:100%;font:16px/1.45 system-ui!important;padding:10px!important;margin:8px 0 12px}
- #gsm-round textarea{height:145px!important;resize:vertical}
+ #gsm-round textarea{height:clamp(280px,44vh,420px)!important;box-sizing:border-box;resize:vertical}
  #gsm-round .ax-tabs{margin:10px 0}#gsm-round .ax-tabs>*{justify-content:center;flex:1 1 auto}
  html body #mainArea #gsm-round .hot{background:#25172a!important;color:white!important;-webkit-text-fill-color:white!important}
  html body #mainArea #gsm-round .actions>a.hot,html body #mainArea #web-hub .wh-line>a[href^="https://wa.me/"],html body #mainArea #alex-desk .ax-tabs>a[href^="https://wa.me/"]{display:flex!important;align-items:center!important;justify-content:center!important;min-height:51px!important;background:#086346!important;color:white!important;-webkit-text-fill-color:white!important;border:0!important;font-weight:700!important;touch-action:manipulation}
@@ -47,7 +89,7 @@ function websiteRound(box,list){
  const {d,wa,draft,site,source}=x;
  body.innerHTML=`<div class="ax-flex"><button>← Vorige</button><strong>${i+1} van ${n}</strong><button>Volgende →</button></div><progress value="${i+1}" max="${n}"></progress>
  <select aria-label="Kies een bedrijf"></select><h3></h3><p></p><strong></strong><div class="ax-tabs links"></div>
- <label>Persoonlijk bericht<textarea aria-label="Persoonlijk bericht" placeholder="Schrijf hier je bericht"></textarea></label>
+ <label for="wa-round-text">Websitevoorstel voor WhatsApp</label><textarea id="wa-round-text" aria-label="Persoonlijk bericht" placeholder="Schrijf hier je bericht"></textarea>
  <div class="ax-tabs actions"></div><p>WhatsApp is niet geverifieerd. Openen verstuurt niets. Bevestig hieronder alleen wat je echt hebt gedaan.</p>
  <div class="ax-tabs result"></div><p role="status"></p>`;
  const [prev,next]=body.querySelectorAll('button');prev.onclick=()=>show(i-1);next.onclick=()=>show(i+1);prev.disabled=next.disabled=n===1;
@@ -55,16 +97,15 @@ function websiteRound(box,list){
  body.querySelector('h3').textContent=[d.naam,d.plaats,d.cat].filter(Boolean).join(' · ');
  body.querySelector('p').textContent=d.alexReason||label;
  body.querySelector('p + strong').textContent=d.tel;
- const field=body.querySelector('textarea');field.value=roundDrafts.get(id)??draft;
+ const field=body.querySelector('textarea');
  function add(cls,title,action){
  const el=document.createElement(typeof action==='string'?'a':'button');el.textContent=title;
  if(typeof action==='string'){el.href=action;el.target='_blank';el.rel='noopener noreferrer'}else el.onclick=action;
  body.querySelector('.'+cls).append(el);return el}
  if(source)add('links','Bron',source);if(site)add('links','Website',site);add('links','Dossier',()=>window.vDeal(d.id));
  const waLink=add('actions','WhatsApp openen','https://wa.me/'+wa);waLink.className='hot';
- function update(){waLink.href='https://wa.me/'+wa+'?text='+encodeURIComponent(field.value.trim())}
- update();field.oninput=()=>{roundDrafts.set(id,field.value);update()};
- add('actions','Bellen','tel:+'+wa);if(d.email)add('actions','E-mail opstellen',()=>window.mMail({to:d.email,dealId:d.id,subject:'Website voor '+d.naam,text:field.value}));
+ bindProposal(field,waLink,d,wa);
+ add('actions','Bellen','tel:+'+wa);if(d.email)add('actions','E-mail opstellen',()=>window.mMail({to:d.email,dealId:d.id,subject:'Website voor '+d.naam,text:draft}));
  add('actions','Kopiëren',async()=>{try{await navigator.clipboard.writeText(field.value);body.lastElementChild.textContent='Bericht gekopieerd.'}catch{field.select();body.lastElementChild.textContent='Kopieer de geselecteerde tekst.'}});
  function finish(isWA){
  if(!allowed()||!window.DATA.deals.includes(d)||d.stage!=='nieuw'||d.laatstContact||d.doNotContact||d.optOut||d.unsubscribed||d.waOptOut||d.emailOptOut){window.go('pipeline');return}
@@ -307,14 +348,12 @@ function webHub(){
  if(!allowed())return;
  const clients=(window.DATA.customers||[]).filter(c=>c&&c.type==='klant'&&!/^testbedrijf$/i.test(c.name||''));
  const linked=new Set(clients.map(c=>c.id));
- const isWeb=c=>['web','website','websites'].includes(c.segment)||c.services?.some?.(s=>/^website\b/i.test(s.name));
+ const isWeb=isWebsite;
  const leads=(window.DATA.deals||[]).filter(d=>d&&isWeb(d)&&!linked.has(d.customerId)&&!['gewonnen','verloren'].includes(d.stage));
- const phoneNr=c=>String(c.phone||c.tel||'').replace(/\D/g,'').replace(/^00/,'').replace(/^04/,'324');
- const blocked=c=>c.waOptOut||c.doNotContact||c.optOut||c.unsubscribed||c.emailOptOut||/geen interesse|niet meer contacteren|afgemeld/i.test(String(c.note||''));
- const deny=new Set([...(window.DATA.customers||[]),...(window.DATA.deals||[])].filter(c=>c&&blocked(c)).map(phoneNr));
+ const phoneNr=waNumber,recipients=audience();
  const seen=new Set(),mobile=[];
  for(const c of [...clients.filter(isWeb),...leads]){
- const nr=phoneNr(c);if(!/^324[5-9]\d{7}$/.test(nr)||deny.has(nr)||seen.has(nr))continue;
+ const nr=phoneNr(c);if(!/^324[5-9]\d{7}$/.test(nr)||recipients.blocked(c)||seen.has(nr))continue;
  seen.add(nr);mobile.push(c)}
  const groups=[['Nieuwe prospects',leads.filter(d=>d.stage==='nieuw')],['In opvolging',leads.filter(d=>d.stage!=='nieuw')],['Websiteklanten',clients.filter(isWeb)],['Klant zonder categorie',clients.filter(c=>!c.segment&&!isWeb(c))]];
  groups.push(['WhatsApp · prospects',mobile.filter(c=>leads.includes(c))],['WhatsApp · klanten',mobile.filter(c=>clients.includes(c))]);
@@ -351,15 +390,18 @@ function webHub(){
  const menu=row.lastElementChild;
  button(menu,'Dossier',()=>index===1||index===4?window.vDeal(c.id):window.vCustomer(c.id));
  const tel=String(c.phone||c.tel||'').replace(/\D/g,'').replace(/^00/,'').replace(/^04/,'324');
- if(/^324[5-9]\d{7}$/.test(tel)&&!c.waOptOut&&!c.doNotContact&&!c.optOut&&!c.unsubscribed&&!c.emailOptOut){
+ if(/^324[5-9]\d{7}$/.test(tel)&&!recipients.blocked(c)){
  const a=document.createElement('a');a.href='https://wa.me/'+tel;a.textContent='WhatsApp openen';a.target='_blank';a.rel='noopener noreferrer';
  if(index>=4){
- const name=c.naam||c.name||'',fresh=index===4&&c.stage==='nieuw'&&!c.laatstContact&&!c.contacten?.length&&!c.contactEvents?.length;
- const initial=index===5?'Dag, Giannis van Marleo hier. Is er nog iets dat je graag aangepast ziet aan je website?':fresh?(c.alexDraft||'Dag, ik kwam '+name+' tegen'+(c.plaats?' in '+c.plaats:'')+'. Mag ik gratis en vrijblijvend een voorbeeld maken van hoe jullie zaak er online uit zou kunnen zien? Groeten, Giannis van Marleo'):'';
- const area=document.createElement('textarea');area.value=initial;area.placeholder='Bekijk eerst het eerdere contact in het dossier.';area.setAttribute('aria-label','Bericht voor '+name);area.style.cssText='width:100%;flex:1 0 100%;height:115px;font:16px/1.4 system-ui;padding:10px;color:var(--ph-ink,#191927);background:var(--ph-panel,white);border:1px solid var(--ph-edge,#bbb);border-radius:10px';
+ const name=c.naam||c.name||'',fresh=index===4&&recipients.eligible(c);
+
+ const area=document.createElement('textarea');area.placeholder='Bekijk eerst het eerdere contact in het dossier.';area.setAttribute('aria-label','Bericht voor '+name);area.style.cssText='width:100%;flex:1 0 100%;height:clamp(245px,40vh,385px);font:16px/1.4 system-ui;padding:10px;color:var(--ph-ink,#191927);background:var(--ph-panel,white);border:1px solid var(--ph-edge,#bbb);border-radius:10px';
  const notice=document.createElement('p');notice.className='wh-info';notice.textContent=(c.laatstContact?'Laatste contact '+c.laatstContact+' · ':'')+'Controleer toestemming en eerdere berichten. WhatsApp niet geverifieerd.';
- const refresh=()=>{a.href='https://wa.me/'+tel+(area.value.trim()?'?text='+encodeURIComponent(area.value.trim()):'')};area.oninput=refresh;refresh();menu.append(notice,area);
+ const refresh=()=>{a.href='https://wa.me/'+tel+(area.value.trim()?'?text='+encodeURIComponent(area.value.trim()):'')};menu.append(notice,area);
+ if(fresh||index===5)bindProposal(area,a,c,tel);else area.oninput=refresh;
  a.style.setProperty('order','2','important')
+ }else if(index===2){
+  a.href+='?text='+encodeURIComponent(proposal(c));
  }
  menu.append(a)}
  out.append(row)
@@ -383,6 +425,7 @@ function prospectDesk(custom,subset){
  const date=n=>Number(n)>0&&Number.isFinite(new Date(+n).getTime())?fmt.format(+n):'';
  const link=v=>{try{const u=new URL(v);return /^https?:$/.test(u.protocol)?u.href:''}catch{return ''}};
  const types={none:'Zonder website · bevestigd',notfound:'Geen site gevonden',improve:'Site verbeteren',crm:'CRM / IT / AI',check:'Website controleren',existing:'Website aanwezig'};
+ const recipients=audience();
  const list=(subset||window.DATA?.deals||[]).filter(d=>d&&!['gewonnen','verloren'].includes(d.stage)&&!d.doNotContact&&!d.optOut&&!d.unsubscribed&&!d.waOptOut&&!d.emailOptOut).map(d=>{
  const note=String(d.note||''),source=link(d.alexSource||note.match(/Bron:\s*(https?:\/\/\S+)/i)?.[1]),site=link(window.pipelineWebsite?.(d)||d.website);
  const type=['crm','it','ai'].includes(d.segment)?'crm':source&&d.alexReason&&['none','notfound','improve','crm'].includes(d.alexType)&&!(site&&['none','notfound'].includes(d.alexType))?d.alexType:site?'existing':'check';
@@ -463,14 +506,17 @@ html body #mainArea #alex-desk .ax-text{white-space:pre-line!important}
  if(!rows.length)out.innerHTML='<p>Geen prospects in deze selectie. Bekijk alle open dossiers of pas je zoekterm aan.</p>';
  rows.slice(0,state.limit).forEach(({d,site,source,type,day,phone,wa,draft,due,fresh})=>{
  const el=document.createElement('article'),E=v=>esc(String(v||''));
- const email=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(d.email||''),mobile=/^324\d{8}$/.test(wa);
+ const email=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(d.email||''),mobile=/^324\d{8}$/.test(wa)&&!recipients.blocked(d);
+ const showOffer=mobile&&fresh&&type!=='crm'&&recipients.eligible(d);
+ const waText=showOffer?proposal(d):fresh&&(!isWebsite(d)||type==='crm')?draft:'';
  const next=d.volgendeActie||(due?'Neem opnieuw contact op':!fresh?'Bekijk de contactgeschiedenis':!email&&!phone?'Vul contactgegevens aan':type==='check'||type==='notfound'?'Vraag na of er een eigen website is':draft?'Lees het concept en kies je kanaal':'Bekijk de bron en schrijf een persoonlijk bericht');
  el.innerHTML=`<div class="ax-flex"><h3>${E(d.naam)||'Naam ontbreekt'}</h3><span class="ax-tag">${types[type]}</span></div>
  <p>${[d.contact,d.cat,d.plaats,day===today?'Vandaag':day,d.kanaal].filter(Boolean).map(E).join(' · ')}</p>
  <div class="ax-contact"><b>${E(d.tel)||'Geen telefoon'}</b><span>${E(d.email)||'Geen e-mailadres'}</span></div>
  <p>${E(d.alexReason||String(d.note||'').match(/^Mogelijke toepassing:\s*([^\n]*?)\s*Bron:/i)?.[1])}</p>
  <strong>Volgende stap · ${E(next)} ${E(d.follow)}</strong>
- ${draft&&fresh?'<details><summary>Concept van Alex bekijken</summary><p class="ax-text">'+E(draft)+'</p></details>':''}
+ ${showOffer?'<details><summary>WhatsApp-voorstel bekijken</summary><p class="ax-text" data-wa-preview="'+E(d.id)+'">'+E(waText)+'</p></details>':''}
+ ${draft&&fresh&&(!showOffer||email)?'<details><summary>'+(showOffer?'E-mailconcept van Alex':'Concept van Alex bekijken')+'</summary><p class="ax-text">'+E(draft)+'</p></details>':''}
  <div class="ax-tabs ax-quick"></div>
  <button type="button" class="ax-more" aria-expanded="false">Meer acties</button>
  <div class="ax-tabs ax-other"></div>`;
@@ -492,7 +538,10 @@ html body #mainArea #alex-desk .ax-text{white-space:pre-line!important}
  }
  bar.append(b)}
  if(email)action('E-mail opstellen',()=>window.mMail({to:d.email,dealId:d.id,subject:(type==='crm'?'Een idee voor ':'Website voor ')+(d.naam||'jullie bedrijf'),text:fresh?draft:''}),true);
- if(mobile)action('WhatsApp openen','https://wa.me/'+wa+'?text='+encodeURIComponent(fresh?draft:''),!email);
+ if(mobile){
+  action('WhatsApp openen','https://wa.me/'+wa+'?text='+encodeURIComponent(waText.trim()),!email);
+  if(showOffer)bar.lastElementChild.dataset.waPreview=String(d.id);
+ }
  if(phone.length>=8)action('Bellen','tel:'+(String(d.tel).trim().startsWith('+')?'+'+phone:String(d.tel).replace(/\D/g,'')));
  action('Dossier',()=>window.vDeal(d.id));
  bar=el.querySelector('.ax-other');

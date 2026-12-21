@@ -10,7 +10,85 @@ export function priceContext(products=[],service='web'){
  return {name:base.name,scope:clean(base.desc,500),amount:Number(base.price),unit:base.unit||'stuk',recurring:recurring?{name:recurring.name,amount:Number(recurring.price),unit:recurring.unit}:null,service,vat:'excl. btw'};
 }
 const seed=value=>{let n=2166136261;for(const c of String(value)){n^=c.charCodeAt(0);n=Math.imul(n,16777619);}return n>>>0;};
+// Use the customer's own detail where available. Never copy internal notes or
+// a previous price into a new sales message.
+function openingDetail(p) {
+ const text=String(p.alexDraft||'').trim();
+ const m=/^((?:Dag|Hallo|Hey|Beste)(?: [\p{L}’' -]{1,45})?[,!])\s+((?:ik |op |via |in |bij |jullie |je |voor |toen )[^?!]+?[.!])\s+(?=[^?]*\?)/iu.exec(text);
+ if(!m || /vanaf|https?:|@|[€$]|\b279\b|\b(?:bron|log|concept|marleo|offerteprijs)\b|geen (?:eigen )?(?:web)?site (?:heb|is)|\n\s*\n/i.test(m[2]))return null;
+ const s=clean(m[2],500);
+ if(s.length>220||s.length<12)return null;
+ return {hi:m[1],line:s.charAt(0).toUpperCase()+s.slice(1)};
+}
+function ideaFor(p,lang) {
+ const category=clean(p.cat||p.category||p.prospect?.sector||p.sector).toLowerCase();
+ const ideas=[
+  [/fiet|vélo|bike/, 'Op de site zou ik klanten meteen een foto van hun fiets laten meesturen met een korte uitleg over wat er scheelt.', 'I’d separate sales and repairs so someone can send a photo of their bike and explain what needs fixing.', 'Je séparerais la vente des réparations pour que chacun puisse envoyer une photo du vélo et décrire la panne.'],
+  [/bloem|boeket|fleur|florist|planten/, 'Ik zou het seizoensaanbod met foto’s tonen en klanten laten doorgeven wat ze graag willen afhalen.', 'I’d show what’s in season and let people ask for a bouquet to pick up.', 'Je présenterais les fleurs de saison avec une option pour demander un bouquet à retirer sur place.'],
+  [/hotel|b&b|vakantie|logies/, 'Ik zou de ruimtes in beeld brengen en bezoekers meteen een datum en het aantal gasten laten doorgeven.', 'I’d show the spaces and let guests enquire with their dates and group size.', 'Je présenterais les lieux avec un formulaire pour indiquer les dates et le nombre de personnes.'],
+  [/frit|restaurant|brasserie|\bijs(salon)?\b|bakker|traiteur|café|cafe|broodjes|snack|coffee|catering|boulanger/, 'Ik zou de kaart en openingsuren meteen op het eerste scherm zetten. Zo ziet iemand op de gsm in één oogopslag wat er te krijgen is en wanneer jullie open zijn.', 'I’d put the menu and opening hours together so people can check both on their phone before heading over.', 'Je mettrais la carte et les horaires sur le premier écran pour que les clients puissent les consulter sur leur téléphone avant de venir.'],
+  [/kapper|kapsalon|barber|beauty|salon|\bsport|massage|coiff|hair|kinesi|praktijk|tandarts|verzorging|chirurg|honden/, 'Ik zou bij elke dienst meteen laten zien hoeveel tijd je ervoor voorziet. Klanten kunnen dan een afspraak aanvragen en hun voorkeur doorgeven.', 'I’d show the services and how long each takes, then let people request a time that suits them.', 'Je présenterais les prestations et leur durée avec la possibilité de proposer un créneau pour un rendez-vous.'],
+  [/tuin|jardin|garden|groen/, 'Ik zou een paar tuinen voor en na de werken tonen. Via een kort formulier kunnen mensen meteen een foto van hun tuin en hun gemeente doorgeven.', 'I’d show before-and-after photos and let people send a picture of their garden and their location.', 'Je montrerais des photos avant et après les travaux et proposerais aux visiteurs d’envoyer une photo de leur jardin et leur commune.'],
+  [/auto|garage|detailing|carross|banden/, 'Ik zou per dienst een voorbeeld tonen. Wie een prijs wil, kan meteen het automodel en een foto doorsturen.', 'I’d show an example for each service and let customers send their car model and a photo when asking for a quote.', 'Je montrerais un exemple par service et proposerais de joindre le modèle du véhicule et une photo à la demande de devis.'],
+  [/kleding|naai|couture|schoen|retouch|droogkuis/, 'Ik zou met enkele foto’s laten zien wat jullie doen. Klanten kunnen dan een foto meesturen om vooraf een prijs te vragen.', 'I’d show examples of your work and let customers attach a photo when asking for a price.', 'Je présenterais des exemples de votre travail et proposerais de joindre une photo à la demande de prix.'],
+  [/bouw|metsel|afbraak|loodgiet|verwarm|ele[ck]tr|schilder|behang|install|dak|vloer|renov|rénov|sanitair|techniek|schrijn|interieur|glas|maatkast|grondwerk|domotica|kuis|schoonmaak|clean|toiture|paint|plumb/, 'Ik zou per soort werk een paar realisaties tonen. Wie iets gelijkaardigs wil, kan meteen een foto en de locatie meesturen voor een offerte.', 'I’d show a few completed projects by service and let people attach a photo and location when asking for a quote.', 'Je présenterais vos réalisations par service avec un formulaire pour joindre une photo et le lieu des travaux à la demande de devis.'],
+  [/.*/, 'Ik zou jullie aanbod met eigen foto’s tonen. Bij elke dienst komt een knop om meteen een vraag te stellen of te bellen.', 'I’d show what you offer with your own photos and give each service a button to call or ask a question.', 'Je présenterais vos services avec vos propres photos et un bouton pour appeler ou poser une question directement.']
+ ];
+ return ideas.find(([re])=>re.test(category))[{nl:1,en:2,fr:3}[lang]];
+}
+export function websiteProposal(p={},lang='nl',products=[]){
+ if(p.waOptOut||p.doNotContact||p.optOut||p.unsubscribed||p.emailOptOut)return '';
+ const raw=clean(p.contact||p.contactName||p.prospect?.contact,70);
+ const first=/^[\p{L}'’-]+(?: [\p{L}'’-]+)*$/u.test(raw)&&!/(onbekend|unknown|nvt|info|directie|zaakvoerder|team|contact|klant|^de heer|^mevrouw)/i.test(raw)?' '+raw.split(' ')[0]:'';
+ const name=clean(p.naam||p.company||p.name||p.title,110);
+ const city=clean(p.plaats||p.info?.city||p.city,70);
+ const place=city&&!name.toLowerCase().includes(city.toLowerCase())?(lang==='fr'?' à ':' in ')+city:'';
+ const target=(name||({nl:'jullie zaak',fr:'votre entreprise',en:'your business'})[lang])+place;
+ if(p.type==='klant'||p.relationship==='client'||p.stage==='gewonnen'){
+  return ({
+   nl:'Dag'+first+', Giannis van Marleo Tech hier.\n\nIk wou even horen hoe het gaat met de website van '+target+'. Kloppen de diensten, foto’s en contactgegevens nog? Als er iets veranderd is, stuur me gerust een korte uitleg of de nieuwe foto’s. Dan kijk ik mee en laat ik je weten wat ik kan aanpassen.',
+   en:'Hi'+first+', Giannis from Marleo Tech here.\n\nHow is the website for '+target+' working out? If your services, photos or contact details have changed, send me a quick note and I’ll take a look at what we can update.',
+   fr:'Bonjour'+first+', c’est Giannis de Marleo Tech.\n\nComment se passe l’utilisation du site de '+target+' ? Si vos services, vos photos ou vos coordonnées ont changé, envoyez-moi un petit mot et je regarderai ce que nous pouvons mettre à jour.'
+  })[lang];
+ }
+ // Previous conversations need a personal follow-up, never another opening pitch.
+ if(p.laatstContact||p.contacten?.length||p.contactEvents?.some?.(ev=>ev.direction==='in'||['sent','confirmed','delivered','read','opened'].includes(ev.status))||['gecontacteerd','gesprek','demo','offerte','verloren'].includes(p.stage))return '';
+ const idea=ideaFor(p,lang);
+ const renew=priceContext(products,'web')?.recurring;
+ const annual=renew?.unit==='jaar'&&/domein.*hosting/i.test(renew.name||'')?renew.amount.toFixed(2):'';
+ const redesign=p.alexType==='improve'||p.alexType==='existing';
+ if(lang==='fr')return [
+  'Bonjour'+first+', c’est Giannis de Marleo Tech.',
+  'J’ai une idée pour '+(redesign?'la refonte du site de ':'un site pour ')+target+'. '+idea,
+  'Je crée le site sur mesure pour un prix fixe de 279 € HT, en une fois. La version mobile, le formulaire de contact, le référencement de base et les modifications illimitées sont inclus sans supplément. Le site vous appartient, sans abonnement.',
+  annual?'Si vous le souhaitez, je peux aussi gérer le nom de domaine et l’hébergement pour '+annual.replace('.',',')+' € HT par an.':'Je peux aussi vous aider pour le nom de domaine et l’hébergement si besoin.',
+  'Puis-je vous préparer gratuitement une première maquette, sans engagement ?'
+ ].join('\n\n');
+ if(lang==='en')return [
+  'Hi'+first+', Giannis from Marleo Tech here.',
+  'I have an idea for '+(redesign?'a website redesign for ':'a website for ')+target+'. '+idea,
+  'I’d design and build the site for a fixed €279 excl. VAT, paid once. The mobile layout, contact form, basic SEO and unlimited revisions and changes are included at no extra cost. You own the site, with no subscription.',
+  annual?'If you’d like us to handle the domain and hosting too, that’s an optional €'+annual+' a year excl. VAT.':'I can also help with the domain and hosting if needed.',
+  'Would you like me to make a free homepage mockup for you, with no strings attached?'
+ ].join('\n\n');
+ const detail=openingDetail(p);
+ const opening=detail?detail.line:'Ik heb een idee voor '+(redesign?'de website van ':'een website voor ')+target+'.';
+ const site=redesign?'een vernieuwde website op maat':'een website op maat';
+ const price='Voor eenmalig €279 excl. btw maak ik '+site+' die ook op de gsm goed werkt. Dat is een vaste prijs, inclusief een contactformulier, basis-SEO en onbeperkte revisies en aanpassingen zonder meerkosten. Je bent zelf eigenaar, zonder abonnement.';
+ const host=annual?'Domeinnaam en hosting regel ik alleen als je dat wilt, voor €'+annual.replace('.',',')+' per jaar excl. btw.':'Als je wil, help ik ook met de domeinnaam en hosting.';
+ const ask=detail&&name&&name.length<46&&!opening.includes(name)?'Zal ik gratis en vrijblijvend een voorbeeld maken voor '+name+'?':'Zal ik gratis en vrijblijvend een voorbeeld van de startpagina maken?';
+ return [(detail?.hi||'Dag'+first+',')+' Giannis van Marleo Tech hier.',opening+' '+idea,price,host,ask].join('\n\n');
+}
+
 export function naturalDraft(p={},channel='email',products=[]){
+ const kind=p.segment||p.service||p.seg||p.mode||((p.dossier||p.prospect)?'crm':'web');
+ if(channel==='whatsapp'&&['web','website','websites'].includes(kind)){
+  const country=p.countryCode||p.info?.countryCode;
+  const language=p.language||p.info?.language;
+  const lang=['fr','en','nl'].includes(language)?language:country==='FR'?'fr':country&&!['BE','NL'].includes(country)?'en':'nl';
+  const subject=({nl:'Website voor ',en:'Website for ',fr:'Site web pour '})[lang]+clean(p.naam||p.company||p.name||p.title);
+  return {subject,body:websiteProposal(p,lang,products),pricing:priceContext(products,'web')};
+ }
  if((p.language||p.info?.language)==='fr')return frenchDraft(p,channel,products);
  const lang=p.language||p.info?.language,code=p.countryCode||p.info?.countryCode;
  const en=lang==='en'||(lang!=='nl'&&code&&code!=='BE'),company=clean(p.naam||p.company||p.name||p.title)||(en?'your business':'jullie bedrijf');
