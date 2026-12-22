@@ -25,6 +25,7 @@ export const mapCss=`
 .badge b>span{min-width:0;overflow:hidden;text-overflow:ellipsis}.badge time{flex:none;margin-left:auto;color:var(--lamp);font-size:.86em;font-weight:650;font-variant-numeric:tabular-nums}
 .badge small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;min-height:3.72em;font-size:1em;font-weight:500;overflow:hidden;overflow-wrap:anywhere;color:#e5e9f4}
 .pin[data-away] b:before{border-radius:1px;background:none;border-left:2px solid #ffc883;border-right:2px solid #ffc883;width:2px;height:.75em}
+#scene[data-mode="3d"]:not(.no-tags) .pin[data-review]:before{content:attr(data-review);position:absolute;top:3%;right:5%;border-radius:1em;padding:.16em .44em;background:#ffcd63;color:#30220d;box-shadow:0 1px 4px #07112488;font:800 var(--size,12px)/1.1 system-ui}
 .pin[data-state=running]{--lamp:#49ffc4;z-index:3}
 .pin[data-state=running] .badge{border-color:#4effb4;background:#083e36;color:#dcfff2;box-shadow:0 0 0 2px #36ffac,0 0 18px #65ffcc77}
 .pin[data-state=running] small{color:white}
@@ -76,14 +77,14 @@ export const mapCss=`
 #inspect[data-state=running] #task,#inspect[data-state=running] #runtime{color:#75ffca}
 @container(min-width:730px){.layout>#inspect{display:grid;grid-template-columns:minmax(0,1fr) 32%;gap:7px 25px}.layout>#inspect>*{grid-column:1}.layout>#inspect #history{grid-column:2;grid-row:1/12;margin:0;padding:0;border:0}}
 @container(max-width:900px){#mapbar .key{display:none}}
-@container(max-width:480px){#tools{display:grid;grid-template-columns:repeat(3,1fr) 2.7fr 1.65fr 1.1fr;width:100%}#tools [data-act=tilt]{grid-column:span 4}#tools [data-act=tags]{grid-column:span 2}#tools [data-act=full]{grid-area:1/6}}
+@container(max-width:480px){#tools{display:grid;grid-template-columns:repeat(3,1fr) 2.7fr 1.65fr 1.1fr;width:100%}#tools [data-act=tilt]{grid-column:span 3}#tools [data-act=tags]{grid-column:span 1}#tools [data-act=mode]{grid-column:span 2}#tools [data-act=full]{grid-area:1/6}}
 @container(max-width:680px){#inspect{padding:15px}#tools{gap:4px}#tools button{padding:5px;min-height:36px;font-size:11px}#tools [data-act=full]{font-size:0}#tools [data-act=full]:before{content:'⛶';font-size:18px}#mapbar{padding:8px;gap:8px}#maptext{font-size:12px;padding:10px}.key{font-size:10px;gap:6px}#mapbar #busy button{font-size:12px;padding:1px 3px}#mapbar #busy{padding:6px}#mapbar #busy b{font-size:11px;padding-right:6px}.key i{margin-right:3px}}
 
 `;
 export const mapMarkup=`<div id="map"><div id="scene" role="group" tabindex="0" aria-label="Marleo HQ in 3D. Zoom met plus en min en beweeg met de pijltjestoetsen."><canvas aria-hidden="true"></canvas><div id="pins"></div></div>
 <div id="mapbar"><div id="tools">
 <button data-act="minus" aria-label="Uitzoomen">−</button><output id="zoomLevel" aria-label="Zoomniveau"></output><button data-act="plus" aria-label="Inzoomen">+</button>
-<button data-act="fit" title="Het hele kantoor in beeld (0)">Alles in beeld</button><button data-act="wide">Groot</button><button data-act="tilt">Bovenaanzicht</button><button data-act="tags" aria-pressed="true">Taken</button><button data-act="full" aria-label="Volledig scherm">⛶ Volledig scherm</button>
+<button data-act="fit" title="Het hele kantoor in beeld (0)">Alles in beeld</button><button data-act="wide">Groot</button><button data-act="tilt">Bovenaanzicht</button><button data-act="mode" hidden>Pixelstijl</button><button data-act="tags" aria-pressed="true">Taken</button><button data-act="full" aria-label="Volledig scherm">⛶ Volledig scherm</button>
 </div><div class="key"><span><i style="--lamp:#49ffc4"></i>Bezig</span><span><i style="--lamp:#ff8569"></i>Nakijken</span><span><i></i>Gecontroleerd</span><span><i style="--lamp:#f7ce77"></i>Pauze</span><span style="color:#ffcd78">▣ Acties</span></div></div>
 <div id="maptext"></div></div>`;
 
@@ -139,12 +140,20 @@ export function mountMap(root,choose,reset){
   return b;
  });
  let rows=[],chosen,group=-1,motion=true,visible=true,frame=0,last=0,clock=0,tilt=false,full=false;
+ let campus=null,closed=false,displayRatio=1;
+ const layer=document.createElement('canvas');
+ layer.setAttribute('aria-hidden','true');canvas.after(layer);layer.hidden=true;
+ function use3D(on){
+  layer.hidden=!on;canvas.hidden=on;
+  cmd('mode').textContent=on?'Pixelstijl':'3D-kantoor';
+  scene.dataset.mode=on?'3d':'pixel';size();draw();
+ }
  let w,h,scale,wide=false,homeZoom=1,cx,cy,fit,mh,top,project,zoom=1,dirty=true,cache='',angle;
  let drag,blockClick=0,players=[],cycle=-1,oldGroup;
  function size(){
   if(!rows.length||map.clientWidth<1)return;
-  angle=(tilt?69:47)*Math.PI/180;
-  top=(wall+7)*Math.cos(angle);mh=top+(D+8)*Math.sin(angle)+20;
+  angle=(tilt?69:layer.hidden?47:42)*Math.PI/180;
+  top=(layer.hidden?wall+7:249)*Math.cos(angle);mh=top+(D+8)*Math.sin(angle)+(layer.hidden?20:70);
   w=map.clientWidth;
   const vh=Math.floor(Math.min(innerHeight,window.visualViewport?.height||innerHeight));
   const usable=Math.max(80,vh-$('#mapbar').offsetHeight-$('#maptext').offsetHeight-(full?4:40));
@@ -156,7 +165,8 @@ export function mountMap(root,choose,reset){
   scene.style.height=h+'px';
   $('#mapbar').style.position=expanded?'sticky':'relative';
   const ratio=Math.min(2.5,Math.max(1.5,window.devicePixelRatio||1),3600/w,3900/h,Math.sqrt(10000000/(w*h)));
-  canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+  if(layer.hidden){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}
+  else{canvas.width=canvas.height=base.width=base.height=1;displayRatio=ratio}
   project=world(ctx,angle);cache='';home();
  }
  function home(){
@@ -214,12 +224,16 @@ export function mountMap(root,choose,reset){
  }
  function draw(){
   if(!rows.length||!w||!project)return;
-  background();breaks();
-  const ratio=canvas.width/w;
+  if(layer.hidden)background();
+  breaks();
+  const ratio=layer.hidden?canvas.width/w:displayRatio;
+  if(!layer.hidden)campus.begin({w,h,scale,cx,cy,top,angle,ratio},clock);
+  else{
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#10162b';ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.setTransform(ratio*scale,0,0,ratio*scale,ratio*(w/2-cx*scale),ratio*(h/2+(top-cy)*scale));
   ctx.drawImage(base,-5,-top,W+10,mh);
   project.ambience(clock);
+  }
   const phase=clock%22;
   const amount=cycle===0&&phase<4?1:Math.min(1,phase/4,(22-phase)/4);
   for(const [n,b] of visitors.entries()){
@@ -243,13 +257,14 @@ export function mountMap(root,choose,reset){
    const [x,z,dir]=away?route(d,n,amount):[d.x,d.z,d.dir];
    const pose=away?(amount<1?'walk':n===2?'coffee':active?'play':'rest'):r.state==='running'?'running':'desk';
    const pin=pins[k],selected=r.id===chosen;
-   const ax=d.mid-d.dir*103,ay=project.Y(d.z-48,108);
+   const ax=d.mid-d.dir*103,ay=project.Y(d.z-(layer.hidden?48:22),108);
    const screenX=w/2+(ax-cx)*scale,screenY=h/2+(ay+top-cy)*scale;
    if(dirty){
-    const pw=196*scale,ph=scale*(project.Y(d.z+88)-ay)+(scale<.58?font*2:font*6.02);
+    const pw=196*scale,ph=scale*(project.Y(d.z+(layer.hidden?88:74))-ay)+(scale<.58?font*2:font*6.02);
     pin.style.cssText='width:'+pw+'px;height:'+ph+'px;transform:translate('+(screenX-pw/2)+'px,'+screenY+'px)';
     pin.dataset.out=screenX<20||screenX>w-20||screenY<0||screenY>h-15?'1':'0';
     badge(pin,r);
+    if(r.review>0)pin.dataset.review=String(r.review);else delete pin.dataset.review;
 
     pin.style.opacity=group===3||group===d.bay?'1':'.65';pin.dataset.state=r.state;pin.setAttribute('aria-pressed',String(selected));
    }
@@ -257,6 +272,7 @@ export function mountMap(root,choose,reset){
    if((pin.dataset.away||'')!==awayKind){
     if(away)pin.dataset.away=awayKind;else delete pin.dataset.away;
    }
+   if(!layer.hidden){campus.worker(d,r,x,z,dir,pose,clock,selected);continue}
    if(selected||r.state==='running'){
     ctx.lineWidth=3.5;ctx.strokeStyle=r.state==='running'?'#22ffc5':'#fff3ae';
     ctx.strokeRect(ax-91,project.Y(d.z-88),182,144*Math.sin(angle));
@@ -267,6 +283,7 @@ export function mountMap(root,choose,reset){
    project.beacon(d,r,clock,away);
    project.person(d.i,x,z,dir,pose,clock);
   }
+  if(!layer.hidden){campus.render(clock,active);dirty=false;return}
   if(active)project.ball(clock);
   if(group!==3){
    ctx.fillStyle='#10162b66';
@@ -277,7 +294,7 @@ export function mountMap(root,choose,reset){
  }
  function loop(now){
   if(!visible||!motion||document.hidden){last=0;frame=0;return}
-  if(!last||now-last>=55){
+  if(!last||now-last>=(layer.hidden?55:32)){
    if(last)clock+=Math.min(.2,(now-last)/1000);
    last=now;draw();
   }
@@ -326,6 +343,14 @@ export function mountMap(root,choose,reset){
   e.preventDefault();const bounds=scene.getBoundingClientRect();changeZoom(Math.exp(clamp(-e.deltaY*(e.ctrlKey?.012:.003),-.25,.25)),e.clientX-bounds.left,e.clientY-bounds.top);
  },{passive:false});
  const cmd=id=>$('[data-act="'+id+'"]');
+ const fallback=()=>{if(!closed){cmd('mode').hidden=true;use3D(false)}};
+ layer.addEventListener('webglcontextlost',fallback);
+ cmd('mode').onclick=()=>use3D(layer.hidden);
+ import('./office-campus.mjs?v=20261222-snow4').then(({campus:create})=>{
+  if(closed)return;
+  campus=create(layer,()=>{if(!closed&&campus)draw()});
+  cmd('mode').hidden=false;use3D(true);
+ }).catch(e=>{console.warn('3D-kantoor niet beschikbaar',e);fallback()});
  cmd('minus').onclick=()=>changeZoom(1/1.35);cmd('plus').onclick=()=>changeZoom(1.35);
  cmd('fit').onclick=()=>fitAll();
  cmd('wide').onclick=()=>{reset();wide=true;size();draw();map.scrollIntoView({block:'start',behavior:'instant'})};
@@ -348,6 +373,7 @@ export function mountMap(root,choose,reset){
    draw();start();
   },
   dispose(){
+   closed=true;layer.removeEventListener('webglcontextlost',fallback);campus?.dispose();
    cancelAnimationFrame(frame);cancelAnimationFrame(resizeFrame);io.disconnect();ro.disconnect();
    window.removeEventListener('resize',resize);window.visualViewport?.removeEventListener('resize',resize);
    document.removeEventListener('visibilitychange',start);document.removeEventListener('fullscreenchange',screenChange);

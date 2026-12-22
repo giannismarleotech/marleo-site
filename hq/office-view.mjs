@@ -2,7 +2,7 @@ import {floors,typeset,floorCss} from './office-floors.mjs?v=20261222-office24';
 import {prepareWork} from './office-work.mjs?v=20261222-office24';
 import {loungeCss} from './office-lounge.mjs?v=20261222-office24';
 import {actionQueue} from './office-actions.mjs?v=20261222-office24';
-import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261222-fit3';
+import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261222-snow4';
 import {names,stations,statusRows} from './office-status.mjs?v=20261222-office24';
 const stamp=t=>Date.parse(t)?new Intl.DateTimeFormat('nl-BE',{timeZone:'Europe/Brussels',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(t)):'—';
 const txt=(n,v)=>{if(n.textContent!==v)n.textContent=v};
