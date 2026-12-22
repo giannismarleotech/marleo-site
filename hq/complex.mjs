@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {facadeLogo} from './office-brand.mjs?v=20261222-at5';
+import {facadeLogo} from './office-brand.mjs?v=20261222-t8';
 // Shared plan for glazing, floor slabs, collisions and map.
 export const rooms=[[0,1296,0,1890],[0,1296,1890,2900],[-1810,-650,0,1890],[1946,3106,0,1890],
  ...[-650,1296].flatMap(x=>[606,1390].map(z=>[x,x+650,z-102,z+102]))];
@@ -99,7 +99,7 @@ export function build({inside,scene,extras,textures,materials,box,soft,neon,shad
  const save=extras.length;
  facadeLogo(scene,extras,textures);
  for(const m of extras.slice(save)){
-  m.position.x=648+(m.position.x-648)*1.12;m.position.z+=1903;m.position.y+=25;m.scale.multiplyScalar(1.12)
+  m.position.x=648+(m.position.x-648)*1.12;m.position.z+=1903;m.position.y=202.7+(m.position.y-177.7)*1.12;m.scale.multiplyScalar(1.12)
  }
  box(648,143,1913,524,286,67,frame);
  surface('walnut',648,143,1947,522,285,0x939698,true);
@@ -139,6 +139,22 @@ export function build({inside,scene,extras,textures,materials,box,soft,neon,shad
    for(let k=0;k<4;k++)pole(648+Math.sin(k*1.571)*w/2,(y+510)/2,2290+Math.cos(k*1.571)*w/2,1.3,510-y,frame)
   }
  }
+ for(const a of [-1,1]){
+  const hue=a<0?0xff792d:0xf61c71;
+  const x=648+252*a;
+  glow(x,154,1954,68,337,hue,0);glow(x,154,1954,23,287,hue,0);
+  glow(x,3,2005,96,301,hue);glow(x,3,1977,37,206,hue);
+  for(const z of [2180,2440,2700]){
+   glow(648+a*404,230,z,95,550,0xffd69a,Math.PI/2);
+   glow(648+a*400,2.4,z,87,498,0xffbb7a)
+  }
+  glow(648+145*a,2.7,2182,119,231,hue);
+  glow(648+145*a,2.9,2154,87,120,hue);
+  neon(648+a*170,40,2129,2,53,2,hue);
+  glow(648+a*170,39,2131,29,100,hue,0)
+ }
+ glow(648,2.9,2157,450,151,0xffcd8c);
+ glow(648,66,2130,402,42,0xffb36e,0);
  shade(648,2092,534,218,2);
  box(648,36,2088,350,68,72,frame);surface('walnut',648,39,2125,346,56,0xffffff,true);
  for(let j=-26;j<=26;j++)box(648+j*6.5,38,2126,2,54,3,brass,metal);
@@ -175,7 +191,7 @@ export function build({inside,scene,extras,textures,materials,box,soft,neon,shad
  }
  box(-1230,117,166,720,234,32,black);surface('walnut',-1230,117,183,720,234,0xffffff,true);
  box(-1230,138,186,349,173,5,frame);
- sign(-1230,138,190,340,165,texture('skyline'));
+ textPlate('MARLEO    /    PROJECTEN',-1230,138,190,294,32,'#f3efe9');
  textPlate('M A R L E O     /     B O A R D R O O M',-1230,38,185,468,40,'#ffefe1');
  shade(-1230,535,925,520,2);
  for(const x of [-1435,-1025])box(x,29,535,51,58,146,frame);
@@ -241,4 +257,5 @@ export function build({inside,scene,extras,textures,materials,box,soft,neon,shad
   }
  }
  for(let n=0;n<3;n++)neon(2266+n*238,1,1405,2,1,721,cool)
+ return surface;
 }

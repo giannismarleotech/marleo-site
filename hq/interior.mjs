@@ -1,7 +1,8 @@
-import {facadeLogo} from './office-brand.mjs?v=20261222-at5';
-import {makePeople} from './staff.mjs?v=20261222-hq7';
-import {build} from './complex.mjs?v=20261222-hq7';
-import {stations,names} from './office-status.mjs?v=20261222-office24';
+import {upperFloor,lifts,city,screens} from './tower.mjs?v=20261222-t8';
+import {facadeLogo} from './office-brand.mjs?v=20261222-t8';
+import {makePeople} from './staff.mjs?v=20261222-t8';
+import {build} from './complex.mjs?v=20261222-t8';
+import {stations,names} from './office-status.mjs?v=20261222-t8';
 import * as T from './vendor/three.module.min.js';
 import {desks,W,D} from './office-world.mjs?v=20261222-xl2';
 import {palettes} from './office-art.mjs?v=20261222-office24';
@@ -21,9 +22,9 @@ function bevel(){
  return g;
 }
 export function campus(canvas,inside=false){
- const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
+ const gl=canvas.getContext('webgl2',{alpha:inside,antialias:true,powerPreference:'high-performance'});
  if(!gl)throw Error('WebGL 2');
- const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:false,antialias:true});
+ const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:inside,antialias:true});
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,16000);
  scene.background=new T.Color(0x1a324e);
@@ -56,26 +57,28 @@ export function campus(canvas,inside=false){
  const materials=[satin,light,glass,contact,exterior,spill];
  const key=(g,m)=>g.id+'|'+m.id;
  const statics=new Map(),moving=new Map(),obj=new T.Object3D(),tone=new T.Color();
- let dynamic=false;
+ const decks=lifts.map(y=>{const g=new T.Group();g.position.y=y;g.visible=y===0;scene.add(g);return g});
+ const actors=new T.Group();scene.add(actors);
+ let deck=0,active=0,dynamic=false;
  const rot=new T.Quaternion(),axis=new T.Vector3(0,1,0),vec=new T.Vector3();
  function shape(g,x,y,z,w,h,d,color,mat=satin,rx=0,ry=0,rz=0){
   const pool=dynamic?moving:statics;
-  const k=dynamic?key(g,mat):key(g,mat)+'|'+(x<0?'W':x>1296?'E':z>=1880?'S':'C')+Math.floor(z/950);
+  const k=dynamic?key(g,mat):deck+'|'+key(g,mat)+'|'+(x<0?'W':x>1296?'E':z>=1880?'S':'C')+Math.floor(z/950);
   let group=pool.get(k);
   if(!group){
-   group={g,mat,n:0,items:[]};pool.set(k,group);
+   group={g,mat,deck,n:0,items:[]};pool.set(k,group);
    if(dynamic){
     group.mesh=mesh(group,g===ball?1024:g===tube?768:128);group.mesh.castShadow=false;group.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
    }
   }
   obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.set(rx,ry,rz);obj.updateMatrix();
   if(dynamic){
-   group.mesh.setMatrixAt(group.n,obj.matrix);group.mesh.setColorAt(group.n++,tone.set(color));
+   group.mesh.setMatrixAt(group.n,obj.matrix);group.mesh.setColorAt(group.n++,tone.set(color));return group.n-1;
   }else group.items.push([obj.matrix.clone(),color]);
  }
  function mesh(b,count){
   const m=new T.InstancedMesh(b.g,b.mat,count);m.castShadow=b.mat===satin;m.receiveShadow=m.castShadow||b.mat.isMeshStandardMaterial;
-  m.frustumCulled=!dynamic;scene.add(m);return m;
+  m.frustumCulled=!dynamic;(dynamic?actors:decks[b.deck]).add(m);return m;
  }
  const box=(...a)=>shape(cube,...a),soft=(...a)=>shape(round,...a),orb=(...a)=>shape(ball,...a);
  const neon=(x,y,z,w,h,d,col)=>box(x,y,z,w,h,d,col,light);
@@ -284,7 +287,7 @@ export function campus(canvas,inside=false){
   const p=c.getContext('2d'),accent=palettes[i][0];
   const rect=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(x,y,w,h)};
   rect(0,0,512,288,'#101d39');rect(0,0,512,53,'#263659');
-  rect(14,14,24,24,accent);p.fillStyle='white';p.font='bold 27px system-ui';p.fillText(stations[i][1],52,36);
+  rect(14,14,24,24,accent);p.fillStyle='white';p.font='bold 27px system-ui';p.fillText(stations[i][1],52,36,446);
   const texture=new T.CanvasTexture(c);
   sign(x,84,z,73,43,texture);
   const m=extras.at(-1);monitors[i]={canvas:c,map:texture};m.rotation.set(0,-a*pi/2,tilt,'ZYX');
@@ -360,18 +363,40 @@ export function campus(canvas,inside=false){
   }
  }
  }
- build({inside,scene,extras,textures,materials,box,soft,neon,shade,shape,limb,pole,orb,glass,satin,light,plant,rand,textPlate,sign,mug,ring,glow,monitors});
+ const kit={inside,scene,extras,textures,materials,box,soft,neon,shade,shape,limb,pole,orb,glass,satin,light,plant,rand,textPlate,sign,mug,ring,glow,monitors};
+ const surface=build(kit);
+ for(const m of extras)decks[0].add(m);
+ if(inside)for(deck=1;deck<lifts.length;deck++){
+  const first=extras.length;
+  upperFloor(deck,{...kit,surface});
+  for(const m of extras.slice(first))decks[deck].add(m);
+ }
+ deck=0;
+ const skyline=inside?city(scene,canvas,extras,materials,textures,rand):null;
  for(const b of statics.values()){
   b.mesh=mesh(b,b.items.length);
   b.items.forEach(([m,color],i)=>{b.mesh.setMatrixAt(i,m);b.mesh.setColorAt(i,tone.set(color))});
   b.mesh.computeBoundingSphere();b.items=null;
+ }
+ // Clear only the depth-tested TV raster. The sandboxed website stays behind
+ // the foreground geometry, including the people crossing the room.
+ const portals=[];
+ if(inside){
+  const cutout=new T.MeshBasicMaterial({color:0,transparent:true,opacity:0,blending:T.NoBlending,depthWrite:false,toneMapped:false,fog:false});
+  for(const [i,group] of screens.entries()){
+   portals[i]=group.map(([x,y,z,width])=>{
+    const portal=new T.Mesh(new T.PlaneGeometry(width,width*9/16),cutout);
+    portal.position.set(x,y,z+.25);portal.renderOrder=5000;portal.visible=false;
+    decks[i].add(portal);extras.push(portal);return portal
+   })
+  }
  }
  const panorama=scene.background,backdrop=new T.Color(0x182431);
  dynamic=true;
 
  const worker=makePeople({materials,textures,shape,ball,round,tube,ring,satin,light,limb,orb,mug,shade,neon});
  function begin({w,h,scale=1,cx=648,cy=900,top=185,angle=.73,ratio,focus,walk},t){
-  const size=Math.min(ratio,Math.sqrt(5100000/(w*h)),2);
+  const size=Math.min(ratio,Math.sqrt((walk?8294400:5100000)/(w*h)),2);
   if(canvas.width!==Math.floor(w*size)||canvas.height!==Math.floor(h*size)){
    renderer.setPixelRatio(size);renderer.setSize(w,h,false);
   }
@@ -383,10 +408,19 @@ export function campus(canvas,inside=false){
   lens=camera;scene.fog=haze;
   if(walk){
    lens=closeup;scene.fog=night;
+   const level=walk.level||0;
+   if(active!==level){
+    decks[active].visible=false;decks[level].visible=true;actors.position.y=lifts[level];
+    active=level;sun.position.y=1650+lifts[level];sun.target.position.y=lifts[level];
+    renderer.shadowMap.needsUpdate=true
+   }
    closeup.aspect=w/h;closeup.fov=walk.fov;
-   closeup.position.set(walk.x,walk.eye,walk.z);
+   closeup.position.set(walk.x,walk.eye+lifts[level],walk.z);
    closeup.rotation.set(walk.pitch,-walk.yaw,0,'YXZ');
-   night.near=850;night.far=4200;
+   night.near=level?1600:850;night.far=level?6000:4200;
+   const dusk=walk.night??level===4;
+   renderer.toneMappingExposure=dusk?.87:1.04;
+   skyline?.update(level,closeup,t,dusk);
    closeup.updateProjectionMatrix();closeup.updateMatrixWorld();
   }else if(focus!=null){
    lens=closeup;scene.fog=night;
@@ -408,6 +442,16 @@ export function campus(canvas,inside=false){
    closeup.updateProjectionMatrix();
   }
   for(const b of moving.values())b.n=0;
+  if(active){
+   for(const a of [-1,1]){
+    const x=648+a*108;
+    glow(x,105,1461,46,298,a>0?0xff3976:0xff9d55,0);
+    glow(x,3,1401,110,305,0xff986a)
+   }
+   if(active===2)for(let k=0;k<22;k++)neon(548+9*k,74,401,4,2+Math.abs(Math.sin(k*1.41+t*3))*5,2,0x68ffbe);
+   if(active===4)for(let k=0;k<4;k++)pole(1409+302*Math.sin(t*.8+k*pi/2),17,491+302*Math.cos(t*.8+k*pi/2),12,6,0xff784d,light);
+   return
+  }
   for(let i=0;i<24;i++){
    const a=i*2.4,r=57-i*1.8;
    if(Math.cos(t*2+i)>.1)orb(344+Math.cos(a)*r,40+i*6,110+Math.sin(a)*r,7,7,7,i%3?0xfffcc5:0xff6666,light);
@@ -436,7 +480,7 @@ export function campus(canvas,inside=false){
   for(const b of [...statics.values(),...moving.values()])b.mesh.dispose();
   for(const g of new Set([cube,round,ball,tube,cone,ring,quad,feather,...materials,...textures]))g.dispose();
   for(const m of extras){m.geometry.dispose();m.material.dispose()}
-  sun.shadow.dispose();renderer.dispose();
+  skyline?.dispose();sun.shadow.dispose();renderer.dispose();
  }
- return {sync,begin,worker,render,dispose,lens:closeup,monitors};
+ return {sync,begin,worker,render,dispose,portals,lens:closeup,monitors};
 }

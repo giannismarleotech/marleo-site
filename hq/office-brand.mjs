@@ -35,7 +35,7 @@ export function facadeLogo(scene,extras,textures){
  const shapes=mark.map(([s,...holes])=>{
   const p=outline(s);p.holes=holes.map(outline);return p;
  });
- const g=new T.ExtrudeGeometry(shapes,{depth:11,curveSegments:10,bevelSegments:2,bevelThickness:1.55,bevelSize:1.2});
+ const g=new T.ExtrudeGeometry(shapes,{depth:11,curveSegments:24,bevelSegments:4,bevelThickness:1.55,bevelSize:1.2});
  const v=g.attributes.position,colors=[],amber=new T.Color(0xff8234),rose=new T.Color(0xff287f),tint=new T.Color();
  for(let i=0;i<v.count;i++){
   const x=v.getX(i),y=v.getY(i);
@@ -44,22 +44,35 @@ export function facadeLogo(scene,extras,textures){
   colors.push(tint.r,tint.g,tint.b);
  }
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
- const mat=new T.MeshStandardMaterial({vertexColors:true,metalness:.18,roughness:.27});
+ const mat=new T.MeshStandardMaterial({vertexColors:true,metalness:.28,roughness:.24});
  // Illuminate just the letter faces. Keep the bevels, backs and returns shaded.
  mat.onBeforeCompile=shader=>{
-  shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * .57;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * .80;');
  };
  const letters=new T.Mesh(g,mat);
  letters.scale.setScalar(.405);letters.position.set(445.5,134,46);letters.castShadow=true;
  scene.add(letters);extras.push(letters);
- const c=document.createElement('canvas');c.width=1180;c.height=396;
- const ctx=c.getContext('2d');ctx.translate(90,90);
- mark.forEach((s,i)=>{
-  ctx.fillStyle=i>=4&&i<10?'#81cfff':i<4||i>11?'#ff2075':'#ff793b';
-  for(const blur of [15,44]){ctx.filter='blur('+blur+'px)';ctx.fill(new Path2D(s.join(' ')),'evenodd')}
- });
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;textures.push(map);
- const halo=new T.Mesh(new T.PlaneGeometry(478,160),new T.MeshBasicMaterial({map,blending:T.AdditiveBlending,opacity:.73,transparent:true,depthWrite:false}));
- halo.position.set(648,177.7,44);scene.add(halo);extras.push(halo);
+ // The edge glow follows the vector outlines. The foreground stays true geometry
+ // even on ultra-wide displays or when standing right below the lettering.
+ const c=document.createElement('canvas');c.width=2360;c.height=792;
+ const ctx=c.getContext('2d');ctx.scale(2,2);ctx.translate(90,90);
+ const gradient=ctx.createLinearGradient(0,0,180,216);
+ gradient.addColorStop(0,'#ff994a');gradient.addColorStop(1,'#ff176d');
+ const tech=ctx.createLinearGradient(680,0,986,0);
+ tech.addColorStop(0,'#ff752e');tech.addColorStop(1,'#ff126a');
+ const paths=mark.map(s=>new Path2D(s.join(' ')));
+ for(const [radius,strength] of [[62,.95],[25,.82],[9,.4]]){
+  ctx.filter='blur('+radius+'px)';
+  paths.forEach((path,i)=>{
+   ctx.globalAlpha=strength*(i>=4&&i<10?.47:1);
+   ctx.fillStyle=i<4?gradient:i<10?'#a1dfff':tech;
+   ctx.fill(path,'evenodd')
+  })
+ }
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;textures.push(map);
+ const layer=(z,opacity)=>{
+  const panel=new T.Mesh(new T.PlaneGeometry(478,160),new T.MeshBasicMaterial({map,blending:T.AdditiveBlending,opacity,transparent:true,depthWrite:false,toneMapped:false}));
+  panel.position.set(648,177.7,z);scene.add(panel);extras.push(panel)
+ };
+ layer(46.4,.84);layer(52.4,.14)
 }
-

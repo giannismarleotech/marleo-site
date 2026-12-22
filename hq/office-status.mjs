@@ -1,3 +1,4 @@
+export const people=['Jonas','Noor','Kai','Lotte','Milan','Max','Felix','Amara','Lucas','Lina','Elias','Oscar','Emma','Jules','Ruben','Naomi','Malik','Sarah','Victor','Yuna','Arne','Louise','Arthur','Nora'];
 export const stations=[
  ['contact','Contacten','Gmail en agenda aan dossiers koppelen'],
  ['lead','Leads','Nieuwe bedrijven zoeken'],
@@ -23,7 +24,7 @@ export const stations=[
  ['imports','Nieuwe leads','Bedrijven in de importwachtrij controleren'],
  ['quality','Datakwaliteit','Ontbrekende contactgegevens bij leads vinden'],
  ['followup','Opvolging','Tijdige herinneringen voor de pipeline']
-];
+].map(([id,label,role],i)=>[id,people[i]+' · '+label,role,label]);
 export const names={unknown:'Geen gegevens',waiting:'Wacht',scheduled:'Gepland',running:'Aan het werk',error:'Controle nodig',paused:'Gepauzeerd',done:'Afgerond',queued:'In wachtrij',stale:'Status verouderd',stopped:'Gestopt'};
 const time=s=>Date.parse(s)||0;
 const jobRole={search:'lead',research:'research',contact:'sales',opportunity:'sales',followup:'sales',workflow:'triage'};
@@ -72,6 +73,6 @@ export function statusRows(data,now=Date.now()){
   const record=data.extra?.find(x=>x.id===id);
   if(record?.cadence_minutes&&state==='done'&&time(next)&&now>time(next)+5*60000)state='stale';
   const review=index>=7?(data.actions||[]).filter(x=>x.agent===id&&!x.resolved).length:(team?.items||[]).filter(i=>i.agent===id&&i.status==='review').length;
-  return {id,index,name,role,state,detail,error,last,next,start,review,report:record?.report,cadence:record?.cadence_minutes,checks:record?.checks};
+  return {id,index,name,person:people[index],department:stations[index][3],role,state,detail,error,last,next,start,review,report:record?.report,cadence:record?.cadence_minutes,checks:record?.checks};
  });
 }

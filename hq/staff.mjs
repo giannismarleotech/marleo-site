@@ -3,13 +3,33 @@ import * as T from './vendor/three.module.min.js';
 // the system asset pack (CC0), https://www.makehumancommunity.org/.
 // Each record contains eye offsets followed by two indexed meshes, in centimetre-scale local coordinates.
 const [atlas,data]=await Promise.all([new T.ImageLoader().loadAsync(new URL('./styles.webp',import.meta.url).href),fetch(new URL('./portraits.bin',import.meta.url)).then(r=>{if(!r.ok)throw Error('Portretten '+r.status);return r.arrayBuffer()})]);
+const [faceMap,coords]=await Promise.all([new T.ImageLoader().loadAsync(new URL('./faces.webp',import.meta.url).href),fetch(new URL('./faceuv.bin',import.meta.url)).then(r=>r.arrayBuffer())]);
 const ink=0x20232b,white=0xe6e5e0,pi=Math.PI;
 const outfits=[0x243244,0x69717d,0x78504a,0x384353,0x59645f,0x374756,0x948881,0x48585c,0x354655,0x223447,0x42424b,0x415161];
 export function makePeople({shape,ball,round,tube,satin,light,limb,orb,mug,shade,neon,materials,textures}){
  let off=0;
  function read(C,n){let start=off;off+=n*C.BYTES_PER_ELEMENT;return new C(data.slice(start,off))}
  const keep=g=>{materials.push(g);return g};
- const skin=keep(new T.MeshStandardMaterial({vertexColors:true,roughness:.72}));
+ let cursor=0;
+ const diffuse=new T.Texture(faceMap);diffuse.needsUpdate=true;diffuse.colorSpace=T.SRGBColorSpace;diffuse.anisotropy=4;textures.push(diffuse);
+ const skin=keep(new T.MeshStandardMaterial({vertexColors:true,roughness:.61,map:diffuse}));
+ skin.onBeforeCompile=shader=>{
+  shader.vertexShader='attribute float painted; attribute vec4 expression; varying float blendFace;\n'+shader.vertexShader.replace('#include <begin_vertex>', `
+   #include <begin_vertex>
+   blendFace=painted;
+   vec2 offset=vec2(abs(position.x)-expression.z,position.y-expression.w);
+   float front=smoothstep(3.2,5.6,position.z);
+   float eyelid=exp(-0.7*offset.x*offset.x-1.6*offset.y*offset.y)*front;
+   transformed.y-=expression.x*(offset.y+.17)*eyelid;
+   float corner=exp(-.54*pow(abs(abs(position.x)-1.65),2.)-.50*pow(abs(position.y-expression.w+5.25),2.))*front;
+   transformed.y+=expression.y*corner*.49;
+   transformed.x+=expression.y*corner*.16*sign(position.x);
+  `);
+  shader.fragmentShader='varying float blendFace;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   vec4 pigment=texture2D(map,vMapUv);
+   diffuseColor.rgb=mix(diffuseColor.rgb,pigment.rgb,step(.995,blendFace)*pigment.a*.68);
+  `)
+ };
  const map=new T.Texture(atlas);map.needsUpdate=true;
  textures.push(map);map.colorSpace=T.SRGBColorSpace;
  const hair=keep(new T.MeshStandardMaterial({map,alphaTest:.28,side:T.DoubleSide,roughness:.67}));
@@ -19,6 +39,9 @@ export function makePeople({shape,ball,round,tube,satin,light,limb,orb,mug,shade
   g.setAttribute('position',new T.Float32BufferAttribute(Float32Array.from(read(Int16Array,n*3),x=>x*.01),3));
   if(isHair)g.setAttribute('uv',new T.BufferAttribute(read(Uint16Array,n*2),2,true));
   else{
+   g.setAttribute('uv',new T.BufferAttribute(new Uint16Array(coords.slice(cursor,cursor+4*n)),2,true));cursor+=4*n;
+   g.setAttribute('painted',new T.BufferAttribute(new Uint8Array(coords.slice(cursor,cursor+n)),1));cursor+=n;
+   g.setAttribute('expression',new T.InstancedBufferAttribute(new Float32Array(128*4),4));
    const colors=Float32Array.from(read(Uint8Array,n*3),v=>v/255);
    for(let j=0;j<colors.length;j+=3)rgb.fromArray(colors,j).convertSRGBToLinear().toArray(colors,j);
    g.setAttribute('color',new T.BufferAttribute(colors,3));
@@ -78,17 +101,17 @@ export function makePeople({shape,ball,round,tube,satin,light,limb,orb,mug,shade
   e.setFromQuaternion(q.setFromUnitVectors(up,vec.normalize()));
   shape(g,v.x,v.y,v.z,w,l,w,col,satin,e.x,e.y,e.z)
  }
- return function worker(d,r,x,z,a,pose,t,chosen,heading,near){
-  const i=d.i,idx=[0,3,4,1,2,1,0,5,4,3,2,0,1,0,4,5,2,1,0,3,4,1,0,5][i],f=idx%2;
+ return function worker(d,r,x,z,a,pose,t,chosen,heading,near,look){
+  const i=d.i,idx=[0,3,4,1,2,0,0,5,4,3,2,0,1,0,4,5,2,1,0,3,4,1,0,5][i],f=idx%2;
   const suit=outfits[i%12],tr=0x282e38,hand=[0xc88468,0xd18c73,0x57352a,0xd29073,0xc0866a,0x663c2f][idx];
   const work=pose==='running',sit=pose==='desk'||work,walk=pose==='walk',play=pose==='play',coffee=pose==='coffee';
   const step=Math.sin(t*7.9+i),bob=.5*Math.sin(t*2.35+i),lean=work?6+Math.sin(3*t+i):sit?3:play?7:1;
-  const y=sit?44:68+(walk?Math.abs(step)*2:0),yaw=walk?heading:a*(sit?1.49:play?1.52:.6);
+  const y=sit?44:68+(walk?Math.abs(step)*2:0),yaw=walk?heading:pose==='stand'&&chosen&&look!=null?look:a*(sit?1.49:play?1.52:.6);
   const c=Math.cos(yaw),s=Math.sin(yaw);
   const at=(u,h,w)=>[x+c*u+s*w,y+h,z+c*w-s*u];
   const part=(g,u,h,w,W,H,D,col,tilt=0,roll=0)=>{e.set(tilt,yaw,roll,'YXZ');e.reorder('XYZ');shape(g,...at(u,h,w),W,H,D,col,satin,e.x,e.y,e.z)};
   if(!sit)shade(x,z,76,51,3);
-  if(chosen||work||r.state==='error')neon(d.x+d.dir*34,50,d.z,1,2,112,work?0x50e4bb:r.state==='error'?0xe45342:0xffcc88);
+  if(sit&&(chosen||work||r.state==='error'))neon(d.x+d.dir*34,50,d.z,1,2,112,work?0x50e4bb:r.state==='error'?0xe45342:0xffcc88);
   for(const j of [-1,1]){
    const hip=at(6.7*j,0,0),knee=at(8*j,sit?-6:walk?-30+Math.max(0,step*j*5):-30,sit?30:walk?12*j*step+4:3);
    const ankle=at(j*9,8-y+(walk?Math.max(0,Math.sin(t*7.9+i+1)*j*10):0),sit?31:walk?23*step*j:play?j*11:0);
@@ -102,7 +125,7 @@ export function makePeople({shape,ball,round,tube,satin,light,limb,orb,mug,shade
    limb(at(j*4,40+bob,5+lean),at(0,29+bob,10+lean*.7),1.35,white);
    part(ball,j*(13-f),34+bob,lean,11,11,11,suit);
    const shoulder=at(j*(14-f),34+bob,lean),elbow=at(j*16,sit?12:play?16:coffee&&j===1?13:10,sit?12:play?13:walk?-8*step*j:5);
-   const w=sit?35+(work?Math.sin(t*6+i+j)*2:0):play?j===1?32+Math.cos(t*3.4)*a*7:21:coffee&&j===1?21:walk?-18*step*j:8;
+   const w=sit?35+(work?Math.sin(t*6+i+j)*2:Math.sin(t*1.6+i+j)*.85):play?j===1?32+Math.cos(t*3.4)*a*7:21:coffee&&j===1?21:walk?-18*step*j:8;
    const h=sit?17+(work?Math.sin(t*10+j+i)*.76:0):play?13:coffee&&j===1?27:-11;
    const u=sit?10*j:play?j===1?3:-21:15*j;
    const wrist=at(u,h,w);
@@ -116,14 +139,25 @@ export function makePeople({shape,ball,round,tube,satin,light,limb,orb,mug,shade
    if(play&&j===1){limb(wrist,at(u,h-5,w+5),2,ink);part(ball,u,h-10,w+6,15,16,2,0x9d302e,.3)}
    if(coffee&&j===1)mug(...at(u,h-7,w+5),white);
   }
+  if(near){
+   part(round,-7,29+bob,9.3+lean*.7,6.9,4.6,.6,0xedece4,.05,.04);
+   part(round,-7,30+bob,9.73+lean*.7,6.6,1.2,.35,0xa1373c);
+   part(round,-7,28+bob,9.73+lean*.7,4.7,.48,.35,ink)
+  }
   for(const h of [12,19,25])part(ball,0,h+bob,9.5+lean*h/39,1.3,1.3,1.3,ink);
-  const {face,hair:style,eye}=faces[idx],swivel=yaw+.09*Math.sin(t*.87+i)-(sit?.07*a:0);
-  const nod=(sit?.16:0)+.044*Math.sin(t*2+i);
+  const {face,hair:style,eye}=faces[idx],delta=look==null?0:Math.atan2(Math.sin(look-yaw),Math.cos(look-yaw));
+  const engaged=chosen&&look!=null;
+  const swivel=yaw+(engaged?T.MathUtils.clamp(delta,-1.14,1.14):.12*Math.sin(t*.87+i)-(sit?.07*a:0));
+  const blink=Math.pow(Math.max(0,Math.cos(t*1.72+i*3.1)),410);
+  const smile=(engaged?.77:.12)+.12*Math.sin(t*2.1+i);
+  const nod=(engaged?-.06:sit?.16:0)+.038*Math.sin(t*(engaged?3.2:1.81)+i);
   const anchor=at(0,51+bob,lean+1);
   q.setFromEuler(e.set(nod,swivel,0,'YXZ'));e.setFromQuaternion(q,'XYZ');
   const factor=.99+(i%3)*.016;
-  shape(face,...anchor,factor,1,1,i%4===0?0xf0dfd4:0xffffff,skin,e.x,e.y,e.z);
-  shape(faces[idx].brow,...anchor,factor,1,1,idx===2||idx===5?0x241815:0x49332b,brows,e.x,e.y,e.z);
+  const instance=shape(face,...anchor,factor,1,1,i%4===0?0xf0dfd4:0xffffff,skin,e.x,e.y,e.z);
+  face.attributes.expression.setXYZW(instance,blink,smile,eye[0],eye[1]);face.attributes.expression.needsUpdate=true;
+  const raised=.11*smile+.041*Math.sin(t*2.3+i);
+  shape(faces[idx].brow,anchor[0],anchor[1]+raised,anchor[2],factor,1,1,idx===2||idx===5?0x241815:0x49332b,brows,e.x,e.y,e.z);
   if(idx===1){v.set(0,.92,-.55).applyQuaternion(q);anchor[0]+=v.x;anchor[1]+=v.y;anchor[2]+=v.z}
   shape(style,...anchor,factor,1,1,[0x91746b,0x653f33,0xffffff,0x8e624e,0xffffff,0xa48d82][idx],hair,e.x,e.y,e.z);
   if(idx===1){anchor[0]-=v.x;anchor[1]-=v.y;anchor[2]-=v.z}
@@ -132,8 +166,11 @@ export function makePeople({shape,ball,round,tube,satin,light,limb,orb,mug,shade
     v.set(j*eye[0]*factor+dx,eye[1]+dy,eye[2]+dz).applyQuaternion(q);
     shape(ball,anchor[0]+v.x,anchor[1]+v.y,anchor[2]+v.z,w,h,l,col,satin,e.x,e.y,e.z)
    };
-   put(0,0,0,1.98,1.98,1.98,Math.cos(t*1.64+i)>.999?hand:0xd9d3c8);
-   put(0,0,.91,1.04,1.04,.22,0x352823);put(-.12,.15,1.035,.13,.13,.08,white);
+   put(0,0,0,1.98,1.98,1.98,blink>.56?hand:0xc9c0b3);
+   const gaze=engaged?0:.14*Math.sin(Math.floor(t*1.2+i)*3.11);
+   if(blink<.56){
+    put(gaze,-.06,.92,1.01,1.01,.22,i%3===0?0x384645:0x493122);put(gaze,-.06,1.01,.51,.51,.11,0x141211);put(gaze-.12,.13,1.065,.13,.13,.08,white)
+   }
   }
  }
 }

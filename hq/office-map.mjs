@@ -1,5 +1,5 @@
 import {world,W,D,wall,desks} from './office-world.mjs?v=20261222-xl2';
-import {names} from './office-status.mjs?v=20261222-office24';
+import {names} from './office-status.mjs?v=20261222-t8';
 
 export const mapCss=`
 /* Workstations show the real execution state independently of the lounge animations. */
@@ -134,9 +134,10 @@ export function mountMap(root,choose,reset){
   const title=r.name+' · '+names[r.state]+(done&&stamp?' · '+stamp:'')+' · '+brief+(r.review?' · '+r.review+' te bekijken':'');
   if(pin.title!==title){
    const b=pin.querySelector('b'),time=pin.querySelector('time');
-   b.firstChild.textContent=r.name;
+   b.firstChild.textContent=r.person||r.name;
+   pin.querySelector('small').title=r.name;
    time.textContent=flag;time.title=done&&stamp?'Laatste controle om '+stamp:names[r.state];
-   pin.querySelector('small').textContent=brief;
+   pin.querySelector('small').textContent=(r.department?r.department+' · ':'')+brief;
    pin.setAttribute('aria-label',title);pin.title=title;
   }
  }
@@ -286,7 +287,7 @@ export function mountMap(root,choose,reset){
    if((pin.dataset.away||'')!==awayKind){
     if(away)pin.dataset.away=awayKind;else delete pin.dataset.away;
    }
-   if(!layer.hidden){campus.worker(d,r,x,z,dir,pose,clock,selected,heading+(phase>18?Math.PI:0),focus===d.i||(focus<0&&away));continue}
+   if(!layer.hidden){campus.worker(d,r,x,z,dir,pose,clock,selected||focus===d.i,(heading||0)+(phase>18?Math.PI:0),focus===d.i||(focus<0&&away),focus===d.i?Math.atan2(campus.lens.position.x-x,campus.lens.position.z-z):null);continue}
    if(selected||r.state==='running'){
     ctx.lineWidth=3.5;ctx.strokeStyle=r.state==='running'?'#22ffc5':'#fff3ae';
     ctx.strokeRect(ax-91,project.Y(d.z-88),182,144*Math.sin(angle));
@@ -396,7 +397,7 @@ export function mountMap(root,choose,reset){
  cmd('back').onclick=()=>step(-1);cmd('forward').onclick=()=>step(1);
  cmd('agent').onclick=()=>choose(rows[focus].id);
  cmd('mode').onclick=()=>use3D(layer.hidden);
- import('./interior.mjs?v=20261222-hq7').then(({campus:create})=>{
+ import('./interior.mjs?v=20261222-t8').then(({campus:create})=>{
   if(closed)return;
   campus=create(layer);
   cmd('complex').hidden=false;use3D(true);
