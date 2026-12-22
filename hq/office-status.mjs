@@ -1,0 +1,63 @@
+export const stations=[
+ ['contact','Contacten','Gmail en agenda aan dossiers koppelen'],
+ ['lead','Leads','Nieuwe bedrijven zoeken'],
+ ['research','Onderzoek','Bedrijfsgegevens en websites controleren'],
+ ['sales','Verkoop','Voorstellen en opvolging voorbereiden'],
+ ['marketing','Marketing','Campagneconcepten maken'],
+ ['monitor','Websites','Bereikbaarheid van websites controleren'],
+ ['triage','Taken','Postvak en openstaande taken nakijken'],
+ ['inbox','Inbox','Belangrijke mail herkennen en reclame opruimen'],
+ ['reply','Antwoorden','Antwoorden als concept in Gmail voorbereiden'],
+ ['planner','Dagplanning','Taken en deadlines rangschikken'],
+ ['proposals','Voorstellen','Persoonlijke voorstellen voor prospects voorbereiden'],
+ ['content','Content','Teksten voor sociale media schrijven']
+];
+export const names={unknown:'Geen gegevens',waiting:'Wacht',scheduled:'Gepland',running:'Aan het werk',error:'Controle nodig',paused:'Gepauzeerd',done:'Afgerond',queued:'In wachtrij',stale:'Status verouderd',stopped:'Gestopt'};
+const time=s=>Date.parse(s)||0;
+const jobRole={search:'lead',research:'research',contact:'sales',opportunity:'sales',followup:'sales',workflow:'triage'};
+export function statusRows(data,now=Date.now()){
+ const {team,runs,jobs=[],offline}=data;
+ return stations.map(([id,name,role],index)=>{
+  let state='unknown',last,next,detail='Nog geen uitvoering ontvangen.',error='',start;
+  const a=team?.agents?.find(x=>x.id===id);
+  if(index>=7){
+   const extra=data.extra?.find(x=>x.id===id);
+   if(extra){state=extra.status;detail=extra.step||role;last=extra.last_finished;start=extra.last_started;next=extra.next_run}
+  }else if(a){
+   last=a.last_finished;next=a.enabled?a.next_run:null;start=a.last_started;
+   state=!a.enabled?'paused':a.status==='running'?'running':a.status==='error'?'error':'scheduled';
+   detail=a.step||role;error=a.error||'';
+  }else if(id==='lead'&&team?.lead){
+   const l=team.lead;
+   last=l.last_run;next=l.enabled?l.next_run:null;
+   state=!l.enabled?'paused':/mislukt|failed|fout/i.test(l.note)?'error':'scheduled';
+   detail=l.note||role;
+  }else if(id==='monitor'&&team?.monitor?.length){
+   const latest=new Map();
+   for(const m of team.monitor)if(!latest.has(m.url))latest.set(m.url,m);
+   const failures=[...latest.values()].filter(m=>!m.ok).length;
+   last=team.monitor[0].checked_at;
+   state=failures?'error':now-time(last)>7200000?'stale':'done';
+   detail=failures?failures+' van '+latest.size+' gecontroleerde websites vragen aandacht.':latest.size+' websites bereikbaar bij de laatste controles.';
+  }else if(id==='contact'&&runs){
+   const checks=['gmail','calendar'].map(p=>runs.find(r=>!r.dry_run&&r.provider===p)).filter(Boolean);
+   if(checks.length){
+    last=checks.map(r=>r.created_at).sort().at(-1);
+    state=checks.some(r=>r.status==='error')?'error':checks.length<2||checks.some(r=>now-time(r.created_at)>7200000)?'stale':'done';
+    detail=checks.map(r=>(r.provider==='gmail'?'Gmail':'Agenda')+' · '+(r.status==='error'?'controle mislukt':(r.matched||0)+' gekoppeld')).join(' / ');
+   }
+  }
+  const job=jobs.find(j=>jobRole[j.kind]===id);
+  if(job&&time(job.updated_at)>=Math.max(time(start),time(last))&&!(state==='paused'&&job.status!=='running')){
+   state=({queued:'queued',running:'running',failed:'error',completed:'done',stopped:'stopped'})[job.status]||'unknown';
+   start=job.started_at||job.updated_at;
+   last=job.finished_at||(!['queued','running'].includes(job.status)?job.updated_at:last);
+   detail=job.status==='failed'?'Opdracht mislukt bij deze stap · '+(job.step||role):job.step||role;
+   error=job.error||'';
+  }
+  if((state==='running'||state==='queued')&&(!time(start)||now-time(start)>30*60000))state='stale';
+  if(offline||data[index>=7?'extraError':id==='contact'?'contactError':'teamError'])state='stale';
+  const review=index>=7?(data.actions||[]).filter(x=>x.agent===id&&!x.resolved).length:(team?.items||[]).filter(i=>i.agent===id&&i.status==='review').length;
+  return {id,index,name,role,state,detail,error,last,next,start,review};
+ });
+}

@@ -64,10 +64,12 @@ export function renderTeamExtras(){const page=document.querySelector('.ac-page')
 export async function refreshTeam(){
  renderTeamExtras();if(!document.querySelector('.ac-page'))return;
  const page=document.querySelector('.ac-page'),seq=++requestId;try{const d=await teamApi({action:'status'});if(!page.isConnected||seq!==requestId)return;
+ page.office?.update({team:d,teamError:false});
  const cards=[...document.querySelectorAll('.ac-station')];
  function card(i,state,label,detail){const el=cards[i];if(!el)return;el.dataset.state=state;el.querySelector('.ac-state').textContent=label;let info=el.querySelector('.ac-real-status');if(!info){info=document.createElement('div');info.className='ac-real-status';el.querySelector('.ac-station-detail').replaceChildren(info);}info.textContent=detail;}
  const freshLead=d.lead?.last_tick&&Date.now()-Date.parse(d.lead.last_tick)<20*60000;
- card(1,d.lead.enabled&&freshLead?'ready':'waiting',d.lead.enabled?'Dagelijkse zoekronde gepland':'Gepauzeerd','Laatste ronde: '+teamDate(d.lead.last_run)+' · Volgende: '+teamDate(d.lead.next_run)+' · '+d.lead.note+' · Zoekbudget '+d.lead.attempts+'/'+d.lead.monthly_limit+'.');
+ const leadFailed=d.lead.enabled&&/mislukt|failed|fout/i.test(d.lead.note||'');
+ card(1,leadFailed?'error':d.lead.enabled&&freshLead?'ready':'waiting',leadFailed?'Laatste zoekronde mislukt':d.lead.enabled?'Dagelijkse zoekronde gepland':'Gepauzeerd','Laatste ronde: '+teamDate(d.lead.last_run)+' · Volgende: '+teamDate(d.lead.next_run)+' · '+d.lead.note+' · Zoekbudget '+d.lead.attempts+'/'+d.lead.monthly_limit+'.');
  const positions={research:2,sales:3,marketing:4,triage:6};
  for(const a of d.agents){const i=positions[a.id];const fresh=a.last_finished&&Date.now()-Date.parse(a.last_finished)<(a.interval_minutes+15)*60000;card(i,a.status==='error'?'error':a.status==='running'?'running':a.enabled&&fresh?'ready':'waiting',!a.enabled?'Gepauzeerd':a.status==='running'?'Bezig: '+a.step:a.status==='error'?'Controle nodig':a.last_finished?'Gepland · laatste ronde afgerond':'Ingericht · eerste ronde gepland',a.step+' · Laatste: '+teamDate(a.last_finished)+' · Volgende: '+teamDate(a.next_run)+(a.error?' · Fout: '+a.error:''));
   const el=cards[i];if(!el)continue;let actions=el.querySelector('.ac-team-actions');if(!actions){actions=document.createElement('div');actions.className='ac-team-actions';actions.innerHTML='<button class="btn subtle" data-team-run="'+a.id+'">Nu uitvoeren</button> <button class="btn subtle" data-team-pause="'+a.id+'"></button>';el.querySelector('.ac-station-detail').append(actions);}
@@ -94,7 +96,7 @@ export async function refreshTeam(){
  if(box.current&&box.current.status!==row.status)box.busy=false;box.current=row;box.dataset.status=row.status;box.querySelector('.team-item-status').textContent=labels[row.status]||row.status;box.sync();
  }
  document.getElementById('ac-team-queue').updateItems(d.items);
- }catch(e){if(!page.isConnected||seq!==requestId)return;setTeamText('ac-team-count','Status niet beschikbaar');message(e.message);}
+ }catch(e){if(!page.isConnected||seq!==requestId)return;page.office?.update({teamError:true});setTeamText('ac-team-count','Status niet beschikbaar');message(e.message);}
 }
 const style=document.createElement('style');style.textContent='.ac-team-item{border-top:1px solid #d5dce7;padding:18px 0}.ac-team-item summary{display:flex;flex-wrap:wrap;gap:12px;cursor:pointer;min-height:44px;align-items:center}.ac-team-item summary strong{flex:1;min-width:180px}.team-item-status{background:#edf1f8;padding:5px 10px;border-radius:20px;font-size:12px;color:#31415b}.team-item-content{padding-top:18px}.team-item-content pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.65;color:#223047}.team-item-content label{display:block;color:#223047;margin:10px 0}.team-item-content textarea,.team-item-content input{display:block;width:100%;padding:12px;border:1px solid #b7c3d4;border-radius:10px;background:#fff!important;color:#223047!important;font:inherit}.ac-real-status{white-space:pre-line;font-size:13px;line-height:1.6;color:#526079}.ac-team-actions{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}.ac-station[data-state=running] .ac-screen{animation:teamPulse 1.5s ease-in-out infinite}@keyframes teamPulse{50%{box-shadow:0 0 20px #de3b7944}}@media(prefers-reduced-motion:reduce){.ac-station[data-state=running] .ac-screen{animation:none}}';document.head.append(style);
 
