@@ -8,6 +8,14 @@ export const mapCss=`
 #inspect{min-width:0;padding:20px;user-select:text}
 #map{min-width:0;position:relative;user-select:none;-webkit-user-select:none}
 #scene{position:relative;overflow:hidden;overflow:clip;isolation:isolate;touch-action:pan-y;cursor:default;outline-offset:-3px;background:#10162b}
+#map:not(.tour) .shot,#map:not(.tour) #view-task,#map.tour #tools>:not(.shot,[data-act=full],[data-act=fit]),#map.tour :is(.key,#maptext){display:none}
+#map.tour #tools{display:flex;flex-wrap:wrap}
+#map.tour #scene{cursor:default;touch-action:pan-y}
+#map.tour #tools .shot{order:1}
+#map.tour #tools [data-act=back],#map.tour #tools [data-act=forward]{font-size:21px;line-height:1}
+#tools #cameras{background:#263753;color:#fff;border-radius:7px;border:0;padding:7px;font:650 13px system-ui;min-height:34px;max-width:170px;order:1}#map.tour #tools [data-act=back]{order:0}
+#view-task{padding:10px 14px;background:#101a2f;color:#e3efff;font-size:13px;overflow-wrap:anywhere}
+#tools [data-act=tour]{background:linear-gradient(112deg,#9b314a,#753369);color:white}
 #scene.zoomed{cursor:grab}
 #scene.free{touch-action:none}
 #scene.moving{cursor:grabbing}
@@ -77,16 +85,16 @@ export const mapCss=`
 #inspect[data-state=running] #task,#inspect[data-state=running] #runtime{color:#75ffca}
 @container(min-width:730px){.layout>#inspect{display:grid;grid-template-columns:minmax(0,1fr) 32%;gap:7px 25px}.layout>#inspect>*{grid-column:1}.layout>#inspect #history{grid-column:2;grid-row:1/12;margin:0;padding:0;border:0}}
 @container(max-width:900px){#mapbar .key{display:none}}
-@container(max-width:480px){#tools{display:grid;grid-template-columns:repeat(3,1fr) 2.7fr 1.65fr 1.1fr;width:100%}#tools [data-act=tilt]{grid-column:span 3}#tools [data-act=tags]{grid-column:span 1}#tools [data-act=mode]{grid-column:span 2}#tools [data-act=full]{grid-area:1/6}}
+@container(max-width:480px){#tools{display:grid;grid-template-columns:repeat(3,1fr) 2.7fr 1.65fr 1.1fr;width:100%}#tools [data-act=tilt]{grid-column:span 3}#tools:has([data-act=tour]:not([hidden])){display:flex}#tools:has([data-act=tour]:not([hidden]))>*{flex:auto}#tools:has([data-act=tour]:not([hidden])) [data-act=full]{order:2}#tools [data-act=tags]{grid-column:span 1}#tools [data-act=mode]{grid-column:span 1}#tools [data-act=full]{grid-area:1/6}}
 @container(max-width:680px){#inspect{padding:15px}#tools{gap:4px}#tools button{padding:5px;min-height:36px;font-size:11px}#tools [data-act=full]{font-size:0}#tools [data-act=full]:before{content:'⛶';font-size:18px}#mapbar{padding:8px;gap:8px}#maptext{font-size:12px;padding:10px}.key{font-size:10px;gap:6px}#mapbar #busy button{font-size:12px;padding:1px 3px}#mapbar #busy{padding:6px}#mapbar #busy b{font-size:11px;padding-right:6px}.key i{margin-right:3px}}
 
 `;
 export const mapMarkup=`<div id="map"><div id="scene" role="group" tabindex="0" aria-label="Marleo HQ in 3D. Zoom met plus en min en beweeg met de pijltjestoetsen."><canvas aria-hidden="true"></canvas><div id="pins"></div></div>
 <div id="mapbar"><div id="tools">
 <button data-act="minus" aria-label="Uitzoomen">−</button><output id="zoomLevel" aria-label="Zoomniveau"></output><button data-act="plus" aria-label="Inzoomen">+</button>
-<button data-act="fit" title="Het hele kantoor in beeld (0)">Alles in beeld</button><button data-act="wide">Groot</button><button data-act="tilt">Bovenaanzicht</button><button data-act="mode" hidden>Pixelstijl</button><button data-act="tags" aria-pressed="true">Taken</button><button data-act="full" aria-label="Volledig scherm">⛶ Volledig scherm</button>
-</div><div class="key"><span><i style="--lamp:#49ffc4"></i>Bezig</span><span><i style="--lamp:#ff8569"></i>Nakijken</span><span><i></i>Gecontroleerd</span><span><i style="--lamp:#f7ce77"></i>Pauze</span><span style="color:#ffcd78">▣ Acties</span></div></div>
-<div id="maptext"></div></div>`;
+<button data-act="fit" title="Het hele kantoor in beeld (0)">Alles in beeld</button><button data-act="wide">Groot</button><button data-act="tilt">Bovenaanzicht</button><button data-act="tour" hidden>Rondkijken</button><button data-act="mode" hidden>Pixelstijl</button><button data-act="tags" aria-pressed="true">Taken</button><button data-act="full" aria-label="Volledig scherm">⛶ Volledig scherm</button>
+<select id="cameras" class="shot" aria-label="Kies camera"></select><button data-act="back" class="shot" aria-label="Vorige camera">‹</button><button data-act="forward" class="shot" aria-label="Volgende camera">›</button><button class="shot" data-act="agent" hidden>Agentdetails</button></div><div class="key"><span><i style="--lamp:#49ffc4"></i>Bezig</span><span><i style="--lamp:#ff8569"></i>Nakijken</span><span><i></i>Gecontroleerd</span><span><i style="--lamp:#f7ce77"></i>Pauze</span><span style="color:#ffcd78">▣ Acties</span></div></div>
+<div id="view-task"></div><div id="maptext"></div></div>`;
 
 export function officeFit(width,height,depth){
  const scale=Math.min(width/(W+10),height/depth);
@@ -102,7 +110,7 @@ function route(d,n,f){
  const dist=f*len,j=Math.max(0,lengths.findIndex(l=>l>=dist));
  const start=lengths[j-1]||0,u=(dist-start)/(lengths[j]-start);
  const [a,b]=points[j],[m,v]=points[j+1];
- return [a+(m-a)*u,b+(v-b)*u,f===1?dir:Math.sign(m-a)||dir];
+ return [a+(m-a)*u,b+(v-b)*u,f===1?dir:Math.sign(m-a)||dir,Math.atan2(m-a,v-b)];
 }
 
 export function mountMap(root,choose,reset){
@@ -140,11 +148,13 @@ export function mountMap(root,choose,reset){
   return b;
  });
  let rows=[],chosen,group=-1,motion=true,visible=true,frame=0,last=0,clock=0,tilt=false,full=false;
- let campus=null,closed=false,displayRatio=1;
+ let focus=null,campus=null,closed=false,displayRatio=1;
  const layer=document.createElement('canvas');
  layer.setAttribute('aria-hidden','true');canvas.after(layer);layer.hidden=true;
  function use3D(on){
   layer.hidden=!on;canvas.hidden=on;
+  cmd('tour').hidden=$('#portrait').hidden=!on;
+  setFocus(null);
   cmd('mode').textContent=on?'Pixelstijl':'3D-kantoor';
   scene.dataset.mode=on?'3d':'pixel';size();draw();
  }
@@ -158,9 +168,9 @@ export function mountMap(root,choose,reset){
   const vh=Math.floor(Math.min(innerHeight,window.visualViewport?.height||innerHeight));
   const usable=Math.max(80,vh-$('#mapbar').offsetHeight-$('#maptext').offsetHeight-(full?4:40));
   const bounds=officeFit(w,usable,mh);
-  const expanded=wide||group!==3;
+  const expanded=focus===null&&(wide||group!==3);
   const natural=group===3?w/(W+10):Math.min(w/439,Math.max(1.02,w/946));
-  h=expanded?Math.ceil(mh*natural):bounds.height;
+  h=focus!==null?Math.min(usable,Math.max(330,Math.floor(w*.64))):expanded?Math.ceil(mh*natural):bounds.height;
   fit=bounds.scale;
   scene.style.height=h+'px';
   $('#mapbar').style.position=expanded?'sticky':'relative';
@@ -213,7 +223,7 @@ export function mountMap(root,choose,reset){
  }
  function breaks(){
   const round=Math.floor(clock/22);
-  const idle=desks.filter(d=>['done','scheduled','waiting'].includes(rows[d.i].state)&&d.i!==12);
+  const idle=desks.filter(d=>['done','scheduled','waiting'].includes(rows[d.i].state)&&d.i!==12&&d.i!==focus);
   if(round!==cycle){cycle=round;players=[]}
   for(let n=0;n<3;n++){
    if(idle.some(d=>d.i===players[n]))continue;
@@ -227,7 +237,7 @@ export function mountMap(root,choose,reset){
   if(layer.hidden)background();
   breaks();
   const ratio=layer.hidden?canvas.width/w:displayRatio;
-  if(!layer.hidden)campus.begin({w,h,scale,cx,cy,top,angle,ratio},clock);
+  if(!layer.hidden)campus.begin({w,h,scale,cx,cy,top,angle,ratio,focus},clock);
   else{
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#10162b';ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.setTransform(ratio*scale,0,0,ratio*scale,ratio*(w/2-cx*scale),ratio*(h/2+(top-cy)*scale));
@@ -254,7 +264,7 @@ export function mountMap(root,choose,reset){
   if(dirty)scene.style.setProperty('--size',font+'px');
   for(const [k,d] of desks.entries()){
    const r=rows[d.i],n=players.indexOf(d.i),away=n>=0&&amount>.03;
-   const [x,z,dir]=away?route(d,n,amount):[d.x,d.z,d.dir];
+   const [x,z,dir,heading]=away?route(d,n,amount):[d.x,d.z,d.dir];
    const pose=away?(amount<1?'walk':n===2?'coffee':active?'play':'rest'):r.state==='running'?'running':'desk';
    const pin=pins[k],selected=r.id===chosen;
    const ax=d.mid-d.dir*103,ay=project.Y(d.z-(layer.hidden?48:22),108);
@@ -272,7 +282,7 @@ export function mountMap(root,choose,reset){
    if((pin.dataset.away||'')!==awayKind){
     if(away)pin.dataset.away=awayKind;else delete pin.dataset.away;
    }
-   if(!layer.hidden){campus.worker(d,r,x,z,dir,pose,clock,selected);continue}
+   if(!layer.hidden){campus.worker(d,r,x,z,dir,pose,clock,selected,heading+(phase>18?Math.PI:0),focus===d.i||(focus<0&&away));continue}
    if(selected||r.state==='running'){
     ctx.lineWidth=3.5;ctx.strokeStyle=r.state==='running'?'#22ffc5':'#fff3ae';
     ctx.strokeRect(ax-91,project.Y(d.z-88),182,144*Math.sin(angle));
@@ -316,12 +326,38 @@ export function mountMap(root,choose,reset){
   const rect=map.getBoundingClientRect();
   if(rect.top<0||rect.bottom>innerHeight)map.scrollIntoView({block:'center',behavior:'instant'});
  }
+ const stops=[-1,-2,-3,...desks.map(d=>d.i)];
+ function setFocus(index){
+  focus=index;
+  map.classList.toggle('tour',index!==null);
+  $('#pins').hidden=index!==null;
+  if(index!==null&&rows.length){
+   const r=rows[index],cams=$('#cameras');
+   if(!cams.options.length){
+    for(const i of stops){
+     cams.add(new Option(i<0?['Marleo HQ','Lounge','Keuken'][-i-1]:rows[i].name,i));
+    }
+    cams.onchange=()=>visit(Number(cams.value));
+   }
+   cams.value=String(index);
+   $('#view-task').textContent=r?names[r.state]+' · '+r.detail:[ 'Marleo Tech · Pingpong','Lounge · Kerstboom','Keuken · Koffiebar'][-index-1];
+   cmd('agent').hidden=!r;
+  }
+ }
+ function visit(index){
+  if(!campus||layer.hidden||!stops.includes(index))return;
+  wide=false;setFocus(index);size();draw();reveal();
+ }
+ function step(by){
+  visit(stops[(stops.indexOf(focus)+by+stops.length)%stops.length]);
+ }
  function fitAll(align=true){
+  setFocus(null);
   wide=false;reset();size();draw();if(align)reveal();
  }
  document.addEventListener('visibilitychange',start);
  scene.onpointerdown=e=>{
-  if(e.button!==0||zoom<=1)return;
+  if(focus!==null||e.button!==0||zoom<=1)return;
   drag={x:e.clientX,y:e.clientY,cx,cy,p:e.pointerId};
  };
  scene.onpointermove=e=>{
@@ -333,22 +369,32 @@ export function mountMap(root,choose,reset){
  };
  scene.onpointercancel=scene.onpointerup=()=>{if(drag?.on)blockClick=performance.now()+150;drag=null;scene.classList.remove('moving')};
  scene.onkeydown=e=>{
+  if(focus!==null){
+   if(['ArrowRight','ArrowLeft','Escape','0'].includes(e.key)){
+    e.preventDefault();
+    if(e.key.startsWith('Arrow'))step(e.key==='ArrowRight'?1:-1);else fitAll();
+   }
+   return;
+  }
   const dir={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
   if(dir&&zoom>1){e.preventDefault();cx+=dir[0]*110/scale;cy+=dir[1]*110/scale;limit();draw()}
   if(e.key==='0'){e.preventDefault();fitAll()}
   if(e.key==='+'||e.key==='-'){e.preventDefault();changeZoom(e.key==='+'?1.35:1/1.35)}
  };
  scene.addEventListener('wheel',e=>{
-  if(!e.altKey&&!e.ctrlKey&&!full)return;
+  if(focus!==null||(!e.altKey&&!e.ctrlKey&&!full))return;
   e.preventDefault();const bounds=scene.getBoundingClientRect();changeZoom(Math.exp(clamp(-e.deltaY*(e.ctrlKey?.012:.003),-.25,.25)),e.clientX-bounds.left,e.clientY-bounds.top);
  },{passive:false});
  const cmd=id=>$('[data-act="'+id+'"]');
  const fallback=()=>{if(!closed){cmd('mode').hidden=true;use3D(false)}};
  layer.addEventListener('webglcontextlost',fallback);
+ cmd('tour').onclick=()=>visit(-1);
+ cmd('back').onclick=()=>step(-1);cmd('forward').onclick=()=>step(1);
+ cmd('agent').onclick=()=>choose(rows[focus].id);
  cmd('mode').onclick=()=>use3D(layer.hidden);
- import('./office-campus.mjs?v=20261222-snow4').then(({campus:create})=>{
+ import('./office-campus.mjs?v=20261222-at5').then(({campus:create})=>{
   if(closed)return;
-  campus=create(layer,()=>{if(!closed&&campus)draw()});
+  campus=create(layer);
   cmd('mode').hidden=false;use3D(true);
  }).catch(e=>{console.warn('3D-kantoor niet beschikbaar',e);fallback()});
  cmd('minus').onclick=()=>changeZoom(1/1.35);cmd('plus').onclick=()=>changeZoom(1.35);
@@ -356,14 +402,15 @@ export function mountMap(root,choose,reset){
  cmd('wide').onclick=()=>{reset();wide=true;size();draw();map.scrollIntoView({block:'start',behavior:'instant'})};
  cmd('tags').onclick=()=>cmd('tags').setAttribute('aria-pressed',String(!scene.classList.toggle('no-tags')));
  cmd('tilt').onclick=()=>{tilt=!tilt;cmd('tilt').textContent=tilt?'Schuin 3D':'Bovenaanzicht';size();draw();if(!wide&&group===3)reveal()};
- function screenChange(){full=root.fullscreenElement===map;cmd('full').textContent=full?'Sluiten':'⛶ Volledig scherm';fitAll()}
+ function screenChange(){full=root.fullscreenElement===map;cmd('full').textContent=full?'Sluiten':'⛶ Volledig scherm';if(focus===null)fitAll();else visit(focus)}
  document.addEventListener('fullscreenchange',screenChange);
  if(!document.fullscreenEnabled||!map.requestFullscreen)cmd('full').hidden=true;
  cmd('full').onclick=async()=>{try{if(full)await document.exitFullscreen();else await map.requestFullscreen()}catch{cmd('full').hidden=true}};
  return {
-  focusFloor(){wide=false;size();draw();if(group===3)reveal()},
+  portrait(){visit(rows.findIndex(r=>r.id===chosen))},
+  focusFloor(){setFocus(null);wide=false;size();draw();if(group===3)reveal()},
   paint(data,id,f,animate){
-   rows=data;motion=animate;
+   rows=data;motion=animate;if(focus!==null)setFocus(focus);
    const changed=chosen!==id;chosen=id;oldGroup=group;group=f;
    const r=rows.find(a=>a.id===id);
    $('#maptext').textContent=r.name+' · '+names[r.state]+' · '+r.detail;

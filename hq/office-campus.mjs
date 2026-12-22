@@ -1,3 +1,6 @@
+import {facadeLogo} from './office-brand.mjs?v=20261222-at5';
+import {makePeople} from './office-people.mjs?v=20261222-at5';
+import {stations} from './office-status.mjs?v=20261222-office24';
 import * as T from './vendor/three.module.min.js';
 import {desks,W,D} from './office-world.mjs?v=20261222-xl2';
 import {palettes} from './office-art.mjs?v=20261222-office24';
@@ -16,15 +19,15 @@ function bevel(){
  }
  return g;
 }
-export function campus(canvas,refresh){
+export function campus(canvas){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
  if(!gl)throw Error('WebGL 2');
  const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:false,antialias:true});
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,16000);
- scene.background=new T.Color(0x263e59);
- scene.fog=new T.Fog(0x6a8da4,8100,10900);
- scene.add(new T.HemisphereLight(0xfffaf0,0x8497c5,1.75));
- const sun=new T.DirectionalLight(0xffefd7,2.1);
+ scene.background=new T.Color(0x10213e);
+ scene.fog=new T.Fog(0x132745,8410,9420);
+ scene.add(new T.HemisphereLight(0xfff1de,0x8ba9f1,1.54));
+ const sun=new T.DirectionalLight(0xffe6c6,2.42);
  sun.position.set(-750,1650,1450);sun.target.position.set(648,0,945);
  scene.add(sun,sun.target);sun.castShadow=true;
  Object.assign(sun.shadow.camera,{left:-1530,right:1530,top:1420,bottom:-1420,near:50,far:4750});
@@ -32,16 +35,36 @@ export function campus(canvas,refresh){
  sun.shadow.bias=-.00015;sun.shadow.normalBias=1.35;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
- const fill=new T.DirectionalLight(0x60baff,1.1);fill.position.set(1200,460,-1200);scene.add(fill);
+ const fill=new T.DirectionalLight(0x74cfff,1.55);fill.position.set(1200,460,-1200);scene.add(fill);
+ const closeup=new T.PerspectiveCamera(44,1,1,6000);
+ const night=new T.Fog(0x10213e,230,1100),haze=scene.fog;
+ let lens=camera;
  const cube=new T.BoxGeometry(),round=bevel(),ball=new T.SphereGeometry(.5,14,10),tube=new T.CylinderGeometry(.5,.5,1,16),cone=new T.ConeGeometry(.5,1,12),ring=new T.TorusGeometry(.5,.012,6,56);
+ // Single rounded jaw with continuous normals, including the cheeks.
+ const detail=new T.SphereGeometry(.5,32,20),head=detail.clone();
+ const vertices=head.attributes.position;
+ for(let j=0;j<vertices.count;j++){
+  const h=vertices.getY(j)*2;
+  const fullness=Math.exp(-((h+.44)**2)/.19);
+  vertices.setX(j,vertices.getX(j)*(1+.065*fullness));
+  vertices.setZ(j,vertices.getZ(j)+.037*fullness);
+ }
+ head.computeVertexNormals();
  const satin=new T.MeshStandardMaterial({roughness:.67,metalness:.1});
  const light=new T.MeshBasicMaterial(),glass=new T.MeshPhongMaterial({transparent:true,opacity:.32,depthWrite:false,shininess:85});
- const contact=new T.MeshBasicMaterial({transparent:true,opacity:.24,depthWrite:false});
+ const quad=new T.PlaneGeometry();
+ const c=document.createElement('canvas');c.width=c.height=128;
+ const pen=c.getContext('2d'),gradient=pen.createRadialGradient(64,64,0,64,64,64);
+ [1,.92,.6,.22,.07,0].forEach((a,i)=>gradient.addColorStop(i/5,'rgba(255,255,255,'+a+')'));
+ pen.fillStyle=gradient;pen.fillRect(0,0,128,128);
+ const feather=new T.CanvasTexture(c);
+ const contact=new T.MeshBasicMaterial({map:feather,transparent:true,opacity:.72,depthWrite:false});
+ const spill=new T.MeshBasicMaterial({map:feather,transparent:true,blending:T.AdditiveBlending,opacity:.46,depthWrite:false});
  const exterior=new T.MeshLambertMaterial();
- const materials=[satin,light,glass,contact,exterior];
+ const materials=[satin,light,glass,contact,exterior,spill];
  const key=(g,m)=>g.id+'|'+m.id;
  const statics=new Map(),moving=new Map(),obj=new T.Object3D(),tone=new T.Color();
- let dynamic=false,dead=false;
+ let dynamic=false;
  const rot=new T.Quaternion(),axis=new T.Vector3(0,1,0),vec=new T.Vector3();
  function shape(g,x,y,z,w,h,d,color,mat=satin,rx=0,ry=0,rz=0){
   const pool=dynamic?moving:statics,k=key(g,mat);
@@ -49,7 +72,7 @@ export function campus(canvas,refresh){
   if(!group){
    group={g,mat,n:0,items:[]};pool.set(k,group);
    if(dynamic){
-    group.mesh=mesh(group,1024);group.mesh.castShadow=false;group.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    group.mesh=mesh(group,g===ball?2048:g===head?24:1024);group.mesh.castShadow=false;group.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
    }
   }
   obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.set(rx,ry,rz);obj.updateMatrix();
@@ -63,7 +86,8 @@ export function campus(canvas,refresh){
  }
  const box=(...a)=>shape(cube,...a),soft=(...a)=>shape(round,...a),orb=(...a)=>shape(ball,...a);
  const neon=(x,y,z,w,h,d,col)=>box(x,y,z,w,h,d,col,light);
- const shade=(x,z,w,d,y=1)=>orb(x,y,z,w,1.8,d,0x001222,contact);
+ const shade=(x,z,w,d,y=1)=>shape(quad,x,y,z,w,Math.abs(d),1,0x08091a,contact,-pi/2);
+ const glow=(x,y,z,w,h,color,tilt=-pi/2)=>shape(quad,x,y,z,w,h,1,color,spill,tilt);
  const pole=(x,y,z,r,h,col,mat=satin)=>shape(tube,x,y,z,r,h,r,col,mat);
  const hoop=(x,y,z,r,col)=>shape(ring,x,y,z,r,r,85,col,light,pi/2);
  function limb(a,b,r,col,mat=satin){
@@ -90,7 +114,7 @@ export function campus(canvas,refresh){
   for(let i=0;i<5;i++){
    const k=h*(.68-.094*i),v=y+h*(.33+i*.127);
    shape(cone,x,v,z,k,h*.43,k,festive?(i%2?0x15724a:0x075937):0x244956,festive?satin:exterior);
-   if(!festive)shape(cone,x,v+h*.04,z,k*.92,h*.38,k*.92,0xc0d9e8,exterior);
+   if(!festive)shape(cone,x,v+h*.04,z,k*.92,h*.38,k*.92,0x8caed0,exterior);
   }
   if(!festive)return;
   for(let i=0;i<88;i++){
@@ -141,7 +165,7 @@ export function campus(canvas,refresh){
  }
  shuttle(648-906,371);
  // Winter campus, raised landing decks and a layered steel-and-glass facade.
- box(650,-425,940,14000,50,11500,0x8cabc5,exterior);
+ box(650,-425,940,14000,50,11500,0x547899,exterior);
  for(let i=0;i<220;i++){
   const x=rand()*7200-2900,z=rand()*4500-1600;
   if((x<-110||x>1406||z<-120||z>2110)&&Math.abs(z-900)>140)fir(x,z,70+rand()*245,-400);
@@ -150,6 +174,16 @@ export function campus(canvas,refresh){
   const x=rand()*8100-3300,z=-1250-rand()*2600,w=100+rand()*260,h=310+rand()*1020;
   box(x,h/2-400,z,w,h,w,0x304c64,exterior);box(x,h-390,z,w+8,15,w+8,0xc1d7de,exterior);
   for(let j=40;j<h;j+=58)box(x,j-400,z+w/2+1,w*.86,12,2,rand()<.23?0xfdb76b:0x5780a0,light);
+ }
+ // Winter skyline behind the lobby, visible from the indoor cameras.
+ for(let i=0;i<48;i++){
+  const x=-1660+i*94,h=265+rand()*266;
+  const z=-790+rand()*180;
+  box(x,h/2-72,z,83,h,78,0x1b3354,exterior);
+  for(let j=0;j<12;j++)for(let k=-1;k<=1;k++){
+   if(rand()>.51)neon(x+19*k,h-87-j*17,z+40,11,7,2,rand()<.25?0xffbe6e:0x66c4ed);
+  }
+  if(i%4===0)neon(x,h-68,z,6,6,6,red);
  }
  box(648,-307,895,6100,48,210,navy,exterior);
  for(let i=-20;i<=20;i++)neon(648+i*128,-282,895,68,1,5,0xf7de90);
@@ -194,9 +228,9 @@ export function campus(canvas,refresh){
   }
  }
  box(W/2,-13,D/2,W,26,D,0x253847);
- box(W/2,-1,D/2,W-17,3,D-20,0xaab7be);
- for(let z=40;z<D;z+=78)box(648,.56,z,1270,.3,1,0x83939f);
- for(let x=28;x<W;x+=78)box(x,.55,945,1,.3,1870,0x83939f);
+ box(W/2,-1,D/2,W-17,3,D-20,0x55677b);
+ for(let z=40;z<D;z+=78)box(648,.56,z,1270,.3,1,0x435266);
+ for(let x=28;x<W;x+=78)box(x,.55,945,1,.3,1870,0x435266);
  for(const x of [6,W-6]){
   box(x,25,945,8,49,1881,ice,glass);box(x,49,945,11,4,1885,navy);neon(x,52,945,7,2,1881,ice);
   for(let z=15;z<D;z+=157)box(x,25,z,12,50,7,steel);
@@ -204,7 +238,18 @@ export function campus(canvas,refresh){
  box(648,64,4,1290,128,9,0x477499,glass);
  box(648,129,4,1300,7,12,navy);
  for(let i=0;i<=18;i++)box(9+i*71,66,4,6,132,14,steel);
- box(648,117,21,432,234,38,navy);
+ box(648,117,21,432,234,38,0x0d1b32);
+ for(let i=-34;i<=34;i++){
+  box(648+i*6,117,41,3,232,3,0x1a324b);
+ }
+ for(let i=0;i<18;i++){
+  const x=44+i*71;
+  if(x>428&&x<870)continue;
+  box(x,62,1,70,126,4,0x0d2841);
+  for(let j=0;j<4;j++)box(x+j*12-18,40+j*5,5,7,63+j*10,3,0x21435b);
+  neon(x,118,11,65,2.4,4,0xffd69a);
+  glow(x,107,14,100,60,0xe68839,0);
+ }
  for(const d of [-1,1]){
   const X=648+d*209;
   box(X,165,44,12,134,10,steel);neon(X,175,50,3,98,2,ice);
@@ -213,15 +258,18 @@ export function campus(canvas,refresh){
   pole(X,239,14,9,9,red,light);
   for(let i=1;i<=5;i++)box(X+d*21*i,130,14,8,160-i*25,8,steel);
  }
- box(648,235,21,450,6,54,white);
- box(648,174,44,392,98,9,0xffffff,light);
- const logo=new T.TextureLoader().load(new URL('../assets/marleo-email-logo-light-20261209.png',import.meta.url).href,()=>{if(!dead)refresh()});
- sign(648,174,49,372,80,logo);
- neon(648,115,43,416,5,4,0xff6344);
+ box(648,235,21,450,6,54,slate);
+ neon(648,237,44,423,2.4,2,0x7bbaff);
+ for(const d of [-1,1]){
+  const X=648+191*d;
+  neon(X,85,44,2,71,3,d===1?0xff3f7b:0xff8234);
+  glow(X,90,45,38,115,d===1?0xff3f7b:0xff8234,0);
+ }
+ facadeLogo(scene,extras,textures);
  box(648,19,D-7,1280,38,12,ice,glass);neon(648,40,D-7,1282,3,7,ice);
 
  function plant(x,z,y=0,k=1){
-  pole(x,y+15*k,z,32*k,30*k,white);pole(x,y+31*k,z,28*k,2,navy);
+  shade(x,z,76*k,76*k,y+2);pole(x,y+15*k,z,32*k,30*k,white);pole(x,y+31*k,z,28*k,2,navy);
   for(let i=0;i<8;i++){
    const a=i*pi/4;
    shape(ball,x+10*k*Math.cos(a),y+k*(46+4*(i%3)),z+10*k*Math.sin(a),12*k,45*k,10*k,i%2?0x328c55:0x17604a,satin,.55*Math.sin(a),0,-.55*Math.cos(a));
@@ -229,7 +277,7 @@ export function campus(canvas,refresh){
  }
  function mug(x,y,z,col){pole(x,y+6,z,11,12,col);pole(x,y+12,z,9,1,0x542a20);shape(ring,x+6,y+6,z,8,8,85,col)}
  // Lounge with a winter display and a double galley.
- box(216,1,113,400,2,194,0x315675);
+ box(216,1,113,400,2,194,0x173850);
  for(let i=0;i<3;i++){
   const x=89+65*i;
   soft(x,20,68,64,28,58,0xb96c42);soft(x,46,43,64,60,21,0xc9794b);
@@ -240,7 +288,25 @@ export function campus(canvas,refresh){
  shade(151,151,154,75,3);pole(151,15,151,50,24,navy);pole(151,31,151,95,8,wood);mug(136,35,148,white);
  box(165,37,156,32,3,21,0x273b4d);box(165,39,156,27,1,18,0x54aebf);
  fir(344,110,194,2,true);
- box(614,1,115,300,2,146,0x42566c);
+ shade(344,110,172,140,4);shade(159,72,318,124,3);
+ glow(344,5,110,251,215,0xff8837);
+ for(let i=0;i<24;i++){
+  const t=i/24,a=t*9*pi,r=(1-t)*57+7;
+  glow(344+Math.cos(a)*r,40+143*t,110+Math.sin(a)*r,18,18,i%5?0xffaf3c:0xff5050,-.55);
+ }
+ glow(344,210,120,67,67,0xffb025,-.55);
+ for(let i=0;i<5;i++){
+  const x=939+i*47;
+  glow(x,60,50,84,82,0xffaa55);
+  box(x,97,41,17,1.8,3,0xad8a5e);
+ }
+ shade(939,153,227,113,2);shade(616,95,246,165,3);
+ for(let i=0;i<12;i++){
+  const x=34+i*27;
+  neon(x,113-11*Math.sin(i*pi/11),17,4,6,4,i%3?0xffcf77:0xff5077);
+  glow(x,113-11*Math.sin(i*pi/11),21,31,31,i%3?0xffbc41:0xff3077,0);
+ }
+ box(614,1,115,300,2,146,0x24475b);
  for(const x of [542,692])for(const z of [62,133])box(x,21,z,8,43,8,steel);
  box(616,46,97,175,8,97,0x097581);
  for(const a of [-1,1]){box(616,50.4,97+a*46,174,1,2,white);box(616+a*86,50.4,97,2,1,94,white)}
@@ -276,14 +342,15 @@ export function campus(canvas,refresh){
   const x=216+j*432;
   for(let k=0;k<69;k++){
    const z=243+24*k;
-   box(x,1,z,356,1,23.5,[0xd3aa80,0xd7b18b,0xd2a77e,0xd4af8e][k%4]);
-   box(x-134+(k*53)%274,1.6,z,.9,.3,23,0xaa845f);
+   box(x,1,z,356,1,23.5,[0xb87e59,0xb98564,0xb28060,0xbf8c63][k%4]);
+   box(x-134+(k*53)%274,1.6,z,.9,.3,23,0x956749);
   }
   box(x,24,237,305,46,18,slate);
   neon(x,48,236,288,2,12,accents[j]);textPlate(floors[j].label.toUpperCase(),x,25,247,283,36,'#ffffff');
   for(const a of [-1,1]){
    plant(x+a*156,242,1,.76);
    neon(x+a*180,2,1054,3,1,1632,accents[j]);
+   for(let q=0;q<8;q++)glow(x+a*180,3,337+q*202,42,405,accents[j]);
   }
  }
  for(const x of [432,864])for(let n=0;n<4;n++){
@@ -293,23 +360,54 @@ export function campus(canvas,refresh){
   for(const a of [-1,1])box(x,39,z+a*100,9,77,8,steel);
   plant(x,z+124,1,.87);plant(x,z-120,1,.66);
  }
+ // Miniature app screens have role-specific artwork and never expose client data.
+ function monitor(i,x,z,a,tilt){
+  const c=document.createElement('canvas');c.width=512;c.height=288;
+  const p=c.getContext('2d'),accent=palettes[i][0];
+  const rect=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(x,y,w,h)};
+  rect(0,0,512,288,'#101d39');rect(0,0,512,53,'#263659');
+  rect(14,14,24,24,accent);p.fillStyle='white';p.font='bold 27px system-ui';p.fillText(stations[i][1],52,36);
+  for(let k=0;k<4;k++){
+   rect(13,72+54*k,29,29,k===0?accent:'#557193');
+   rect(55,75+54*k,85-10*k,8,'#9fb5d0');rect(55,94+54*k,61,6,'#557193');
+  }
+  rect(158,65,340,209,'#1c3152');
+  if([9,13,6,20,23].includes(i)){
+   for(let k=0;k<28;k++)rect(173+k%7*45,79+Math.floor(k/7)*47,39,39,(k+i)%5?'#4c6789':accent);
+  }else if([12,3,4,16,5,22].includes(i)){
+   for(let k=0;k<10;k++){
+    const h=35+(k*81+i*11)%105+k*4;
+    rect(179+30*k,255-h,20,h,k%2?accent:'#43b0fa');
+   }
+  }else{
+   rect(177,82,68,61,accent);rect(262,81,185,20,'#99ccee');
+   for(let k=0;k<6;k++)rect(k<2?262:177,113+k*23,129+(k%3)*42,8,k===5?accent:'#718baa');
+  }
+  const texture=new T.CanvasTexture(c);
+  sign(x,84,z,73,43,texture);
+  const m=extras.at(-1);m.rotation.set(0,-a*pi/2,tilt,'ZYX');
+  m.rotateOnWorldAxis(axis,.20*a);
+  m.material.transparent=false;m.material.depthWrite=true;
+ }
  function desk(d){
   const {x,z,dir:a,i,bay}=d,X=n=>x+a*n;
-  shade(X(40),z+8,177,142,3);
-  box(X(39),2.6,z,157,1.6,154,[0x716652,0x745263,0x355474][bay]);
+  shade(X(20),z,235,207,2.2);shade(x,z,112,112,3.8);shade(X(70),z,120,194,3.7);
+  glow(X(61),4,z,134,182,accents[bay]);
+  soft(X(39),2.6,z,157,1.6,154,[0x433e46,0x4a3548,0x21395a][bay]);
+  soft(X(71),47,z,71,5,128,navy);neon(X(35),48,z,2,1.6,118,accents[bay]);
   for(const t of [-1,1])box(X(71),26,z+t*55,66,47,6,steel);
-  soft(X(71),51,z,73,6,130,0xf2eee6);
+  soft(X(71),51,z,73,6,130,0xf3dbba);
   box(X(72),54.4,z,64,1,80,0x344452);
   box(X(88),57,z,23,4,29,navy);pole(X(90),66,z,5,22,steel);
-  const tilt=-a*.45;
-  shape(round,X(83),83,z,7,43,71,navy,satin,0,0,tilt);
-  shape(cube,X(79),84,z,1,37,65,0x132941,light,0,0,tilt);
-  for(let j=0;j<6;j++){
-   const h=7+((i*5+j*8)%19);
-   shape(cube,X(67+h*.19),69+h*.46,z-25+j*10,1.3,h,6,j%2?ice:accents[bay],light,0,0,tilt);
-  }
-  soft(X(45),56,z,19,3,49,navy);
-  for(let j=-4;j<=4;j++)box(X(45),58,z+j*5,15,1,3.8,0x8094a6);
+  const tilt=-a*.32;
+  shape(round,X(83),83,z,7,50,81,navy,satin,0,.2*a,tilt);
+  monitor(i,X(79),z+.9,a,tilt);
+  soft(X(43),56,z,19,3,49,navy);
+  for(let j=-4;j<=4;j++)for(let k=-1;k<=1;k++)box(X(43+5*k),58,z+j*5,4,1,3.8,k===1&&j===4?accents[bay]:0x99a9c1);
+  glow(X(60),59,z,81,95,0x47b0ec);
+  shade(X(88),z,49,62,55.2);
+  shade(X(45),z-47,32,28,54.7);
+  glow(X(84),59,z-48,57,51,0xffb748);
   orb(X(46),58,z+34,8,5,13,white);
   mug(X(46),54,z-47,palettes[i][1]);
   if(i%3===0)plant(X(85),z+49,54,.36);
@@ -321,7 +419,10 @@ export function campus(canvas,refresh){
    limb([x,12,z],[x+24*Math.sin(b),8,z+24*Math.cos(b)],5,navy);
    orb(x+24*Math.sin(b),6,z+24*Math.cos(b),7,8,7,navy);
   }
-  soft(x,33,z,46,9,47,slate);soft(X(-22),56,z,10,52,44,navy);soft(X(-19),61,z,8,38,39,0x385574);
+  soft(x,33,z,46,9,47,slate);soft(X(-22),58,z,10,57,44,navy);soft(X(-18),61,z,8,40,39,0x385574);
+  soft(X(-22),83,z,13,10,37,0x2d4566);
+  soft(X(-23),80,z,14,3,31,palettes[i][1]);
+  for(const s of [-1,1])box(X(-23),55,z+s*22,6,46,3,steel);
   for(const b of [-1,1])soft(x,47,z+22*b,31,6,4,steel);
  }
  for(const d of desks)desk(d);
@@ -332,74 +433,48 @@ export function campus(canvas,refresh){
  }
  dynamic=true;
 
- function worker(d,r,x,z,a,pose,t,chosen){
-  const i=d.i,[accent,coat,skin,hair]=palettes[i],sit=pose==='desk'||pose==='running';
-  const step=Math.sin(t*9+i),walk=pose==='walk',play=pose==='play',coffee=pose==='coffee',work=pose==='running';
-  const wave=play?Math.cos(t*3.4)*a:0,base=sit?39:45+(walk?Math.abs(step)*3:0);
-  const ax=d.x+d.dir*37;
-  if(chosen||work||r.state==='error'){
-   const col=work?teal:r.state==='error'?red:gold;
-   for(const b of [-1,1]){
-    neon(ax,4,d.z+b*77,158,1,3,col);neon(ax+b*78,4,d.z,3,1,158,col);
-   }
-  }
-  if(work)neon(d.x+d.dir*67,105,d.z+Math.sin(t*3)*25,8,2,13,teal);
-  if(!sit)shade(x,z,54,31,3);
-  const yaw=a*(sit?1.08:walk?.3:play?.99:.5),ca=Math.cos(yaw),sa=Math.sin(yaw);
-  const at=(u,v,w)=>[x+ca*u+sa*w,base+v,z+ca*w-sa*u];
-  const body=(u,v,w,l,h,b,col)=>shape(ball,...at(u,v,w),l,h,b,col,satin,0,yaw);
-  const bob=Math.sin(t*2.7+i)*1.1;
-  for(const s of [-1,1]){
-   const hip=at(8*s,0,0),knee=at(9*s,sit?-6:-18,sit?21:walk?8*s*step:3);
-   const ankle=at(10*s,6-base+(walk?Math.max(0,step*s*10):0),sit?24:walk?16*step*s:1);
-   limb(hip,knee,12,slate);limb(knee,ankle,10,navy);
-   shape(round,ankle[0]+sa*4,ankle[1]+1,ankle[2]+ca*4,12,9,21,0xe5eaf1,satin,0,yaw);
-  }
-  body(0,16+bob,0,35,47,26,coat);
-  body(0,2,0,32,14,24,0x293d58);
-  body(0,34,0,15,12,14,skin);
-  for(const s of [-1,1]){
-   const shoulder=at(15*s,28+bob,0);
-   const elbow=at(20*s,13,sit?12:walk?-8*step*s:6);
-   const lift=coffee&&s===1?10+10*Math.sin(t*1.6):0;
-   const hand=at(14*s,sit?21+(work?step*s*3:0):play?16+6*wave:walk?0:14+lift,sit?37:play?28+9*wave:walk?-14*step*s:17);
-   orb(...shoulder,13,13,13,coat);limb(shoulder,elbow,12,coat);orb(...elbow,11,11,11,coat);
-   limb(elbow,hand,9,coat);orb(...hand,10,11,10,skin);
-   if(coffee&&s===1)mug(hand[0],hand[1]-3,hand[2],white);
-   if(play&&s===1){const [u,v,w]=hand;limb(hand,[u,v+14,w],4,wood);orb(u,v+18,w,5,21,18,red)}
-  }
-  const head=50+bob+(work?Math.sin(7*t):0);
-  body(0,head,0,37,42,37,skin);
-  body(0,head+10,-4,40,31,41,hair);
-  body(-7,head+13,11,22,12,16,hair);
-  if(i%4===1){body(0,head+20,-14,23,24,23,hair);body(0,head-4,-13,36,32,13,hair)}
-  if(i%4===2){body(0,head+17,0,43,17,42,coat);body(0,head+13,17,37,4,26,accent)}
-  for(const s of [-1,1]){
-   body(7*s,head,16,3.8,(t+i*.13)%4<.13?1:5.5,3.2,0x1f1820);
-   body(17*s,head,0,6,9,7,skin);
-   if(i%4===0){
-    body(19*s,head+1,0,10,20,19,navy);body(22*s,head+1,0,6,15,15,accent);
-    limb(at(19*s,head,0),at(10*s,head+24,0),4,navy);
-   }
-   if(i%4===3)shape(ring,...at(s*7,head,17),13,11,68,navy,satin,0,yaw);
-  }
-  body(0,head-4,18,4,5,4,skin);body(0,head-9,15,8,1.8,2,0x823f3e);
-  if(i%4===0)limb(at(-10,head+24,0),at(10,head+24,0),4,navy);
- }
- function begin({w,h,scale,cx,cy,top,angle,ratio},t){
-  const size=Math.min(ratio,Math.sqrt(5100000/(w*h)),2);
+ const worker=makePeople({shape,ball,head,detail,round,tube,ring,satin,light,limb,orb,mug,shade,neon});
+ function begin({w,h,scale,cx,cy,top,angle,ratio,focus},t){
+  const size=Math.min(ratio,Math.sqrt(7600000/(w*h)),2);
   if(canvas.width!==Math.floor(w*size)||canvas.height!==Math.floor(h*size)){
    renderer.setPixelRatio(size);renderer.setSize(w,h,false);
   }
   const z=(cy-top)/Math.sin(angle);
   camera.position.set(cx,8000*Math.sin(angle),z+8000*Math.cos(angle));camera.lookAt(cx,0,z);
   camera.left=-w/scale/2;camera.right=-camera.left;camera.top=h/scale/2;camera.bottom=-camera.top;
-  camera.updateProjectionMatrix();for(const b of moving.values())b.n=0;
+  camera.updateProjectionMatrix();
+  lens=camera;scene.fog=haze;
+  if(focus!=null){
+   lens=closeup;scene.fog=night;
+   const desk=desks.find(d=>d.i===focus);
+   const ratio=w/h,sway=Math.sin(t*.4);
+   closeup.aspect=ratio;closeup.fov=44;
+   if(desk){
+    const {x,z,dir:a}=desk;
+    const dist=Math.max(192,174/ratio);
+    closeup.position.set(x+a*(22+dist*(.18+sway*.065)),67+dist*.31,z+dist);
+    closeup.lookAt(x+a*27,66,z);
+    night.near=dist*1.35;night.far=dist*6.4;
+   }else{
+    const x=focus===-2?219:focus===-3?1065:648;
+    const dist=Math.max(412,603/Math.max(.83,ratio));
+    closeup.position.set(x+sway*40,118+dist*.37,74+dist);
+    closeup.lookAt(x,focus===-3?84:107,70);night.near=dist*1.39;night.far=dist+1540;
+   }
+   closeup.updateProjectionMatrix();
+  }
+  for(const b of moving.values())b.n=0;
   for(let i=0;i<24;i++){
    const a=i*2.4,r=57-i*1.8;
    if(Math.cos(t*2+i)>.1)orb(344+Math.cos(a)*r,40+i*6,110+Math.sin(a)*r,7,7,7,i%3?0xfffcc5:0xff6666,light);
   }
-  for(const x of [796,856])neon(x+Math.cos(t*3+x)*13,96+Math.sin(t*4)*12,62,5,5,2,teal);
+  for(const x of [796,856]){
+   const color=x===796?0xff7850:teal;
+   neon(x+Math.cos(t*3+x)*11,91+Math.sin(t*4)*7,62,3,3,2,0xffffae);
+   neon(x+Math.cos(t*3+x)*10,83,62,11,2,2,white);
+   for(let j=0;j<8;j++)neon(x-12+(j%4)*8,103+Math.floor(j/4)*4,62,6,2,2,j<4?ice:color);
+   glow(x,99,63,52,47,color,0);
+  }
   for(let i=0;i<8;i++){
    const X=((t*(i%2?100:-100)+i*752)%5900+5900)%5900-2300,Z=895+(i%2?48:-48);
    soft(X,-266,Z,79,31,40,i%3===0?red:white);soft(X,-249,Z,42,18,35,steel);
@@ -413,14 +488,20 @@ export function campus(canvas,refresh){
   }
  }
  function render(t,rally){
-  if(rally)orb(616-83*Math.cos(t*3.4),55+Math.abs(Math.cos(t*3.4))*20,97,9,9,9,0xffcb58,light);
+  if(rally){
+   const f=t*3.4/pi%2,u=f%1;
+   // Parabolic flight between racket, table bounce, net clearance and return.
+   const q=Math.min(u,1-u);
+   const height=q<.24?73-18*(q/.24)**2:55+26*(1-((q-.5)/.26)**2);
+   orb(616+(f<1?1:-1)*(2*u-1)*86,height,97,8,8,8,0xffcd6a,light);
+  }
   for(const g of moving.values()){g.mesh.count=g.n;g.mesh.instanceMatrix.needsUpdate=true;g.mesh.instanceColor.needsUpdate=true}
-  renderer.render(scene,camera);
+  renderer.render(scene,lens);
  }
  function dispose(){
-  dead=true;
+
   for(const b of [...statics.values(),...moving.values()])b.mesh.dispose();
-  for(const g of [cube,round,ball,tube,cone,ring,...materials,...textures])g.dispose();
+  for(const g of [cube,round,ball,detail,head,tube,cone,ring,quad,feather,...materials,...textures])g.dispose();
   for(const m of extras){m.geometry.dispose();m.material.dispose()}
   sun.shadow.dispose();renderer.dispose();
  }

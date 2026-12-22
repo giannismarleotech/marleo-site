@@ -2,7 +2,7 @@ import {floors,typeset,floorCss} from './office-floors.mjs?v=20261222-office24';
 import {prepareWork} from './office-work.mjs?v=20261222-office24';
 import {loungeCss} from './office-lounge.mjs?v=20261222-office24';
 import {actionQueue} from './office-actions.mjs?v=20261222-office24';
-import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261222-snow4';
+import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261222-at5';
 import {names,stations,statusRows} from './office-status.mjs?v=20261222-office24';
 const stamp=t=>Date.parse(t)?new Intl.DateTimeFormat('nl-BE',{timeZone:'Europe/Brussels',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(t)):'—';
 const txt=(n,v)=>{if(n.textContent!==v)n.textContent=v};
@@ -47,7 +47,7 @@ export function showOffice(page,client,owner,refresh){
  <div class="meta">Laatste uitvoering <b id="last"></b></div><div class="meta">Volgende uitvoering <b id="next"></b></div>
  <div class="actions"><button id="review" hidden>Goedkeuringen</button><button id="copy" hidden>Tekst kopiëren</button><button id="link" hidden></button><a id="google" hidden target="_blank" rel="noopener noreferrer" href="https://calendar.google.com/calendar/u/?authuser=giannismarleotech%40gmail.com">Google Agenda</a><button id="detail">Details en bediening</button><button id="work"></button></div>
  <div id="history"><strong>Recente activiteit</strong><div id="events"></div></div></aside></div>
- <dialog id="agent-panel" aria-labelledby="name"><div id="panel-top"><span>Marleo HQ · Agent</span><button id="panel-close">Sluiten ×</button></div></dialog><div id="info"></div><section id="tasks"></section></section>`;
+ <dialog id="agent-panel" aria-labelledby="name"><div id="panel-top"><span>Marleo HQ · Agent</span><button id="portrait" hidden>Van dichtbij</button><button id="panel-close">Sluiten ×</button></div></dialog><div id="info"></div><section id="tasks"></section></section>`;
  const $=s=>shadow.querySelector(s);
  let state={jobs:[]},chosen=null,floor=3,extraSeq=0,channel,live=false,timer,disposed=false,syncAt=0,jobSeq=0;
  const queue=actionQueue(shadow,client,owner,extra);
@@ -96,6 +96,7 @@ export function showOffice(page,client,owner,refresh){
   if(inspect.parentNode!==layout)layout.append(inspect);
  }
  $('#panel-close').onclick=close;
+ $('#portrait').onclick=()=>{close();map.portrait()};
  panel.oncancel=e=>{e.preventDefault();close()};
  panel.onclick=e=>{if(e.target===panel)close()};
  inspect.addEventListener('click',e=>{
