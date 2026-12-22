@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
-import {lifts,levels} from './tower.mjs?v=20261222-h9';
-import {wordmark} from './showroom.mjs?v=20261222-h9';
-export const entrance=[2680,1385,1385,1385,2100,2100,1385];
+import {lifts,levels} from './tower.mjs?v=20261222-h10';
+import {wordmark} from './showroom.mjs?v=20261222-h10';
+export const entrance=[2680,1385,1385,1385,2100,2100,1385,1385,1385];
 export function cab(scene,materials,textures,glass){
  const group=new T.Group();scene.add(group);
  const cube=new T.BoxGeometry(),metal=new T.MeshStandardMaterial({color:0x9aa2a6,roughness:.27,metalness:.8});
@@ -86,7 +86,7 @@ export function liftControl({root,p,choose,reset,prepare,finish,dirty}){
  }
  function animate(now,dt){
   if(!ride){
-   const close=near(),inside=p.z>=entrance[p.level]-22&&Math.abs(p.x-648)<117;
+   const close=near(),inside=p.z>=entrance[p.level]-40&&Math.abs(p.x-648)<117;
    const want=close&&(inside||Math.cos(p.yaw)<-.2||!panel.hidden);
    call.hidden=ride||!want||!panel.hidden;
    if(!close)panel.hidden=true;
@@ -98,13 +98,14 @@ export function liftControl({root,p,choose,reset,prepare,finish,dirty}){
   const {start,duration,from,to}=ride,ms=now-start;
   const part=ease((ms-650)/duration),exit=ms-duration-650;
   p.open=1-ease(ms/580)+ease(exit/590);
-  p.travelY=(lifts[to]-lifts[from])*part;
+  // After arrival the new deck already supplies the full vertical offset.
+  p.travelY=exit<0?(lifts[to]-lifts[from])*part:0;
   if(ms>=590&&!ride.prepared){prepare(to);ride.prepared=true}
   if(ms>600)bar.textContent=p.arrow+'    '+String(to).padStart(2,'0')+'    '+levels[to];
-  if(exit>=0&&p.level!==to){choose(to);p.travelY=0;p.z=entrance[to]+142;p.open=0}
+  if(exit>=0&&p.level!==to){choose(to);p.z=entrance[to]+142}
   if(exit>620){
    const s=ease((exit-620)/940);
-   p.z=entrance[to]+142-s*396;p.pitch=.08-.06*s;p.fov=82-(innerWidth<660?0:15)*s;
+   p.z=entrance[to]+142-s*356;p.pitch=.08-.06*s;p.fov=82-(innerWidth<660?0:15)*s;
    if(s===1){cancel();p.open=1;select.value=to;dirty();return false}
   }
   dirty();return true

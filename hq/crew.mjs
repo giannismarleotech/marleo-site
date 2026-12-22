@@ -1,12 +1,13 @@
+import {annex,specialists,expand} from './specialists.mjs?v=20261222-h10';
 import * as T from './vendor/three.module.min.js';
-import {lifts} from './tower.mjs?v=20261222-h9';
+import {lifts} from './tower.mjs?v=20261222-h10';
 import {desks} from './office-world.mjs?v=20261222-xl2';
-import {names} from './office-status.mjs?v=20261222-h9';
-import {stationFor} from './suites.mjs?v=20261222-h9';
-const assigned=desks.map(stationFor);
+import {names} from './office-status.mjs?v=20261222-h10';
+import {stationFor} from './suites.mjs?v=20261222-h10';
+const assigned=desks.map(stationFor).concat(annex);
 export function crew(root,select){
  const tagBox=root.querySelector('#tags'),point=new T.Vector3(),hits=[];
- const badges=Array.from({length:24},(_,i)=>{
+ const badges=Array.from({length:assigned.length},(_,i)=>{
   const el=document.createElement('button');el.className='tag';el.hidden=true;el.dataset.agent=i;
   el.onclick=()=>select(i,el.dataset.out==='1');tagBox.append(el);return el
  });

@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import {mark} from './office-brand.mjs?v=20261222-h9';
-import {levels} from './tower.mjs?v=20261222-h9';
+import {mark} from './office-brand.mjs?v=20261222-h10';
+import {levels} from './tower.mjs?v=20261222-h10';
 export const sites=['marleo.tech','airmasters.be','ferconstruction.be','abfirestop.be','monga-automotive.be','nabili.be','ovhconstruct.be','trusttap.be','cafenava.be','beautysalonelena.be'];
 const paths=mark.map(parts=>new Path2D(parts.join(' ')));
 export function wordmark(ctx,x,y,w){
@@ -20,7 +20,7 @@ export function network({textures,materials,sign,extras,box,neon,glow}){
   return m
  }
  function texture(){
-  const raster=document.createElement('canvas');raster.width=1024;raster.height=576;
+  const raster=document.createElement('canvas');raster.width=2048;raster.height=1152;raster.getContext('2d').scale(2,2);
   const mat=new T.CanvasTexture(raster);mat.colorSpace=T.SRGBColorSpace;mat.generateMipmaps=false;mat.minFilter=T.LinearFilter;
   textures.push(mat);return mat
  }
@@ -29,15 +29,15 @@ export function network({textures,materials,sign,extras,box,neon,glow}){
  function tv(x,y,z,w,angle=0,cn='news'){
   const c=Math.cos(angle),s=Math.sin(angle),h=w*9/16;
   const at=d=>[x+s*d,y,z+c*d];
-  box(...at(-6),w+11,h+11,10,dark,undefined,0,angle);
-  box(...at(-10),w+13,h+13,5,0x697783,undefined,0,angle);
+  box(...at(-6),w+7,h+7,10,dark,undefined,0,angle);
+  box(...at(-10),w+9,h+9,4,0x697783,undefined,0,angle);
   sign(x,y,z,w,h,get(cn));const m=extras.at(-1);m.rotation.y=angle;
   m.material.toneMapped=false;m.material.depthWrite=true;m.material.transparent=false;
   feeds.push(m);
   neon(x+c*(w*.43),y-h/2-2,z-s*(w*.43),2,1.3,2,0x75edcc);
   glow(x,y-h*.51,z,w*1.12,h*.58,cn==='news'?0xff9548:0xff3276,0)
  }
- let updated=-1,rows=[],signature='',headlines=[];
+ let currentFloor=-1,updated=-1,rows=[],signature='',headlines=[];
  function sync(next){
   const key=next.map(r=>[r.state,r.last,r.start,r.review,r.attention].join('/')).join('|');
   if(key===signature)return;signature=key;updated=-1;rows=next;
@@ -48,8 +48,8 @@ export function network({textures,materials,sign,extras,box,neon,glow}){
   })
  }
  function update(t,level){
-  const tick=Math.floor(t*4);
-  if(updated===tick)return;updated=tick;
+  const tick=Math.floor(t*2);
+  if(updated===tick&&level===currentFloor)return;updated=tick;currentFloor=level;
   const date=new Date(),cut=Math.floor(t/8),live=rows.filter(r=>r.state==='running').length;
   const count=rows.reduce((n,r)=>n+(r.attention??r.review??0),0);
   for(const [index,feed] of [base,projects].entries()){
@@ -68,6 +68,26 @@ export function network({textures,materials,sign,extras,box,neon,glow}){
    }
    label('BRUSSEL    '+clock.format(date),743,78,26,'#d7e3ef');
    c.fillStyle='#ffffff2a';c.fillRect(48,121,928,2);
+   const mode=Math.floor(cut/2)%3;
+   if(index&&mode===1){
+    const topics=[['WEBDESIGN','Van eerste schets tot website'],['KLANTENBEHEER','Dossiers, offertes en planning'],['AUTOMATISERING','Van aanvraag tot opvolging']];
+    const topic=topics[cut%3];label('MARLEO    /    DIENSTEN',48,191,28,accent);
+    label(topic[0],46,312,71);label(topic[1],49,403,40,'#d7e3ef');
+   }else if(!index&&mode===2){
+    label('WERKVLOER    /    '+levels[level].toUpperCase(),48,191,28,accent);
+    const groups=['running','done','scheduled','error','stale'];
+    for(let i=0;i<5;i++){
+     const n=rows.filter(r=>r.state===groups[i]).length,x=51+i*189;
+     c.fillStyle=['#7bdfce','#88baff','#ffe3a2','#ff8a84','#b7abdb'][i];
+     c.fillRect(x,351-111*n/Math.max(1,rows.length),143,3+111*n/Math.max(1,rows.length));
+     label(String(n),x,330-111*n/Math.max(1,rows.length),36);label(['Bezig','Klaar','Gepland','Fout','Verouderd'][i],x,403,23)
+    }
+   }else if(!index&&mode===1){
+    const person=rows[cut%rows.length];
+    label('TEAM    /    IN BEELD',48,191,28,accent);
+    label(person?.name||'Marleo Tech',46,304,66);
+    label(person?.role||'Teamoverzicht',48,399,36,'#d8e6f4');
+   }else{
    label(index?'PROJECTEN    /    '+String(cut%sites.length+1).padStart(2,'0'):'HQ NIEUWS    /    '+levels[level].toUpperCase(),48,191,28,accent);
    if(index){
     label(sites[cut%sites.length],46,324,85);
@@ -75,6 +95,7 @@ export function network({textures,materials,sign,extras,box,neon,glow}){
    }else{
     label(live+' bezig',46,307,74);label(count+' te bekijken',517,306,55,'#fff',455);
     label(headlines[cut%headlines.length]||'Wachten op de eerste HQ-update',48,404,35,'#d8e6f4');
+   }
    }
    c.fillStyle=accent;c.fillRect(48,473,925*((t%8)/8),5);
    label(index?'MARLEO TECH    /    DIGITALE PROJECTEN':'TEAMOVERZICHT    /    '+rows.length+' MEDEWERKERS',48,536,23,'#d6dcec');
@@ -98,9 +119,9 @@ export function network({textures,materials,sign,extras,box,neon,glow}){
    for(const x of [-325,1621])for(const z of [606,1390]){
     wall(x,137,z-96,218);tv(x,107,z+97,198,Math.PI,z===606?'news':'projects')
    }
-  }else if(n===6){
+  }else if(n===8){
    tv(1461,147,1021,256,Math.PI);wall(-231,70,785,225)
-  }else if(n<4){
+  }else if(n<4||n===6||n===7){
    for(const a of [-1,1]){
     tv(648+a*1167,157,1099,306,-a*Math.PI/2,a<0?'news':'projects');
     wall(648+a*1167,285,1099,156,-a*Math.PI/2)

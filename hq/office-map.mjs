@@ -1,5 +1,5 @@
 import {world,W,D,wall,desks} from './office-world.mjs?v=20261222-xl2';
-import {names} from './office-status.mjs?v=20261222-h9';
+import {names} from './office-status.mjs?v=20261222-h10';
 
 export const mapCss=`
 /* Workstations show the real execution state independently of the lounge animations. */
@@ -401,7 +401,7 @@ export function mountMap(root,choose,reset){
  function enableMap(){
   if(loading||closed)return;
   loading=true;
-  import('./interior.mjs?v=20261222-h9').then(({campus:create})=>{
+  import('./interior.mjs?v=20261222-h10').then(({campus:create})=>{
   if(closed)return;
   campus=create(layer);
   cmd('complex').hidden=false;use3D(true);

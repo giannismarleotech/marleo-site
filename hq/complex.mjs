@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {facadeLogo} from './office-brand.mjs?v=20261222-h9';
+import {facadeLogo} from './office-brand.mjs?v=20261222-h10';
 // Shared plan for glazing, floor slabs, collisions and map.
 export const rooms=[[0,1296,0,1890],[0,1296,1890,2900],[-1810,-650,0,1890],[1946,3106,0,1890],
  ...[-650,1296].flatMap(x=>[606,1390].map(z=>[x,x+650,z-102,z+102]))];
@@ -40,7 +40,14 @@ export function build({inside,scene,extras,textures,materials,box,soft,neon,shad
  glass.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', `
    float fresnel=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);
-   diffuseColor.a=0.102+fresnel*.47;
+   vec3 echo = inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+   vec3 hit = cameraPosition - inverseTransformDirection(vViewPosition,viewMatrix)*length(vViewPosition);
+   vec2 ceiling = hit.xz+echo.xz*137./max(.035,echo.y);
+   vec2 beam = abs(fract(ceiling/vec2(435.,192.))-.5);
+   float strip = (1.-smoothstep(.007,.023+min(.18,fwidth(beam.y)),beam.y))*(1.-smoothstep(.29,.32,beam.x));
+   strip*=smoothstep(.09,.58,echo.y)*smoothstep(185.,290.,vViewPosition.z);
+   diffuseColor.a=.076+fresnel*.52+.105*strip;
+   outgoingLight+=strip*vec3(.54,.44,.33);
    outgoingLight+=vec3(.11,.16,.17)*fresnel;
    #include <opaque_fragment>
   `)

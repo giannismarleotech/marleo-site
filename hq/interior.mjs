@@ -1,11 +1,13 @@
-import {stationFor,suite,suiteFloor} from './suites.mjs?v=20261222-h9';
-import {cab} from './lift.mjs?v=20261222-h9';
-import {network} from './showroom.mjs?v=20261222-h9';
-import {upperFloor,lifts,city,screens} from './tower.mjs?v=20261222-h9';
-import {facadeLogo} from './office-brand.mjs?v=20261222-h9';
-import {makePeople} from './staff.mjs?v=20261222-h9';
-import {build} from './complex.mjs?v=20261222-h9';
-import {stations,names} from './office-status.mjs?v=20261222-h9';
+import {paintDesk} from './workstation.mjs?v=20261222-h10';
+import {annex,specialists,expand} from './specialists.mjs?v=20261222-h10';
+import {stationFor,suite,suiteFloor} from './suites.mjs?v=20261222-h10';
+import {cab} from './lift.mjs?v=20261222-h10';
+import {network} from './showroom.mjs?v=20261222-h10';
+import {upperFloor,lifts,city,screens} from './tower.mjs?v=20261222-h10';
+import {facadeLogo} from './office-brand.mjs?v=20261222-h10';
+import {makePeople} from './staff.mjs?v=20261222-h10';
+import {build} from './complex.mjs?v=20261222-h10';
+import {stations,names} from './office-status.mjs?v=20261222-h10';
 import * as T from './vendor/three.module.min.js';
 import {desks,W,D} from './office-world.mjs?v=20261222-xl2';
 import {palettes} from './office-art.mjs?v=20261222-office24';
@@ -42,7 +44,7 @@ export function campus(canvas,inside=false){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  const fill=new T.DirectionalLight(0xd3e0ee,1.07);fill.position.set(1200,460,-1200);scene.add(fill);
- const closeup=new T.PerspectiveCamera(44,1,1,6000);
+ const closeup=new T.PerspectiveCamera(44,1,1.5,46000);
  const night=new T.Fog(0x1a324e,230,1100),haze=scene.fog;
  let lens=camera;
  const cube=new T.BoxGeometry(),round=bevel(),ball=new T.SphereGeometry(.5,14,10),tube=new T.CylinderGeometry(.5,.5,1,16),cone=new T.ConeGeometry(.5,1,12),ring=new T.TorusGeometry(.5,.012,6,56);
@@ -272,6 +274,7 @@ export function campus(canvas,inside=false){
   lastRows=rows;studio?.sync(rows);
   for(const r of rows){
    if(!monitors[r.index])continue;
+   if(inside){monitors[r.index].tick=-1;continue}
    const current=JSON.stringify([r.state,r.detail,r.role,r.review,r.next]);
    if(drawn[r.index]===current)continue;
    drawn[r.index]=current;
@@ -291,18 +294,20 @@ export function campus(canvas,inside=false){
   }
  }
  function allocate(i){
-  const c=document.createElement('canvas');c.width=512;c.height=288;
-  const p=c.getContext('2d'),accent=palettes[i][0];
+  const c=document.createElement('canvas');c.width=1024;c.height=576;c.getContext('2d').scale(2,2);
+  const p=c.getContext('2d'),accent=palettes[i%24][0];
   const rect=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(x,y,w,h)};
   rect(0,0,512,288,'#101d39');rect(0,0,512,53,'#263659');
-  rect(14,14,24,24,accent);p.fillStyle='white';p.font='bold 27px system-ui';p.fillText(stations[i][1],52,36,446);
+  rect(14,14,24,24,accent);p.fillStyle='white';p.font='bold 27px system-ui';p.fillText(stations[i]?.[1]||specialists[i-24].slice(1,3).join(" · "),52,36,446);
   const texture=new T.CanvasTexture(c);
   monitors[i]={canvas:c,map:texture}
  }
  for(let i=0;i<24;i++)allocate(i);
  function monitor(i,x,z,a,tilt){
+  if(!monitors[i])allocate(i);
   sign(x,84,z,73,43,monitors[i].map);
   const m=extras.at(-1);m.rotation.set(0,-a*pi/2,tilt,'ZYX');
+  monitors[i].panel=m;m.material.toneMapped=false;
   m.rotateOnWorldAxis(axis,.20*a);
   m.material.transparent=false;m.material.depthWrite=true;
  }
@@ -315,6 +320,13 @@ export function campus(canvas,inside=false){
   for(const t of [-1,1])box(X(71),26,z+t*55,66,47,6,steel);
   soft(X(71),51,z,large?86:73,6,large?171:130,0x795b42);
   if(inside){
+   // Compact workstation, front I/O, drive light and cable tray.
+   soft(X(89),64,z+32,27,19,15,0x1d2128);
+   box(X(75),64,z+32,1,16,13,0x43494e);
+   for(let j=0;j<5;j++)box(X(74),61+j*1.1,z+32,.8,.42,10,0x161b23);
+   box(X(74),68,z+31,1,1.3,4,0x0b121a);
+   neon(X(74),68,z+36,1.4,1.3,1.3,0x6eefe1);
+   box(X(95),44,z,10,5,92,0x161c21);
    surface('walnut',X(71),54.15,z,large?82:70,large?167:126,0xc1aa91,false,135);
    for(const b of [-1,1]){
     box(X(74),24,z+b*50,58,4,9,0x15181e);
@@ -353,12 +365,26 @@ export function campus(canvas,inside=false){
    orb(x+24*Math.sin(b),6,z+24*Math.cos(b),7,8,7,navy);
   }
   soft(x,33,z,46,9,47,slate);soft(X(-22),58,z,10,57,44,navy);soft(X(-18),61,z,8,40,39,0x2d3539);
+  if(inside){
+   for(const b of [-1,1]){
+    box(X(-21),85,z+b*12,3,16,3,steel);
+    soft(X(-17),64,z+b*19,6,39,3,0x49535a);
+    soft(X(1),53,z+b*23,26,4,6,0x262b31);
+    box(X(-4),43,z+b*23,3,16,3,steel)
+   }
+   soft(X(-21),94,z,11,16,32,0x202830);
+   for(let j=0;j<5;j++)soft(X(-14),46+j*7,z,3.8,5.9,34,0x394147);
+   for(let j=-4;j<=4;j++)box(X(35),58,z+j*5.1,2.4,1,4,0x515966);
+   box(X(48),60.4,z+34,3,1.2,1,0x34383d);
+   pole(X(96),54.6,z-36,9,1,0x262529);
+   box(X(71),49,z,73,1,large?172:131,0x51331f)
+  }
   soft(X(-22),83,z,13,10,37,0x31383c);
   soft(X(-23),80,z,14,3,31,0x41494e);
   for(const s of [-1,1])box(X(-23),55,z+s*22,6,46,3,steel);
   for(const b of [-1,1])soft(x,47,z+22*b,31,6,4,steel);
  }
- const assignments=desks.map(stationFor);
+ const assignments=desks.map(stationFor).concat(annex);
  if(!inside)for(const d of desks)desk(d);
  if(inside){
  for(let j=0;j<3;j++){
@@ -439,8 +465,9 @@ export function campus(canvas,inside=false){
  dynamic=true;
 
  const worker=makePeople({materials,textures,shape,ball,round,tube,ring,satin,light,limb,orb,mug,shade,neon});
+ let pcClock=0;
  function begin({w,h,scale=1,cx=648,cy=900,top=185,angle=.73,ratio,focus,walk},t){
-  const size=Math.min(ratio,Math.sqrt((walk?8294400:5100000)/(w*h)),2);
+  const size=walk?.ultra?Math.min(3840/w,2160/h,4):Math.min(ratio,Math.sqrt((walk?8294400:5100000)/(w*h)),2);
   if(canvas.width!==Math.floor(w*size)||canvas.height!==Math.floor(h*size)){
    renderer.setPixelRatio(size);renderer.setSize(w,h,false);
   }
@@ -453,7 +480,8 @@ export function campus(canvas,inside=false){
   if(walk){
    lens=closeup;scene.fog=night;
    const level=walk.level||0;
-   prepare(level);elevator?.(walk);studio?.update(t,level);
+   prepare(level);elevator?.(walk);
+   pcClock=walk.program??t;studio?.update(pcClock,level);
    if(active!==level){
     decks[active].visible=false;decks[level].visible=true;actors.position.y=lifts[level];
     active=level;sun.position.y=1650+lifts[level];sun.target.position.y=lifts[level];
@@ -464,7 +492,7 @@ export function campus(canvas,inside=false){
    closeup.position.set(walk.x,walk.eye+lifts[level]+(walk.travelY||0),walk.z);
    closeup.rotation.set(walk.pitch,-walk.yaw,0,'YXZ');
    night.near=level?1600:850;night.far=level?6000:4200;
-   const dusk=walk.night??level===6;
+   const dusk=walk.night??level===8;
    renderer.toneMappingExposure=dusk?.87:1.04;
    skyline?.update(level,closeup,t,dusk);
    closeup.updateProjectionMatrix();closeup.updateMatrixWorld();
@@ -491,11 +519,11 @@ export function campus(canvas,inside=false){
   if(active){
    for(const a of [-1,1]){
     const x=648+a*108;
-    glow(x,105,1461,46,298,a>0?0xff3976:0xff9d55,0);
-    glow(x,3,1401,110,305,0xff986a)
+    glow(x,105,(active===4||active===5)?2176:1461,46,298,a>0?0xff3976:0xff9d55,0);
+    glow(x,3,(active===4||active===5)?2116:1401,110,305,0xff986a)
    }
    if(active===2)for(let k=0;k<22;k++)neon(548+9*k,74,401,4,2+Math.abs(Math.sin(k*1.41+t*3))*5,2,0x68ffbe);
-   if(active===6)for(let k=0;k<4;k++)pole(1409+302*Math.sin(t*.8+k*pi/2),17,491+302*Math.cos(t*.8+k*pi/2),12,6,0xff784d,light);
+   if(active===8)for(let k=0;k<4;k++)pole(1409+302*Math.sin(t*.8+k*pi/2),17,491+302*Math.cos(t*.8+k*pi/2),12,6,0xff784d,light);
    return
   }
   for(let i=0;i<24;i++){
@@ -518,6 +546,15 @@ export function campus(canvas,inside=false){
    const height=q<.24?73-18*(q/.24)**2:55+26*(1-((q-.5)/.26)**2);
    orb(616+(f<1?1:-1)*(2*u-1)*86,height,97,8,8,8,0xffcd6a,light);
   }
+  if(inside)for(const d of assignments){
+   if(d.level!==active)continue;
+   const pc=monitors[d.i],row=lastRows[d.i];
+   if(!pc?.panel||!row)continue;
+   const distance=Math.hypot(lens.position.x-d.x,lens.position.z-d.z);
+   const tick=Math.floor(pcClock*(distance<275?5:distance<550?1:.25));
+   if(pc.tick===tick&&pc.tick>=0)continue;
+   pc.tick=tick;paintDesk(pc.canvas,row,pcClock);pc.map.needsUpdate=true
+  }
   for(const g of moving.values()){g.mesh.count=g.n;g.mesh.instanceMatrix.needsUpdate=true;g.mesh.instanceColor.needsUpdate=true}
   renderer.render(scene,lens);
  }
@@ -528,5 +565,11 @@ export function campus(canvas,inside=false){
   for(const m of extras){m.geometry.dispose();m.material.dispose()}
   skyline?.dispose();sun.shadow.dispose();renderer.dispose();
  }
- return {sync,prepare,begin,worker,render,dispose,portals,lens:closeup,monitors};
+ function screenAt(x,y,w,h){
+  const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x*2/w-1,1-2*y/h),closeup);
+  ray.far=350;
+  const hit=ray.intersectObjects(monitors.filter(m=>m?.panel?.parent===decks[active]).map(m=>m.panel),false)[0];
+  return hit?monitors.findIndex(m=>m?.panel===hit.object):-1
+ }
+ return {sync,prepare,begin,worker,render,dispose,portals,lens:closeup,monitors,screenAt};
 }

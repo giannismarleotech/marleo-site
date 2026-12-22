@@ -1,10 +1,10 @@
-import {priorities} from './worklist.mjs?v=20261222-h9';
+import {priorities} from './worklist.mjs?v=20261222-h10';
 import {floors,typeset,floorCss} from './office-floors.mjs?v=20261222-office24';
 import {prepareWork} from './office-work.mjs?v=20261222-office24';
 import {loungeCss} from './office-lounge.mjs?v=20261222-office24';
 import {actionQueue} from './office-actions.mjs?v=20261222-office24';
-import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261222-h9';
-import {names,stations,statusRows} from './office-status.mjs?v=20261222-h9';
+import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261222-h10';
+import {names,stations,statusRows} from './office-status.mjs?v=20261222-h10';
 const stamp=t=>Date.parse(t)?new Intl.DateTimeFormat('nl-BE',{timeZone:'Europe/Brussels',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(t)):'—';
 const txt=(n,v)=>{if(n.textContent!==v)n.textContent=v};
 const styles=`
@@ -52,6 +52,7 @@ export function showOffice(page,client,owner,refresh){
  const $=s=>shadow.querySelector(s);
  let state={jobs:[]},chosen=null,floor=3,extraSeq=0,channel,live=false,timer,disposed=false,syncAt=0,jobSeq=0;
  const queue=actionQueue(shadow,client,owner,extra);
+ let watchTimer;
  let local=prepareWork(window.DATA);
  function arrange(){
   const localIds=local.agents.filter(a=>!state.extra?.some(x=>x.id===a.id&&x.status!=='waiting')).map(a=>a.id);
@@ -77,7 +78,7 @@ export function showOffice(page,client,owner,refresh){
   if(enter.disabled||!currentRows)return;
   enter.disabled=true;enter.textContent='Kantoor openen…';
   try{
-   const {walk}=await import('./office-walk.mjs?v=20261222-h9');
+   const {walk}=await import('./office-walk.mjs?v=20261222-h10');
    if(disposed||!host.isConnected)return;
    walkHost=document.createElement('div');
    walkHost.style.cssText='position:fixed;inset:0;z-index:2147483640;background:#0b1528';
@@ -85,7 +86,7 @@ export function showOffice(page,client,owner,refresh){
    walkHost.setAttribute('aria-label','Door Marleo HQ wandelen');
    document.body.append(walkHost);
    if(!new URL(location.href).searchParams.has("walk"))map.paint(currentRows,selectedRow.id,floor,false);
-   roaming=walk(walkHost,currentRows,'Marleo HQ · Agenten',leaveWalk,choose);
+   roaming=walk(walkHost,currentRows,'Marleo HQ · Agenten',leaveWalk,choose,state.extra);
    enter.textContent='Wandelen';
    const currentUrl=new URL(location.href);
    if(currentUrl.searchParams.has('walk')){
@@ -167,7 +168,7 @@ export function showOffice(page,client,owner,refresh){
   const busy=rows.filter(r=>r.state==='running');
   const current=rows.find(r=>r.id===chosen)||rows[12];
   typeset(floor,rows,shadow,choose,i=>{floor=i;chosen=stations[floors[i]?.rooms[0]??12][0];paint();map.focusFloor()});
-  currentRows=rows;roaming?.update(rows);
+  currentRows=rows;roaming?.update(rows,state.extra);
   if(!roaming)map.paint(rows,current.id,floor,motion);
   queue.render(combined);
   const bar=$('#busy');
@@ -194,7 +195,7 @@ export function showOffice(page,client,owner,refresh){
   $('#detail').hidden=current.index>=7;
   $('#detail').onclick=()=>{const el=page.querySelectorAll('.ac-station')[current.index];if(el){el.open=true;el.scrollIntoView({block:'center'});el.querySelector('summary').focus({preventScroll:true})}};
   $('#work').dataset.agent=current.id;
-  txt($('#counts'),rows.length+' agents · '+busy.length+' bezig');
+  txt($('#counts'),rows.length+' op de kaart · '+(rows.length+(combined.extra||[]).filter(a=>a.id.startsWith('watch-')).length)+' in 3D · '+busy.length+' bezig');
   const connection=$('#connection'),ok=live&&!state.offline&&!state.teamError&&!state.contactError&&!state.jobError&&!state.extraError&&!!syncAt;
   connection.dataset.ok=ok;
   txt(connection,state.offline?'Offline':!syncAt?'Verbinden…':state.teamError||state.contactError||state.jobError||state.extraError?'Deels beschikbaar':ok?'Live':'Elke 30 sec.');
@@ -262,6 +263,10 @@ export function showOffice(page,client,owner,refresh){
  }
  function change(table,row){
   if(disposed||row.user_id!==owner)return;
+  if(table==='hq_office_agents'&&row.id?.startsWith('watch-')){
+   // One snapshot for all checks in this transaction.
+   clearTimeout(watchTimer);watchTimer=setTimeout(()=>{if(!disposed)extra()},350);return
+  }
   if(table==='hq_office_agents'){
    ++extraSeq;
    const previous=state.extra?.find(x=>x.id===row.id);
@@ -293,7 +298,7 @@ export function showOffice(page,client,owner,refresh){
   if(!disposed&&!document.hidden&&!state.offline)refresh();
  }
  function dispose(){
-  if(disposed)return;disposed=true;roaming?.dispose();clearInterval(ticker);close();clearTimeout(timer);map.dispose();observer.disconnect();
+  if(disposed)return;disposed=true;roaming?.dispose();clearInterval(ticker);close();clearTimeout(timer);clearTimeout(watchTimer);map.dispose();observer.disconnect();
   document.removeEventListener('visibilitychange',visibility);
   window.removeEventListener('online',visibility);window.removeEventListener('offline',visibility);
   if(channel)client.removeChannel(channel);
