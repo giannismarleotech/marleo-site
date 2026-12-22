@@ -40,7 +40,7 @@ export function showOffice(page,client,owner,refresh){
  page.querySelector('#ac-message').before(host);
  const shadow=host.attachShadow({mode:'open'});
  shadow.innerHTML=`<style>${styles}${loungeCss}${floorCss}${mapCss}</style><section class="shell" aria-label="Marleo-kantoor">
- <div class="top"><div class="tabs"><b>Marleo HQ · 3D</b><span id="counts"></span></div><div class="tabs"><span id="connection"></span><button id="jump">Acties</button><button id="motion"></button></div></div>
+ <div class="top"><div class="tabs"><b>Marleo HQ · 3D</b><span id="counts"></span></div><div class="tabs"><span id="connection"></span><button id="walk-in" style="background:#ff986e;color:#201727">Wandelen</button><button id="jump">Acties</button><button id="motion"></button></div></div>
  <div id="summary"></div><div id="busy" aria-live="polite"></div><div id="floors" role="group" aria-label="Afdelingen"></div><div class="layout">${mapMarkup}
  <aside id="inspect"><div class="line"><b id="name"></b><span class="status"></span></div>
  <div id="desc"></div><div id="runtime"></div><div id="task" aria-live="polite"></div><div id="error"></div><div id="schedule"></div><div id="report"></div>
@@ -65,6 +65,34 @@ export function showOffice(page,client,owner,refresh){
  const map=mountMap(shadow,choose,()=>{floor=3;paint()});
  showMotion();$('#motion').onclick=()=>{motion=!motion;showMotion();paint()};
  const panel=$('#agent-panel'),inspect=$('#inspect'),layout=$('.layout');
+ let roaming,currentRows,walkHost;
+ const enter=$('#walk-in');
+ function leaveWalk(){
+  walkHost?.remove();walkHost=null;roaming=null;
+  if(disposed)return;
+  enter.disabled=false;enter.focus({preventScroll:true});paint()
+ }
+ enter.onclick=async()=>{
+  if(enter.disabled||!currentRows)return;
+  enter.disabled=true;enter.textContent='Kantoor openen…';
+  try{
+   const {walk}=await import('./office-walk.mjs?v=20261222-w1');
+   if(disposed||!host.isConnected)return;
+   walkHost=document.createElement('div');
+   walkHost.style.cssText='position:fixed;inset:0;z-index:2147483640;background:#0b1528';
+   walkHost.setAttribute('role','dialog');
+   walkHost.setAttribute('aria-label','Door Marleo HQ wandelen');
+   document.body.append(walkHost);
+   map.paint(currentRows,selectedRow.id,floor,false);
+   roaming=walk(walkHost,currentRows,'Marleo HQ · Agenten',leaveWalk);
+   enter.textContent='Wandelen';
+   const currentUrl=new URL(location.href);
+   if(currentUrl.searchParams.has('walk')){
+    currentUrl.searchParams.delete('walk');
+    history.replaceState(history.state,'',currentUrl);
+   }
+  }catch(e){leaveWalk();enter.textContent='Wandelen niet beschikbaar';console.warn(e)}
+ };
  let selectedRow,activityRows=[],activityStart=0;
  function elapsed(start){
   const seconds=Math.floor(Math.max(0,Date.now()-Date.parse(start))/1000);
@@ -132,7 +160,8 @@ export function showOffice(page,client,owner,refresh){
   const busy=rows.filter(r=>r.state==='running');
   const current=rows.find(r=>r.id===chosen)||rows[12];
   typeset(floor,rows,shadow,choose,i=>{floor=i;chosen=stations[floors[i]?.rooms[0]??12][0];paint();map.focusFloor()});
-  map.paint(rows,current.id,floor,motion);
+  currentRows=rows;roaming?.update(rows);
+  map.paint(rows,current.id,floor,motion&&!roaming);
   queue.render(combined);
   const bar=$('#busy');
   const recent=rows.filter(r=>Date.parse(r.last)&&['done','scheduled'].includes(r.state)).sort((a,b)=>Date.parse(b.last)-Date.parse(a.last)).slice(0,5);
@@ -257,7 +286,7 @@ export function showOffice(page,client,owner,refresh){
   if(!disposed&&!document.hidden&&!state.offline)refresh();
  }
  function dispose(){
-  if(disposed)return;disposed=true;clearInterval(ticker);close();clearTimeout(timer);map.dispose();observer.disconnect();
+  if(disposed)return;disposed=true;roaming?.dispose();clearInterval(ticker);close();clearTimeout(timer);map.dispose();observer.disconnect();
   document.removeEventListener('visibilitychange',visibility);
   window.removeEventListener('online',visibility);window.removeEventListener('offline',visibility);
   if(channel)client.removeChannel(channel);
@@ -268,4 +297,8 @@ export function showOffice(page,client,owner,refresh){
  window.addEventListener('online',visibility);window.addEventListener('offline',visibility);
  state.offline=!navigator.onLine;paint();connect();
  page.office={update,jobs};
+ const url=new URL(location.href);
+ if(url.searchParams.get('view')==='agentcenter'&&url.searchParams.get('walk')==='1'){
+  requestAnimationFrame(()=>{if(!disposed&&host.isConnected)enter.click()});
+ }
 }
