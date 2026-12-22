@@ -4,9 +4,9 @@ import {statusRows} from '../hq/office-status.mjs';
 import {prepareWork} from '../hq/office-work.mjs';
 import {room} from '../hq/office-art.mjs';
 const date=new Date('2026-12-22T11:00:00Z');
-test('Twelve agents have desks; idle and stale states never count as work',()=>{
+test('All agents have desks; idle and stale states never count as work',()=>{
  const rows=statusRows({});
- assert.equal(rows.length,12);
+ assert.equal(rows.length,24);
  rows.forEach((r,i)=>{assert.doesNotMatch(room(i),/undefined|NaN/);assert.notEqual(r.state,'running')});
  const data={extra:[{id:'reply',status:'running',last_started:date.toISOString(),step:'Concept maken'}]};
  const reply=t=>statusRows(data,t).find(r=>r.id==='reply');

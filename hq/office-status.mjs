@@ -10,7 +10,19 @@ export const stations=[
  ['reply','Antwoorden','Antwoorden als concept in Gmail voorbereiden'],
  ['planner','Dagplanning','Taken en deadlines rangschikken'],
  ['proposals','Voorstellen','Persoonlijke voorstellen voor prospects voorbereiden'],
- ['content','Content','Teksten voor sociale media schrijven']
+ ['content','Content','Teksten voor sociale media schrijven'],
+ ['ceo','CEO','Prioriteiten, open beslissingen en fouten samenbrengen'],
+ ['calendar','Agenda','Afspraken in HQ en laatste Google-controle bijhouden'],
+ ['whatsapp','WhatsApp','Een persoonlijk WhatsApp-concept voorbereiden'],
+ ['social','Social media','Stories en beeldideeën uitwerken'],
+ ['billing','Facturen','Open posten en vervaldata controleren'],
+ ['quotes','Offertes','Openstaande offertes opvolgen'],
+ ['clients','Klanten','Ontbrekende klantgegevens opsporen'],
+ ['support','Support','Vragen uit het klantenportaal verzamelen'],
+ ['dedupe','Dubbele leads','Gelijke bedrijfsnamen signaleren'],
+ ['imports','Nieuwe leads','Bedrijven in de importwachtrij controleren'],
+ ['quality','Datakwaliteit','Ontbrekende contactgegevens bij leads vinden'],
+ ['followup','Opvolging','Tijdige herinneringen voor de pipeline']
 ];
 export const names={unknown:'Geen gegevens',waiting:'Wacht',scheduled:'Gepland',running:'Aan het werk',error:'Controle nodig',paused:'Gepauzeerd',done:'Afgerond',queued:'In wachtrij',stale:'Status verouderd',stopped:'Gestopt'};
 const time=s=>Date.parse(s)||0;
@@ -57,7 +69,9 @@ export function statusRows(data,now=Date.now()){
   }
   if((state==='running'||state==='queued')&&(!time(start)||now-time(start)>30*60000))state='stale';
   if(offline||data[index>=7?'extraError':id==='contact'?'contactError':'teamError'])state='stale';
+  const record=data.extra?.find(x=>x.id===id);
+  if(record?.cadence_minutes&&state==='done'&&time(next)&&now>time(next)+5*60000)state='stale';
   const review=index>=7?(data.actions||[]).filter(x=>x.agent===id&&!x.resolved).length:(team?.items||[]).filter(i=>i.agent===id&&i.status==='review').length;
-  return {id,index,name,role,state,detail,error,last,next,start,review};
+  return {id,index,name,role,state,detail,error,last,next,start,review,report:record?.report,cadence:record?.cadence_minutes,checks:record?.checks};
  });
 }

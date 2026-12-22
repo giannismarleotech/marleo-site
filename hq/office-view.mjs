@@ -1,8 +1,9 @@
-import {prepareWork} from './office-work.mjs?v=20261222-1';
-import {breaks,loungeCss} from './office-lounge.mjs?v=20261222-1';
-import {actionQueue} from './office-actions.mjs?v=20261222-1';
-import {room,skyline} from './office-art.mjs?v=20261222-1';
-import {names,stations,statusRows} from './office-status.mjs?v=20261222-1';
+import {floors,typeset,floorCss} from './office-floors.mjs?v=20261222-office24';
+import {prepareWork} from './office-work.mjs?v=20261222-office24';
+import {breaks,loungeCss} from './office-lounge.mjs?v=20261222-office24';
+import {actionQueue} from './office-actions.mjs?v=20261222-office24';
+import {room,skyline} from './office-art.mjs?v=20261222-office24';
+import {names,stations,statusRows} from './office-status.mjs?v=20261222-office24';
 const stamp=t=>Date.parse(t)?new Intl.DateTimeFormat('nl-BE',{timeZone:'Europe/Brussels',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(t)):'—';
 const txt=(n,v)=>{if(n.textContent!==v)n.textContent=v};
 const styles=`
@@ -69,19 +70,19 @@ export function showOffice(page,client,owner,refresh){
  const host=document.createElement('div');host.id='agent-office';
  page.querySelector('#ac-message').before(host);
  const shadow=host.attachShadow({mode:'open'});
- shadow.innerHTML=`<style>${styles}${loungeCss}</style><section class="shell" aria-label="Marleo-kantoor">
+ shadow.innerHTML=`<style>${styles}${loungeCss}${floorCss}</style><section class="shell" aria-label="Marleo-kantoor">
  <div class="top"><div class="tabs"><b>Werkvloer</b><span id="counts"></span></div><div class="tabs"><span id="connection"></span><button id="jump">Acties</button><button id="motion"></button></div></div>
- <div id="busy" aria-live="polite"></div><div class="layout"><div class="art">${skyline()}<div class="brand">${mark}<span>marleo<em>.tech</em></span></div>
- <div id="lounge"></div><div class="tower">${[7,8,6,0,1,2,3,10,9,4,11,5].map(i=>'<button class="room" data-index="'+i+'" style="--offset:-'+i*.64+'s" aria-controls="inspect">'+room(i)+'<b>'+stations[i][1]+'</b><span class="status"></span><span class="seat"></span></button>').join('')}</div>
+ <div id="summary"></div><div id="busy" aria-live="polite"></div><div id="floors" role="group" aria-label="Afdelingen"></div><div class="layout"><div class="art">${skyline()}<div class="brand">${mark}<span>marleo<em>.tech</em></span></div>
+ <div id="lounge"></div><div class="tower">${floors.flatMap(f=>f.rooms).map(i=>'<button class="room" data-index="'+i+'" style="--offset:-'+i*.64+'s" aria-controls="inspect">'+room(i)+'<b>'+stations[i][1]+'</b><span class="status"></span><span class="seat"></span></button>').join('')}</div>
  <div class="foot"></div></div>
  <aside id="inspect"><div class="line"><b id="name"></b><span class="status"></span></div>
- <div id="desc"></div><div id="task" aria-live="polite"></div><div id="error"></div>
+ <div id="desc"></div><div id="task" aria-live="polite"></div><div id="error"></div><div id="schedule"></div><div id="report"></div>
  <div class="meta">Laatste uitvoering <b id="last"></b></div><div class="meta">Volgende uitvoering <b id="next"></b></div>
- <div class="actions"><button id="detail">Details en bediening</button><button id="work"></button></div>
+ <div class="actions"><button id="review" hidden>Goedkeuringen</button><button id="copy" hidden>Tekst kopiëren</button><button id="link" hidden></button><a id="google" hidden target="_blank" rel="noopener noreferrer" href="https://calendar.google.com/calendar/u/?authuser=giannismarleotech%40gmail.com">Google Agenda</a><button id="detail">Details en bediening</button><button id="work"></button></div>
  <div id="history"><strong>Recente activiteit</strong><div id="events"></div></div></aside></div>
  <div id="info"></div><section id="tasks"></section></section>`;
  const $=s=>shadow.querySelector(s),rooms=[...shadow.querySelectorAll('.room')];
- let state={jobs:[]},chosen=null,turn=0,extraSeq=0,channel,live=false,timer,disposed=false,syncAt=0,jobSeq=0;
+ let state={jobs:[]},chosen=null,turn=0,floor=0,extraSeq=0,channel,live=false,timer,disposed=false,syncAt=0,jobSeq=0;
  const queue=actionQueue(shadow,client,owner,extra);
  let local=prepareWork(window.DATA);
  function arrange(){
@@ -96,8 +97,11 @@ export function showOffice(page,client,owner,refresh){
  function showMotion(){ $('.shell').classList.toggle('still',!motion);txt($('#motion'),motion?'Animatie uit':'Animatie aan') }
  showMotion();$('#motion').onclick=()=>{motion=!motion;showMotion()};
  function choose(id){
-  chosen=id;paint();
-  if(host.clientWidth<610)$('#inspect').scrollIntoView({block:'nearest',behavior:motion?'smooth':'instant'});
+  chosen=id;
+  const index=stations.findIndex(([key])=>key===id);
+  if(floors[floor]&&!floors[floor].rooms.includes(index))floor=floors.findIndex(f=>f.rooms.includes(index));
+  paint();
+  if(host.clientWidth<941)$('#inspect').scrollIntoView({block:'nearest',behavior:motion?'smooth':'instant'});
  }
  rooms.forEach(b=>b.onclick=()=>choose(stations[b.dataset.index][0]));
  $('#work').onclick=()=>{
@@ -115,11 +119,13 @@ export function showOffice(page,client,owner,refresh){
   const combined=arrange();
   const rows=statusRows(combined);
   const busy=rows.filter(r=>r.state==='running');
-  const current=rows.find(r=>r.id===chosen)||busy[0]||rows.find(r=>r.state==='error')||rows.find(r=>r.id==='lead');
+  const current=rows.find(r=>r.id===chosen)||rows[12];
+  typeset(floor,rows,shadow,choose,i=>{floor=i;chosen=stations[floors[i]?.rooms[0]??12][0];paint()});
   breaks(shadow,rows,turn,choose);
   queue.render(combined);
   const bar=$('#busy');
-  const activity=busy.map(r=>r.name+' · '+r.detail).join('|')||(!syncAt?'Gegevens ophalen…':state.offline?'Offline · laatste bekende gegevens':rows.some(r=>r.state==='unknown'||r.state==='stale')?'Geen bevestigde uitvoering · sommige statussen ontbreken':'Nu is er geen actieve taak. Het team wacht op de volgende opdracht.');
+  const recent=rows.filter(r=>r.last&&r.cadence&&r.state==='done').sort((a,b)=>Date.parse(b.last)-Date.parse(a.last))[0];
+  const activity=busy.map(r=>r.name+' · '+r.detail).join('|')||(!syncAt?'Gegevens ophalen…':state.offline?'Offline · laatste bekende gegevens':rows.some(r=>r.state==='unknown'||r.state==='stale')?'Geen bevestigde uitvoering · sommige statussen ontbreken':recent?'Geen taak bezig · laatste controle door '+recent.name+' om '+stamp(recent.last):'Het team wacht op de volgende opdracht.');
   if(bar.dataset.key!==activity){
    bar.dataset.key=activity;bar.classList.toggle('active',!!busy.length);bar.textContent=busy.length?'Nu bezig':activity;
    for(const r of busy){const b=document.createElement('button');b.textContent=r.name+' · '+r.detail;b.onclick=()=>choose(r.id);bar.append(b)}
@@ -140,9 +146,20 @@ export function showOffice(page,client,owner,refresh){
   txt($('#desc'),current.role);
   txt($('#task'),(current.state==='running'?'Nu · ':current.state==='stale'?'Laatst bekend · ':'')+current.detail);
   txt($('#error'),current.error);
+  const report=$('#report'),copy=$('#copy'),link=$('#link');
+  report.hidden=!current.report;txt(report,current.report||'');
+  txt($('#schedule'),current.cadence?('Elke '+(current.cadence===1?'minuut':current.cadence%60===0?current.cadence/60+' uur':current.cadence+' minuten')+' · '+current.checks+' controles'):['reply','inbox'].includes(current.id)?'Elk uur via Gmail':'');
+  $('#google').hidden=current.id!=='calendar';
+  $('#review').hidden=current.id!=='ceo';
+  $('#review').onclick=()=>{const q=page.querySelector('#ac-team-queue');if(q){q.open=true;q.scrollIntoView({block:'start'});q.querySelector('[data-filter=todo]')?.click()}};
+  const target={ceo:['Actielijst',()=>queue.open()],billing:['Bekijk facturen',()=>queue.open('bills')],quotes:['Bekijk offertes',()=>queue.open('quotes')],planner:['Eigen taken',()=>queue.open('mine')],calendar:['HQ-agenda',()=>window.go('agenda')],clients:['Klanten',()=>window.go('customers')],imports:['Naar import',()=>window.go('n8nimports')],dedupe:['Pipeline',()=>window.go('pipeline')],quality:['Pipeline',()=>window.go('pipeline')],followup:['Pipeline',()=>window.go('pipeline')],whatsapp:['Controleer prospect',()=>window.go('pipeline')],lead:['Leadzoeker',()=>window.go('websiteleads')]}[current.id];
+  link.hidden=!target;if(target){txt(link,target[0]);link.onclick=target[1]}
+  copy.hidden=!current.report||!['content','whatsapp','proposals','social'].includes(current.id)||current.report.startsWith('Geen bijkomende');
+  txt(copy,'Tekst kopiëren');copy.onclick=async()=>{try{await navigator.clipboard.writeText(current.report);txt(copy,'Gekopieerd')}catch{txt(copy,'Selecteer de tekst hierboven')}};
+  
   txt($('#last'),stamp(current.last));txt($('#next'),stamp(current.next));
   $('#work').hidden=!current.review;txt($('#work'),current.review+' te bekijken');
-  txt($('#info'),(syncAt?'Bijgewerkt om '+new Date(syncAt).toLocaleTimeString('nl-BE',{timeZone:'Europe/Brussels'})+' · ':'')+'Tijden in Brussel. Pauzes zijn animaties. Dagplanning, Voorstellen en Content worden bij het openen samengesteld. Contacten en Websites melden het resultaat na afloop.'+(state.jobError?' Opdrachtenlog niet bereikbaar.':''));
+  txt($('#info'),(syncAt?'Bijgewerkt om '+new Date(syncAt).toLocaleTimeString('nl-BE',{timeZone:'Europe/Brussels'})+' · ':'')+'Tijden in Brussel. Pauzes zijn animaties. De klok toont de laatste controle en de volgende planning. Contacten en Websites melden het resultaat na afloop.'+(state.jobError?' Opdrachtenlog niet bereikbaar.':''));
   const history=rows.filter(r=>r.last||r.state==='running').map(r=>({...r,at:r.state==='running'?r.start:r.last})).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,4);
   const events=$('#events'),key=JSON.stringify(history.map(r=>[r.id,r.state,r.at]));
   if(key!==events.dataset.key){
@@ -163,7 +180,7 @@ export function showOffice(page,client,owner,refresh){
   const seq=++extraSeq;
   try{
    const [agents,actions]=await Promise.all([
-    client.from('hq_office_agents').select('id,status,step,last_started,last_finished,next_run').eq('user_id',owner),
+    client.from('hq_office_agents').select('id,status,step,last_started,last_finished,next_run,report,cadence_minutes,checks').eq('user_id',owner),
     client.from('hq_office_actions').select('id,agent,title,body,priority,gmail_id,resolved,created_at').eq('user_id',owner).order('resolved').order('priority').order('created_at',{ascending:false}).limit(1000)
    ]);
    if(agents.error||actions.error)throw Error();
@@ -188,7 +205,8 @@ export function showOffice(page,client,owner,refresh){
   if(disposed||row.user_id!==owner)return;
   if(table==='hq_office_agents'){
    ++extraSeq;
-   update({extra:[row,...(state.extra||[]).filter(x=>x.id!==row.id)],extraError:false});
+   const previous=state.extra?.find(x=>x.id===row.id);
+   update({extra:[{...previous,...row},...(state.extra||[]).filter(x=>x.id!==row.id)],extraError:false});
   }else if(table==='hq_team_agents'&&state.team){
    const list=state.team.agents;
    state.team.agents=list.map(a=>a.id===row.id?{...a,...row,error:row.status==='error'?a.error:null}:a);

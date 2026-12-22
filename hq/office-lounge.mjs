@@ -1,4 +1,4 @@
-import {palettes} from './office-art.mjs?v=20261222-1';
+import {palettes} from './office-art.mjs?v=20261222-office24';
 const player=(i,x,y,flip,kind)=>{
  const [p,c,s,h]=palettes[i];
  const arm=kind==='coffee'?'<path d="M2 -51L11 -38L21 -48" stroke="'+s+'" stroke-width="8" stroke-linecap="round" fill="none"/><g transform="translate(21 -50)"><circle cx="-5" cy="-2" r="4" fill="none" stroke="#fff" stroke-width="2"/><rect x="-4" y="-10" width="13" height="13" rx="3" fill="#faf7ec"/><path class="steam" d="M2 -12q8-5 0-13" fill="none" stroke="#fff"/></g>':

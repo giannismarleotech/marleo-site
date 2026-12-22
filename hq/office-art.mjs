@@ -5,6 +5,10 @@ export const palettes=[
  ['#d4a9ff','#8967da','#9c533e','#281c35'],['#a6ceff','#4c7deb','#e79968','#392735'],
  ['#ffe387','#f39a42','#f8c68a','#9d482e'], ['#ffb3cb','#cf4360','#ecaf80','#27192e'],['#7fe3ec','#2189c8','#ae6844','#251829'],['#bcb8fd','#6556ca','#fab68d','#9e4b38'],['#ffb46e','#d27745','#bb7549','#211f2d'],['#a1edb7','#329e78','#fac392','#492537']
 ];
+for(let i=0;i<12;i++){
+ const [,coat,skin,hair]=palettes[(i+3)%12];
+ palettes.push([['#ffce87','#8db1ff','#92e9c4','#ff96e2'][i%4],i===0?'#394f81':coat,skin,hair]);
+}
 const repeat=(n,make)=>Array.from({length:n},(_,i)=>make(i)).join('');
 export function skyline(){
  let k=791;
@@ -19,7 +23,7 @@ export function skyline(){
 }
 export function room(i){
  const [light,coat,skin,hair]=palettes[i],g='of'+i,flip=i%2;
- const screen=[
+ const screen=i===12?'<path d="M3 9L10 15L19 4L29 15L37 9L32 23H8Z"/>':i===13?'<rect x="4" y="5" width="32" height="21" rx="3"/><path d="M4 12H36M11 2V8M29 2V8M12 19H17"/>':i===14?'<path d="M6 22L8 16A13 11 0 1 1 15 24L6 27ZM15 9Q13 17 26 19"/>':[
  '<rect x="4" y="5" width="32" height="19" rx="2"/><path d="M4 6L20 17L36 6"/>',
  '<circle cx="18" cy="12" r="8"/><path d="M24 18l7 7M14 12h8m-4-4v8"/>',
  '<path d="M4 5H32M4 10H23M4 15H20M4 20H13"/><circle cx="31" cy="19" r="5"/>',
