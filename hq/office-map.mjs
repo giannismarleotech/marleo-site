@@ -55,6 +55,15 @@ export const mapCss=`
 #tools [data-act="full"]{color:#ffe3bf;border:1px solid #8e6e62}
 .key{color:#d8e0f6;font-size:12px;gap:10px}.key i{margin-right:5px}
 #maptext{font-size:14px;padding:12px 16px;color:#d9e1f3;background:#121b32;overflow-wrap:anywhere}
+#zoomLevel{width:4ch;font-size:12px;color:#cbe1ff;text-align:center;font-variant-numeric:tabular-nums}
+#tools button:disabled{opacity:.5;cursor:default}
+#tools [data-act=fit]{background:#ffd3a1;color:#141123}
+#tools [data-act=fit]:hover{background:#ffbc72;color:#141123}
+#mapbar{position:relative}
+#maptext{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scene{background:#10162b;overscroll-behavior:contain}
+#scene.compact .badge{padding:.24em .31em}
+#scene.compact .badge b{font-size:1em}
 #map:fullscreen{width:100%;height:100%;overflow:auto;background:#10162b}
 #floors button:last-child{order:-1}
 #agent-panel{width:min(550px,94vw);max-height:86vh;border:1px solid #536281;box-shadow:0 25px 85px #0008;color:white;border-radius:18px;background:#161f35;padding:0;overflow:auto;overscroll-behavior:contain}
@@ -66,16 +75,22 @@ export const mapCss=`
 #inspect #runtime:empty{display:none}
 #inspect[data-state=running] #task,#inspect[data-state=running] #runtime{color:#75ffca}
 @container(min-width:730px){.layout>#inspect{display:grid;grid-template-columns:minmax(0,1fr) 32%;gap:7px 25px}.layout>#inspect>*{grid-column:1}.layout>#inspect #history{grid-column:2;grid-row:1/12;margin:0;padding:0;border:0}}
+@container(max-width:900px){#mapbar .key{display:none}}
+@container(max-width:480px){#tools{display:grid;grid-template-columns:repeat(3,1fr) 2.7fr 1.65fr 1.1fr;width:100%}#tools [data-act=tilt]{grid-column:span 4}#tools [data-act=tags]{grid-column:span 2}#tools [data-act=full]{grid-area:1/6}}
 @container(max-width:680px){#inspect{padding:15px}#tools{gap:4px}#tools button{padding:5px;min-height:36px;font-size:11px}#tools [data-act=full]{font-size:0}#tools [data-act=full]:before{content:'⛶';font-size:18px}#mapbar{padding:8px;gap:8px}#maptext{font-size:12px;padding:10px}.key{font-size:10px;gap:6px}#mapbar #busy button{font-size:12px;padding:1px 3px}#mapbar #busy{padding:6px}#mapbar #busy b{font-size:11px;padding-right:6px}.key i{margin-right:3px}}
 
 `;
 export const mapMarkup=`<div id="map"><div id="scene" role="group" tabindex="0" aria-label="Marleo HQ in 3D. Zoom met plus en min en beweeg met de pijltjestoetsen."><canvas aria-hidden="true"></canvas><div id="pins"></div></div>
 <div id="mapbar"><div id="tools">
-<button data-act="minus" aria-label="Uitzoomen">−</button><button data-act="plus" aria-label="Inzoomen">+</button>
-<button data-act="fit">Overzicht</button><button data-act="tilt">Bovenaanzicht</button><button data-act="tags" aria-pressed="true">Taken</button><button data-act="full" aria-label="Volledig scherm">⛶ Volledig scherm</button>
+<button data-act="minus" aria-label="Uitzoomen">−</button><output id="zoomLevel" aria-label="Zoomniveau"></output><button data-act="plus" aria-label="Inzoomen">+</button>
+<button data-act="fit" title="Het hele kantoor in beeld (0)">Alles in beeld</button><button data-act="wide">Groot</button><button data-act="tilt">Bovenaanzicht</button><button data-act="tags" aria-pressed="true">Taken</button><button data-act="full" aria-label="Volledig scherm">⛶ Volledig scherm</button>
 </div><div class="key"><span><i style="--lamp:#49ffc4"></i>Bezig</span><span><i style="--lamp:#ff8569"></i>Nakijken</span><span><i></i>Gecontroleerd</span><span><i style="--lamp:#f7ce77"></i>Pauze</span><span style="color:#ffcd78">▣ Acties</span></div></div>
 <div id="maptext"></div></div>`;
 
+export function officeFit(width,height,depth){
+ const scale=Math.min(width/(W+10),height/depth);
+ return {scale,height:Math.ceil(scale*depth)};
+}
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
 const targets=[[492,95,1],[741,95,-1],[1076,124,-1]];
 function route(d,n,f){
@@ -124,25 +139,28 @@ export function mountMap(root,choose,reset){
   return b;
  });
  let rows=[],chosen,group=-1,motion=true,visible=true,frame=0,last=0,clock=0,tilt=false,full=false;
- let w,h,scale,homeZoom=1,cx,cy,fit,mh,top,project,zoom=1,dirty=true,cache='',angle;
+ let w,h,scale,wide=false,homeZoom=1,cx,cy,fit,mh,top,project,zoom=1,dirty=true,cache='',angle;
  let drag,blockClick=0,players=[],cycle=-1,oldGroup;
  function size(){
   if(!rows.length||map.clientWidth<1)return;
   angle=(tilt?69:47)*Math.PI/180;
   top=(wall+7)*Math.cos(angle);mh=top+(D+8)*Math.sin(angle)+20;
   w=map.clientWidth;
-  // The detailed floor uses the page's vertical scroll. Use the same physical desk size in a department.
-  const normal=w/(W+10);
-  const bayScale=Math.min(w/439,Math.max(1.02,normal*1.38));
-  const natural=group===3?normal:bayScale;
-  h=Math.ceil(mh*natural);
-  scene.style.height=h+'px';fit=Math.min(w/(W+10),h/mh);
+  const vh=Math.floor(Math.min(innerHeight,window.visualViewport?.height||innerHeight));
+  const usable=Math.max(80,vh-$('#mapbar').offsetHeight-$('#maptext').offsetHeight-(full?4:40));
+  const bounds=officeFit(w,usable,mh);
+  const expanded=wide||group!==3;
+  const natural=group===3?w/(W+10):Math.min(w/439,Math.max(1.02,w/946));
+  h=expanded?Math.ceil(mh*natural):bounds.height;
+  fit=bounds.scale;
+  scene.style.height=h+'px';
+  $('#mapbar').style.position=expanded?'sticky':'relative';
   const ratio=Math.min(2.5,Math.max(1.5,window.devicePixelRatio||1),3600/w,3900/h,Math.sqrt(10000000/(w*h)));
   canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
   project=world(ctx,angle);cache='';home();
  }
  function home(){
-  zoom=homeZoom=group===3?1:h/mh/fit;
+  zoom=homeZoom=group===3&&!wide?1:h/mh/fit;
   cx=group===3?W/2:216+group*432;
   cy=mh/2;limit();
  }
@@ -151,7 +169,11 @@ export function mountMap(root,choose,reset){
   const dx=w/scale/2,dy=h/scale/2;
   cx=dx>=W/2?W/2:clamp(cx,dx,W-dx);
   cy=dy>=mh/2?mh/2:clamp(cy,dy,mh-dy);
-  scene.classList.toggle('zoomed',zoom>1.01);
+  $('#zoomLevel').textContent=Math.round(zoom*100)+'%';
+  cmd('minus').disabled=zoom<=.651;
+  cmd('plus').disabled=zoom>=Math.max(3,2/fit)-.001;
+  cmd('wide').setAttribute('aria-pressed',String(wide));
+  scene.classList.toggle('zoomed',dx<W/2||dy<mh/2);
   scene.classList.toggle('free',zoom>homeZoom+.01);
   scene.classList.toggle('compact',scale<.58);dirty=true;
  }
@@ -159,9 +181,17 @@ export function mountMap(root,choose,reset){
   cx=d.x;cy=top+project.Y(d.z,53);limit();draw();
  }
  function changeZoom(f,x=w/2,y=h/2){
-  const next=clamp(zoom*f,homeZoom,Math.max(3,2/fit));
+  if(f<1&&zoom<=homeZoom+.01&&(wide||group!==3)){
+   const prev=zoom,oldX=cx,oldY=cy;
+   fitAll(false);
+   zoom=prev;cx=oldX;cy=oldY;limit();
+   x=w/2;y=h/2;
+  }
+  let next=clamp(zoom*f,.65,Math.max(3,2/fit));
+  if(f<1&&zoom>1.01&&next<1)next=1;
+  if(f>1&&zoom<.99&&next>1)next=1;
   cx+=(x-w/2)*(1/scale-1/(fit*next));cy+=(y-h/2)*(1/scale-1/(fit*next));
-  zoom=next;limit();draw();
+  zoom=next;limit();draw();if(zoom<=1&&!full)reveal();
  }
  function background(){
   const key=[angle,Math.min(2.15,Math.max(1,Math.ceil(scale*canvas.width/w*2)/2))].join('/');
@@ -206,7 +236,7 @@ export function mountMap(root,choose,reset){
    }
   }
   const active=players[0]!==undefined&&players[1]!==undefined&&amount===1;
-  const font=scale<.58?15*scale:clamp(15.1*scale,10,17);
+  const font=scale<.58?clamp(23*scale,5,11):clamp(15.1*scale,10,17);
   if(dirty)scene.style.setProperty('--size',font+'px');
   for(const [k,d] of desks.entries()){
    const r=rows[d.i],n=players.indexOf(d.i),away=n>=0&&amount>.03;
@@ -255,7 +285,23 @@ export function mountMap(root,choose,reset){
  }
  function start(){if(!frame&&motion&&visible&&!document.hidden)frame=requestAnimationFrame(loop)}
  const io=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;start()});io.observe(scene);
- const ro=new ResizeObserver(()=>{if(w!==map.clientWidth){size();draw()}});ro.observe(map);
+ let resizeFrame=0,barHeight=0;
+ function resize(){
+  cancelAnimationFrame(resizeFrame);
+  resizeFrame=requestAnimationFrame(()=>{barHeight=$('#mapbar').offsetHeight;size();draw()});
+ }
+ const ro=new ResizeObserver(()=>{if(w!==map.clientWidth||barHeight!==$('#mapbar').offsetHeight)resize()});
+ ro.observe(map);ro.observe($('#mapbar'));
+ window.addEventListener('resize',resize);
+ window.visualViewport?.addEventListener('resize',resize);
+ function reveal(){
+  if(full){map.scrollTop=0;return}
+  const rect=map.getBoundingClientRect();
+  if(rect.top<0||rect.bottom>innerHeight)map.scrollIntoView({block:'center',behavior:'instant'});
+ }
+ function fitAll(align=true){
+  wide=false;reset();size();draw();if(align)reveal();
+ }
  document.addEventListener('visibilitychange',start);
  scene.onpointerdown=e=>{
   if(e.button!==0||zoom<=1)return;
@@ -272,34 +318,38 @@ export function mountMap(root,choose,reset){
  scene.onkeydown=e=>{
   const dir={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
   if(dir&&zoom>1){e.preventDefault();cx+=dir[0]*110/scale;cy+=dir[1]*110/scale;limit();draw()}
+  if(e.key==='0'){e.preventDefault();fitAll()}
   if(e.key==='+'||e.key==='-'){e.preventDefault();changeZoom(e.key==='+'?1.35:1/1.35)}
  };
  scene.addEventListener('wheel',e=>{
-  if(!e.altKey)return;
-  e.preventDefault();const bounds=scene.getBoundingClientRect();changeZoom(e.deltaY<0?1.16:1/1.16,e.clientX-bounds.left,e.clientY-bounds.top);
+  if(!e.altKey&&!e.ctrlKey&&!full)return;
+  e.preventDefault();const bounds=scene.getBoundingClientRect();changeZoom(Math.exp(clamp(-e.deltaY*(e.ctrlKey?.012:.003),-.25,.25)),e.clientX-bounds.left,e.clientY-bounds.top);
  },{passive:false});
  const cmd=id=>$('[data-act="'+id+'"]');
- cmd('minus').onclick=()=>zoom<=homeZoom+.01&&group!==3?reset():changeZoom(1/1.35);cmd('plus').onclick=()=>changeZoom(1.35);
- cmd('fit').onclick=()=>{reset();home();draw()};
+ cmd('minus').onclick=()=>changeZoom(1/1.35);cmd('plus').onclick=()=>changeZoom(1.35);
+ cmd('fit').onclick=()=>fitAll();
+ cmd('wide').onclick=()=>{reset();wide=true;size();draw();map.scrollIntoView({block:'start',behavior:'instant'})};
  cmd('tags').onclick=()=>cmd('tags').setAttribute('aria-pressed',String(!scene.classList.toggle('no-tags')));
- cmd('tilt').onclick=()=>{tilt=!tilt;cmd('tilt').textContent=tilt?'Schuin 3D':'Bovenaanzicht';size();draw()};
- function screenChange(){full=root.fullscreenElement===map;cmd('full').textContent=full?'Sluiten':'⛶ Volledig scherm';size();draw();map.scrollTop=0}
+ cmd('tilt').onclick=()=>{tilt=!tilt;cmd('tilt').textContent=tilt?'Schuin 3D':'Bovenaanzicht';size();draw();if(!wide&&group===3)reveal()};
+ function screenChange(){full=root.fullscreenElement===map;cmd('full').textContent=full?'Sluiten':'⛶ Volledig scherm';fitAll()}
  document.addEventListener('fullscreenchange',screenChange);
  if(!document.fullscreenEnabled||!map.requestFullscreen)cmd('full').hidden=true;
  cmd('full').onclick=async()=>{try{if(full)await document.exitFullscreen();else await map.requestFullscreen()}catch{cmd('full').hidden=true}};
  return {
+  focusFloor(){wide=false;size();draw();if(group===3)reveal()},
   paint(data,id,f,animate){
    rows=data;motion=animate;
    const changed=chosen!==id;chosen=id;oldGroup=group;group=f;
    const r=rows.find(a=>a.id===id);
    $('#maptext').textContent=r.name+' · '+names[r.state]+' · '+r.detail;
-   if(group!==oldGroup||!w)size();
+   if(group!==oldGroup||!w){wide=false;size()}
    dirty=true;
    if(changed&&zoom>1&&group===oldGroup&&pins[desks.findIndex(d=>d.i===r.index)].dataset.out==='1')center(desks.find(d=>d.i===r.index));
    draw();start();
   },
   dispose(){
-   cancelAnimationFrame(frame);io.disconnect();ro.disconnect();
+   cancelAnimationFrame(frame);cancelAnimationFrame(resizeFrame);io.disconnect();ro.disconnect();
+   window.removeEventListener('resize',resize);window.visualViewport?.removeEventListener('resize',resize);
    document.removeEventListener('visibilitychange',start);document.removeEventListener('fullscreenchange',screenChange);
    canvas.width=base.width=0;
   }

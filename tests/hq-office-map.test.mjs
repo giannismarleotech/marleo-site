@@ -34,3 +34,16 @@ test('The detailed floor has space for three lines of task text under every desk
   }
  }
 });
+import {officeFit} from '../hq/office-map.mjs';
+test('The office fits both dimensions, including the rear wall and front edge',()=>{
+ for(const a of [47,69]){
+  const angle=a*Math.PI/180;
+  const depth=(wall+7)*Math.cos(angle)+(D+8)*Math.sin(angle)+20;
+  for(const [w,h] of [[1328,589],[360,670],[1920,930],[763,246]]){
+   const fit=officeFit(w,h,depth);
+   assert.ok(fit.height<=h);
+   assert.ok((W+10)*fit.scale<=w+.001);
+   assert.ok(depth*fit.scale<=fit.height+.001);
+  }
+ }
+});

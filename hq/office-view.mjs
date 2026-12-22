@@ -2,7 +2,7 @@ import {floors,typeset,floorCss} from './office-floors.mjs?v=20261222-office24';
 import {prepareWork} from './office-work.mjs?v=20261222-office24';
 import {loungeCss} from './office-lounge.mjs?v=20261222-office24';
 import {actionQueue} from './office-actions.mjs?v=20261222-office24';
-import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261222-xl2';
+import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261222-fit3';
 import {names,stations,statusRows} from './office-status.mjs?v=20261222-office24';
 const stamp=t=>Date.parse(t)?new Intl.DateTimeFormat('nl-BE',{timeZone:'Europe/Brussels',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(t)):'—';
 const txt=(n,v)=>{if(n.textContent!==v)n.textContent=v};
@@ -49,7 +49,7 @@ export function showOffice(page,client,owner,refresh){
  <div id="history"><strong>Recente activiteit</strong><div id="events"></div></div></aside></div>
  <dialog id="agent-panel" aria-labelledby="name"><div id="panel-top"><span>Marleo HQ · Agent</span><button id="panel-close">Sluiten ×</button></div></dialog><div id="info"></div><section id="tasks"></section></section>`;
  const $=s=>shadow.querySelector(s);
- let state={jobs:[]},chosen=null,floor=host.clientWidth<785?0:3,extraSeq=0,channel,live=false,timer,disposed=false,syncAt=0,jobSeq=0;
+ let state={jobs:[]},chosen=null,floor=3,extraSeq=0,channel,live=false,timer,disposed=false,syncAt=0,jobSeq=0;
  const queue=actionQueue(shadow,client,owner,extra);
  let local=prepareWork(window.DATA);
  function arrange(){
@@ -130,7 +130,7 @@ export function showOffice(page,client,owner,refresh){
   const rows=statusRows(combined);
   const busy=rows.filter(r=>r.state==='running');
   const current=rows.find(r=>r.id===chosen)||rows[12];
-  typeset(floor,rows,shadow,choose,i=>{floor=i;chosen=stations[floors[i]?.rooms[0]??12][0];paint()});
+  typeset(floor,rows,shadow,choose,i=>{floor=i;chosen=stations[floors[i]?.rooms[0]??12][0];paint();map.focusFloor()});
   map.paint(rows,current.id,floor,motion);
   queue.render(combined);
   const bar=$('#busy');
