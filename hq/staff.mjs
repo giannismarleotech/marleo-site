@@ -125,8 +125,8 @@ export function makePeople({shape,ball,round,tube,satin,light,limb,orb,mug,shade
    limb(at(j*4,40+bob,5+lean),at(0,29+bob,10+lean*.7),1.35,white);
    part(ball,j*(13-f),34+bob,lean,11,11,11,suit);
    const shoulder=at(j*(14-f),34+bob,lean),elbow=at(j*16,sit?12:play?16:coffee&&j===1?13:10,sit?12:play?13:walk?-8*step*j:5);
-   const w=sit?35+(work?Math.sin(t*6+i+j)*2:Math.sin(t*1.6+i+j)*.85):play?j===1?32+Math.cos(t*3.4)*a*7:21:coffee&&j===1?21:walk?-18*step*j:8;
-   const h=sit?17+(work?Math.sin(t*10+j+i)*.76:0):play?13:coffee&&j===1?27:-11;
+   const w=sit?(work?35+Math.sin(t*6+i+j)*2:29+Math.sin(t*1.1+i)*.22):play?j===1?32+Math.cos(t*3.4)*a*7:21:coffee&&j===1?21:walk?-18*step*j:8;
+   const h=sit?17+(work?Math.sin(t*10+j+i)*.76:-2.3):play?13:coffee&&j===1?27:-11;
    const u=sit?10*j:play?j===1?3:-21:15*j;
    const wrist=at(u,h,w);
    segment(sleeve,shoulder,elbow,9.7,suit);segment(sleeve,elbow,wrist,8.2,suit);

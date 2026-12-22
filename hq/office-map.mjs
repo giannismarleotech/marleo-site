@@ -1,5 +1,5 @@
 import {world,W,D,wall,desks} from './office-world.mjs?v=20261222-xl2';
-import {names} from './office-status.mjs?v=20261222-t8';
+import {names} from './office-status.mjs?v=20261222-h9';
 
 export const mapCss=`
 /* Workstations show the real execution state independently of the lounge animations. */
@@ -227,7 +227,7 @@ export function mountMap(root,choose,reset){
  }
  function breaks(){
   const round=Math.floor(clock/22);
-  const idle=desks.filter(d=>['done','scheduled','waiting'].includes(rows[d.i].state)&&d.i!==12&&d.i!==focus);
+  const idle=desks.filter(d=>rows[d.i].state==='paused'&&d.i!==12&&d.i!==focus);
   if(round!==cycle){cycle=round;players=[]}
   for(let n=0;n<3;n++){
    if(idle.some(d=>d.i===players[n]))continue;
@@ -397,11 +397,17 @@ export function mountMap(root,choose,reset){
  cmd('back').onclick=()=>step(-1);cmd('forward').onclick=()=>step(1);
  cmd('agent').onclick=()=>choose(rows[focus].id);
  cmd('mode').onclick=()=>use3D(layer.hidden);
- import('./interior.mjs?v=20261222-t8').then(({campus:create})=>{
+ let loading=false;
+ function enableMap(){
+  if(loading||closed)return;
+  loading=true;
+  import('./interior.mjs?v=20261222-h9').then(({campus:create})=>{
   if(closed)return;
   campus=create(layer);
   cmd('complex').hidden=false;use3D(true);
  }).catch(e=>{console.warn('3D-kantoor niet beschikbaar',e);fallback()});
+ }
+ if(new URL(location.href).searchParams.get('walk')!=='1')enableMap();
  cmd('minus').onclick=()=>changeZoom(1/1.35);cmd('plus').onclick=()=>changeZoom(1.35);
  cmd('fit').onclick=()=>fitAll();
  cmd('complex').onclick=()=>{fitAll(false);zoom=minZoom();cx=W/2;cy=top+1420*Math.sin(angle);limit();draw();reveal()};
@@ -413,6 +419,7 @@ export function mountMap(root,choose,reset){
  if(!document.fullscreenEnabled||!map.requestFullscreen)cmd('full').hidden=true;
  cmd('full').onclick=async()=>{try{if(full)await document.exitFullscreen();else await map.requestFullscreen()}catch{cmd('full').hidden=true}};
  return {
+  enableMap,
   portrait(){visit(rows.findIndex(r=>r.id===chosen))},
   focusFloor(){setFocus(null);wide=false;size();draw();if(group===3)reveal()},
   paint(data,id,f,animate){

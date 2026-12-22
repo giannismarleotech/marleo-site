@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {facadeLogo} from './office-brand.mjs?v=20261222-t8';
+import {facadeLogo} from './office-brand.mjs?v=20261222-h9';
 // Shared plan for glazing, floor slabs, collisions and map.
 export const rooms=[[0,1296,0,1890],[0,1296,1890,2900],[-1810,-650,0,1890],[1946,3106,0,1890],
  ...[-650,1296].flatMap(x=>[606,1390].map(z=>[x,x+650,z-102,z+102]))];
@@ -34,9 +34,21 @@ export function build({inside,scene,extras,textures,materials,box,soft,neon,shad
  }
  const sky=texture('skyline');sky.mapping=T.EquirectangularReflectionMapping;
  scene.background=sky;scene.environment=sky;scene.environmentIntensity=.46;
+ // A view-dependent reflected skyline, more pronounced at grazing angles.
+ glass.envMap=sky;glass.combine=T.MixOperation;glass.reflectivity=.49;glass.opacity=.18;
+ glass.specular.setHex(0xc5deed);glass.shininess=125;
+ glass.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', `
+   float fresnel=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);
+   diffuseColor.a=0.102+fresnel*.47;
+   outgoingLight+=vec3(.11,.16,.17)*fresnel;
+   #include <opaque_fragment>
+  `)
+ };
+
  const surfaces={};
  function surface(name,x,y,z,w,d,tint=0xffffff,vertical=false,pitch=300){
-  const key=name+w+'/'+d+'/'+pitch;
+  const key=name+w+'/'+d+'/'+pitch+'/'+tint;
   if(!surfaces[key]){
    const m=texture(name);m.wrapS=m.wrapT=T.RepeatWrapping;m.repeat.set(w/pitch,d/pitch);m.anisotropy=4;
    textures.push(m);surfaces[key]=new T.MeshStandardMaterial({map:m,roughness:name==='stone'?.37:.56,color:tint});materials.push(surfaces[key])
@@ -75,7 +87,7 @@ export function build({inside,scene,extras,textures,materials,box,soft,neon,shad
   }
   if(i<=3){
    if(i!==1)wall(x,t,w,0);
-   if(i!==0)wall(x,b,w,0);
+   if(i===1){wall(231,b,462,0);wall(1065,b,462,0)}else if(i!==0)wall(x,b,w,0);
    for(const side of [l,r]){
     if(i===1||side===-1810||side===3106)wall(side,z,0,d);
     else for(const [a,b] of [[0,504],[708,1288],[1492,1890]])wall(side,(a+b)/2,0,b-a);

@@ -1,9 +1,10 @@
+import {priorities} from './worklist.mjs?v=20261222-h9';
 import {floors,typeset,floorCss} from './office-floors.mjs?v=20261222-office24';
 import {prepareWork} from './office-work.mjs?v=20261222-office24';
 import {loungeCss} from './office-lounge.mjs?v=20261222-office24';
 import {actionQueue} from './office-actions.mjs?v=20261222-office24';
-import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261222-t8';
-import {names,stations,statusRows} from './office-status.mjs?v=20261222-t8';
+import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261222-h9';
+import {names,stations,statusRows} from './office-status.mjs?v=20261222-h9';
 const stamp=t=>Date.parse(t)?new Intl.DateTimeFormat('nl-BE',{timeZone:'Europe/Brussels',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(t)):'—';
 const txt=(n,v)=>{if(n.textContent!==v)n.textContent=v};
 const styles=`
@@ -70,20 +71,20 @@ export function showOffice(page,client,owner,refresh){
  function leaveWalk(){
   walkHost?.remove();walkHost=null;roaming=null;
   if(disposed)return;
-  enter.disabled=false;enter.focus({preventScroll:true});paint()
+  map.enableMap();enter.disabled=false;enter.focus({preventScroll:true});paint()
  }
  enter.onclick=async()=>{
   if(enter.disabled||!currentRows)return;
   enter.disabled=true;enter.textContent='Kantoor openen…';
   try{
-   const {walk}=await import('./office-walk.mjs?v=20261222-t8');
+   const {walk}=await import('./office-walk.mjs?v=20261222-h9');
    if(disposed||!host.isConnected)return;
    walkHost=document.createElement('div');
    walkHost.style.cssText='position:fixed;inset:0;z-index:2147483640;background:#0b1528';
    walkHost.setAttribute('role','dialog');
    walkHost.setAttribute('aria-label','Door Marleo HQ wandelen');
    document.body.append(walkHost);
-   map.paint(currentRows,selectedRow.id,floor,false);
+   if(!new URL(location.href).searchParams.has("walk"))map.paint(currentRows,selectedRow.id,floor,false);
    roaming=walk(walkHost,currentRows,'Marleo HQ · Agenten',leaveWalk,choose);
    enter.textContent='Wandelen';
    const currentUrl=new URL(location.href);
@@ -162,6 +163,7 @@ export function showOffice(page,client,owner,refresh){
     :(combined.team?.items||[]).filter(a=>a.status==='review'&&a.agent===row.id);
    row.handover=work.map(a=>({title:a.title||a.subject||'Te beoordelen',priority:a.priority||2,gmail:a.gmail_id||''})).sort((a,b)=>a.priority-b.priority);
   }
+  priorities(rows,window.DATA);
   const busy=rows.filter(r=>r.state==='running');
   const current=rows.find(r=>r.id===chosen)||rows[12];
   typeset(floor,rows,shadow,choose,i=>{floor=i;chosen=stations[floors[i]?.rooms[0]??12][0];paint();map.focusFloor()});

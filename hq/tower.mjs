@@ -1,25 +1,30 @@
+import {boundaries,positions,divisions,seats,stationFor,footprint} from './suites.mjs?v=20261222-h9';
+import {desks} from './office-world.mjs?v=20261222-xl2';
 import * as T from './vendor/three.module.min.js';
-export const levels=['Kantoor','Projectgalerij','Studio','Auditorium','Dakterras'];
-export const lifts=[0,640,1060,1480,1900];
-export const lobby=[[648,2750,0,.09],[648,937,0,.04],[648,825,0,.04],[648,975,0,.08],[648,1050,0,.01]];
+export const levels=['Kantoor','Projectgalerij','Studio','Auditorium','Sales & klanten','Tech & design','Dakterras'];
+export const lifts=[0,640,1060,1480,1900,2320,2740];
+export const lobby=[[648,2616,0,.09],[648,937,0,.04],[648,825,0,.04],[648,975,0,.08],[648,984,0,.025],[648,984,0,.025],[648,1050,0,.01]];
 export const limits=[-590,1886,0,1620];
 export const fixed=[[],[[10,1286,100,175],[-380,-108,320,880],[1404,1676,320,880],[-315,240,1120,1260],[1056,1611,1120,1260]],
  [[284,1012,72,168],[348,948,356,521],[-451,-60,655,752],[1375,1728,378,570],[1155,1740,1117,1265],[1148,1164,67,850],[115,132,67,850]],
  [[-200,1496,45,282],...Array.from({length:6},(_,i)=>[[68,562,515+i*136,590+i*136],[734,1228,515+i*136,590+i*136]]).flat(),[-494,-244,750,827],[1540,1790,750,827]],
  [[-497,39,321,477],[-479,45,584,780],[1179,1745,973,1071],[74,452,1130,1360]]];
-for(let i=1;i<=4;i++)fixed[i].push([466,830,1470,1620]);
+fixed.splice(4,0,boundaries(4),boundaries(5));
+for(const d of desks.map(stationFor))if(d.level)fixed[d.level].push(footprint(d));
 export const screens=[
- [[-1230,138,191,305]],[[343,189,178,560],[953,189,178,560]],[[648,203,170,506]],[[648,208,161,626]],[[-231,187,486,394]]
+ [[-1230,138,191,305]],[[343,189,178,560],[953,189,178,560]],[[648,203,170,506]],[[648,208,161,626]],[[648,156,154,448]],[[648,156,154,448]],[[-231,187,486,394]]
 ];
 export const zones=[[],[['Projecten',648,370],['Atelier',-238,630],['Lounge',1534,630]],
  [['Fotostudio',-261,456],['Live regie',648,311],['Podcast',1540,750]],
  [['Podium',648,358],['Zaal',648,896]],
+ ...divisions.map(group=>group.map((name,i)=>[name,...positions[i]])),
  [['Skybar',-230,887],['Skyline',648,351],['Heliport',1390,593]]];
-export const altStops=[['Studio · fotografie',2,-222,1001,0,-.1],['Studio · podcast',2,1545,886,0,-.1],['Skybar · tv',4,-231,1012,0,.04],['Skyline · buiten',4,682,220,0,.02],['Heliport',4,1410,886,0,-.23]];
+export const altStops=[['Studio · fotografie',2,-222,1001,0,-.1],['Studio · podcast',2,1545,886,0,-.1],['Skybar · tv',6,-231,1012,0,.04],['Skyline · buiten',6,682,220,0,.02],['Heliport',6,1410,886,0,-.23]];
+for(let n=4;n<=5;n++)for(const [i,[name,x,z]] of zones[n].entries())altStops.push([name,n,x+((x<0)?-368:368),z+(i<2?344:410),(x<0)?.54:-.54,-.055]);
 export function upperFloor(i,{scene,extras,textures,materials,box,soft,neon,shade,shape,limb,pole,orb,glass,satin,light,plant,rand,textPlate,sign,mug,ring,glow,surface}){
  const dark=0x202830,black=0x11161d,linen=0xe1d7c6,iron=0x89969f,wood=0x896347,brass=0xc39865,peach=0xffda99,teal=0x65e5cf,steel=0x36434b;
  const finish=new T.MeshStandardMaterial({roughness:.25,metalness:.73});materials.push(finish);
- const roof=i===4,slate=i===3?0x18202d:0x434d52;
+ const roof=i===6,slate=i===3?0x18202d:0x434d52;
  const rail=(x,y,z,w,h,d)=>box(x,y,z,w,h,d,iron,finish);
  const line=(x,y,z,w,h,d,c=peach)=>neon(x,y,z,w,h,d,c);
  function sofa(x,z,w){
@@ -45,7 +50,7 @@ export function upperFloor(i,{scene,extras,textures,materials,box,soft,neon,shad
   box(x,y,z,w,9,14,brass,finish);line(x,y-5,z,w*.98,2,10)
  }
  box(648,-21,810,2476,42,1620,steel);
- surface(i===1||i===4?'parquet':'stone',648,1,810,2476,1620,roof?0x82766a:i===1?0xb7aea1:i===3?0x5e6671:0x888d91,false,490);
+ surface(i===1||i===6?'parquet':'stone',648,1,810,2476,1620,roof?0x82766a:i===1?0xb7aea1:i===3?0x5e6671:0x888d91,false,490);
  const H=roof?101:365;
  for(const d of [-1,1]){
   const X=648+d*1233,Z=810+d*804;
@@ -70,12 +75,6 @@ export function upperFloor(i,{scene,extras,textures,materials,box,soft,neon,shad
    for(const y of [28,311])pole(x,y,z,45,3,peach,light);shade(x,z,154,136,2)
   }
  }
- box(648,150,1542,364,300,142,steel);
- for(const d of [-1,1]){
-  box(648+d*47,109,1469,92,217,5,iron,finish);box(648+149*d,126,1467,37,249,7,dark);
-  line(648+d*107,115,1466,4,230,4);
- }
- box(648,260,1466,298,51,6,black);textPlate('0'+i+'    /    '+levels[i].toUpperCase(),648,260,1460,288,39,'#fff');extras.at(-1).rotation.y=Math.PI;
  for(const d of [-1,1])for(const z of [110,1395])plant(648+d*1115,z,2,1.95);
  if(!roof)for(const d of [-1,1])for(const z of [420,960])strip(648+d*903,z,479);
  for(const [x,y,z,w] of screens[i]){
@@ -152,7 +151,7 @@ export function upperFloor(i,{scene,extras,textures,materials,box,soft,neon,shad
   }
   for(let n=-3;n<=3;n++)strip(648+n*225,935,156,320)
  }
- if(i===4){
+ if(i===6){
   for(let k=0;k<26;k++)box(-542+k*26,308,543,12,22,613,wood);
   for(const x of [-551,83])for(const z of [246,832])pole(x,155,z,17,312,black);
   for(const z of [261,817])strip(-232,z,635,291);

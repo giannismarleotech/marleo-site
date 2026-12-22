@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.min.js';
 
 // Vector outlines in the 1000 × 216 coordinate system of Marleo's original
 // marleo-email-logo-light-20261209.png. Each counter is cut out of the solid.
-const mark=[
+export const mark=[
  ['M95 2 L183 52 L183 165 L95 214 L7 165 L7 52 Z','M95 18 L20 60 L20 157 L95 199 L169 157 L169 60 Z'],
  ['M80 84 Q84 78 77 75 Q73 74 70 78 L46 108 L70 139 Q74 144 79 139 Q82 136 79 132 L62 108 Z'],
  ['M99 73 C101 65 113 68 111 76 L90 144 C88 152 76 149 79 140 Z'],

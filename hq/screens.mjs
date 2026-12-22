@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.min.js';
-import {screens,lifts} from './tower.mjs?v=20261222-t8';
+import {screens,lifts} from './tower.mjs?v=20261222-h9';
 
 // The browser composites live pages into the perspective of each physical display.
-const channels=['marleo.tech','airmasters.be','ferconstruction.be','abfirestop.be','monga-automotive.be','nabili.be','ovhconstruct.be','trusttap.be','cafenava.be','beautysalonelena.be'];
+import {sites as channels} from './showroom.mjs?v=20261222-h9';
 export function television(root,p,canvas,portals){
  const id=n=>root.querySelector('#'+n);
  const layer=id('tv'),controls=id('channels'),list=id('channel'),link=id('website'),auto=id('auto');
@@ -22,11 +22,19 @@ export function television(root,p,canvas,portals){
  function load(panel,domain){
   if(panel.dataset.key===domain)return;
   panel.dataset.key=domain;
+  const previous=panel.querySelector('iframe[data-current]');
+  for(const old of panel.querySelectorAll('iframe'))if(old!==previous)old.remove();
   const frame=document.createElement('iframe');
   frame.setAttribute('sandbox','allow-scripts');frame.referrerPolicy='no-referrer';
   frame.tabIndex=-1;frame.title=domain;frame.src='https://'+domain+'/';
   const label=document.createElement('span');label.textContent='MARLEO    /    '+domain;
-  panel.replaceChildren(frame,label)
+  frame.style.cssText='position:absolute;inset:0;opacity:0;transition:opacity .32s ease';
+  const badge=panel.querySelector('span')||label;
+  frame.onload=()=>{
+   if(!frame.isConnected||panel.dataset.key!==domain)return;
+   previous?.remove();frame.dataset.current='';frame.style.opacity='1';badge.textContent=label.textContent
+  };
+  panel.append(frame,badge)
  }
  const vp=new T.Matrix4(),local=new T.Matrix4(),screen=new T.Matrix4(),v=new T.Vector3(),scale=new T.Vector3();
  return (lens,w,h,t)=>{
@@ -35,10 +43,10 @@ export function television(root,p,canvas,portals){
   let showing=false;
   vp.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse);
   for(const [i,panel] of panels.entries()){
-   const info=screens[level][i];if(info)portals[level][i].visible=false;panel.hidden=true;
-   if(!info)continue;
+   const info=screens[level][i];if(info)portals[level][i].visible=false;
+   if(!info||p.travelY)continue;
    const [x,y,z,width]=info;
-   if(p.z<=z+25||(!level&&(p.x> -660||p.z>951))||(level===2&&(p.x<135||p.x>1145))||(level===4&&p.x>620))continue;
+   if(((level===4||level===5)&&(p.x<12||p.x>1284))||p.z<=z+25||(!level&&(p.x> -660||p.z>951))||(level===2&&(p.x<135||p.x>1145))||(level===6&&p.x>620))continue;
    v.set(x,y+lifts[level],z).applyMatrix4(vp);
    if(v.z< -1||v.z>1||Math.abs(v.x)>1.65||Math.abs(v.y)>1.6)continue;
    if(!showing&&cycle){
@@ -50,10 +58,10 @@ export function television(root,p,canvas,portals){
    screen.set(w/2,0,0,w/2,0,-h/2,0,h/2,0,0,0,0,0,0,0,1).multiply(vp).multiply(local);
    const m=screen.elements,s=m[15];for(let j=0;j<16;j++)m[j]/=s;m[8]=m[9]=m[11]=0;m[10]=1;
    load(panel,channels[(channel+offset)%channels.length]);
-   panel.style.transform='matrix3d('+screen.elements.join(',')+')';panel.hidden=false;portals[level][i].visible=true
+   panel.style.transform='matrix3d('+screen.elements.join(',')+')';portals[level][i].visible=true
   }
-  for(const panel of panels)if(panel.hidden&&panel.dataset.key){panel.replaceChildren();delete panel.dataset.key}
-  controls.hidden=!showing;
+  for(const [i,panel] of panels.entries()){const hide=!portals[level][i]?.visible;if(panel.hidden!==hide)panel.hidden=hide}
+  if(controls.hidden===showing)controls.hidden=!showing;
  }
 }
 
