@@ -1,4 +1,4 @@
-import {showOffice} from './office-view.mjs?v=20261222-w1';
+import {showOffice} from './office-view.mjs?v=20261222-hq7';
 import './mail-brand.js?v=20261211-mail10';
 import {refreshTeam} from './team-center.js?v=20261222-live';
 

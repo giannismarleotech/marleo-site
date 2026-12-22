@@ -2,7 +2,7 @@ import {floors,typeset,floorCss} from './office-floors.mjs?v=20261222-office24';
 import {prepareWork} from './office-work.mjs?v=20261222-office24';
 import {loungeCss} from './office-lounge.mjs?v=20261222-office24';
 import {actionQueue} from './office-actions.mjs?v=20261222-office24';
-import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261222-at5';
+import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261222-hq7';
 import {names,stations,statusRows} from './office-status.mjs?v=20261222-office24';
 const stamp=t=>Date.parse(t)?new Intl.DateTimeFormat('nl-BE',{timeZone:'Europe/Brussels',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(t)):'—';
 const txt=(n,v)=>{if(n.textContent!==v)n.textContent=v};
@@ -76,7 +76,7 @@ export function showOffice(page,client,owner,refresh){
   if(enter.disabled||!currentRows)return;
   enter.disabled=true;enter.textContent='Kantoor openen…';
   try{
-   const {walk}=await import('./office-walk.mjs?v=20261222-w1');
+   const {walk}=await import('./office-walk.mjs?v=20261222-hq7');
    if(disposed||!host.isConnected)return;
    walkHost=document.createElement('div');
    walkHost.style.cssText='position:fixed;inset:0;z-index:2147483640;background:#0b1528';

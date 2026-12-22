@@ -92,7 +92,7 @@ export const mapCss=`
 export const mapMarkup=`<div id="map"><div id="scene" role="group" tabindex="0" aria-label="Marleo HQ in 3D. Zoom met plus en min en beweeg met de pijltjestoetsen."><canvas aria-hidden="true"></canvas><div id="pins"></div></div>
 <div id="mapbar"><div id="tools">
 <button data-act="minus" aria-label="Uitzoomen">−</button><output id="zoomLevel" aria-label="Zoomniveau"></output><button data-act="plus" aria-label="Inzoomen">+</button>
-<button data-act="fit" title="Het hele kantoor in beeld (0)">Alles in beeld</button><button data-act="wide">Groot</button><button data-act="tilt">Bovenaanzicht</button><button data-act="tour" hidden>Rondkijken</button><button data-act="mode" hidden>Pixelstijl</button><button data-act="tags" aria-pressed="true">Taken</button><button data-act="full" aria-label="Volledig scherm">⛶ Volledig scherm</button>
+<button data-act="fit" title="Alle bureaus in beeld (0)">Alle bureaus</button><button data-act="complex" hidden>Hele complex</button><button data-act="wide">Groot</button><button data-act="tilt">Bovenaanzicht</button><button data-act="tour" hidden>Rondkijken</button><button data-act="mode" hidden>Pixelstijl</button><button data-act="tags" aria-pressed="true">Taken</button><button data-act="full" aria-label="Volledig scherm">⛶ Volledig scherm</button>
 <select id="cameras" class="shot" aria-label="Kies camera"></select><button data-act="back" class="shot" aria-label="Vorige camera">‹</button><button data-act="forward" class="shot" aria-label="Volgende camera">›</button><button class="shot" data-act="agent" hidden>Agentdetails</button></div><div class="key"><span><i style="--lamp:#49ffc4"></i>Bezig</span><span><i style="--lamp:#ff8569"></i>Nakijken</span><span><i></i>Gecontroleerd</span><span><i style="--lamp:#f7ce77"></i>Pauze</span><span style="color:#ffcd78">▣ Acties</span></div></div>
 <div id="view-task"></div><div id="maptext"></div></div>`;
 
@@ -184,17 +184,20 @@ export function mountMap(root,choose,reset){
   cx=group===3?W/2:216+group*432;
   cy=mh/2;limit();
  }
+ function minZoom(){return layer.hidden?.65:Math.min(w/5080,h/(3020*Math.sin(angle)+top))/fit}
  function limit(){
   scale=fit*zoom;
   const dx=w/scale/2,dy=h/scale/2;
-  cx=dx>=W/2?W/2:clamp(cx,dx,W-dx);
-  cy=dy>=mh/2?mh/2:clamp(cy,dy,mh-dy);
+  const outer=layer.hidden?0:1880,max=layer.hidden?mh:top+2950*Math.sin(angle);
+  cx=dx>=W/2+outer?W/2:clamp(cx,-outer+dx,W+outer-dx);
+  cy=dy>=max/2?max/2:clamp(cy,dy,max-dy);
+  $('#pins').hidden=focus!==null||(!layer.hidden&&zoom<.74);
   $('#zoomLevel').textContent=Math.round(zoom*100)+'%';
-  cmd('minus').disabled=zoom<=.651;
+  cmd('minus').disabled=zoom<=minZoom()+.001;
   cmd('plus').disabled=zoom>=Math.max(3,2/fit)-.001;
   cmd('wide').setAttribute('aria-pressed',String(wide));
-  scene.classList.toggle('zoomed',dx<W/2||dy<mh/2);
-  scene.classList.toggle('free',zoom>homeZoom+.01);
+  scene.classList.toggle('zoomed',zoom>minZoom()+.001);
+  scene.classList.toggle('free',zoom>minZoom()+.001);
   scene.classList.toggle('compact',scale<.58);dirty=true;
  }
  function center(d){
@@ -207,7 +210,7 @@ export function mountMap(root,choose,reset){
    zoom=prev;cx=oldX;cy=oldY;limit();
    x=w/2;y=h/2;
   }
-  let next=clamp(zoom*f,.65,Math.max(3,2/fit));
+  let next=clamp(zoom*f,minZoom(),Math.max(3,2/fit));
   if(f<1&&zoom>1.01&&next<1)next=1;
   if(f>1&&zoom<.99&&next>1)next=1;
   cx+=(x-w/2)*(1/scale-1/(fit*next));cy+=(y-h/2)*(1/scale-1/(fit*next));
@@ -237,6 +240,7 @@ export function mountMap(root,choose,reset){
   if(layer.hidden)background();
   breaks();
   const ratio=layer.hidden?canvas.width/w:displayRatio;
+  if(!layer.hidden&&dirty)campus.sync(rows);
   if(!layer.hidden)campus.begin({w,h,scale,cx,cy,top,angle,ratio,focus},clock);
   else{
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#10162b';ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -357,7 +361,7 @@ export function mountMap(root,choose,reset){
  }
  document.addEventListener('visibilitychange',start);
  scene.onpointerdown=e=>{
-  if(focus!==null||e.button!==0||zoom<=1)return;
+  if(focus!==null||e.button!==0||zoom<=minZoom())return;
   drag={x:e.clientX,y:e.clientY,cx,cy,p:e.pointerId};
  };
  scene.onpointermove=e=>{
@@ -377,7 +381,7 @@ export function mountMap(root,choose,reset){
    return;
   }
   const dir={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
-  if(dir&&zoom>1){e.preventDefault();cx+=dir[0]*110/scale;cy+=dir[1]*110/scale;limit();draw()}
+  if(dir&&zoom>minZoom()){e.preventDefault();cx+=dir[0]*110/scale;cy+=dir[1]*110/scale;limit();draw()}
   if(e.key==='0'){e.preventDefault();fitAll()}
   if(e.key==='+'||e.key==='-'){e.preventDefault();changeZoom(e.key==='+'?1.35:1/1.35)}
  };
@@ -386,19 +390,20 @@ export function mountMap(root,choose,reset){
   e.preventDefault();const bounds=scene.getBoundingClientRect();changeZoom(Math.exp(clamp(-e.deltaY*(e.ctrlKey?.012:.003),-.25,.25)),e.clientX-bounds.left,e.clientY-bounds.top);
  },{passive:false});
  const cmd=id=>$('[data-act="'+id+'"]');
- const fallback=()=>{if(!closed){cmd('mode').hidden=true;use3D(false)}};
+ const fallback=()=>{if(!closed){cmd('complex').hidden=true;cmd('mode').hidden=true;use3D(false)}};
  layer.addEventListener('webglcontextlost',fallback);
  cmd('tour').onclick=()=>visit(-1);
  cmd('back').onclick=()=>step(-1);cmd('forward').onclick=()=>step(1);
  cmd('agent').onclick=()=>choose(rows[focus].id);
  cmd('mode').onclick=()=>use3D(layer.hidden);
- import('./office-campus.mjs?v=20261222-at5').then(({campus:create})=>{
+ import('./interior.mjs?v=20261222-hq7').then(({campus:create})=>{
   if(closed)return;
   campus=create(layer);
-  cmd('mode').hidden=false;use3D(true);
+  cmd('complex').hidden=false;use3D(true);
  }).catch(e=>{console.warn('3D-kantoor niet beschikbaar',e);fallback()});
  cmd('minus').onclick=()=>changeZoom(1/1.35);cmd('plus').onclick=()=>changeZoom(1.35);
  cmd('fit').onclick=()=>fitAll();
+ cmd('complex').onclick=()=>{fitAll(false);zoom=minZoom();cx=W/2;cy=top+1420*Math.sin(angle);limit();draw();reveal()};
  cmd('wide').onclick=()=>{reset();wide=true;size();draw();map.scrollIntoView({block:'start',behavior:'instant'})};
  cmd('tags').onclick=()=>cmd('tags').setAttribute('aria-pressed',String(!scene.classList.toggle('no-tags')));
  cmd('tilt').onclick=()=>{tilt=!tilt;cmd('tilt').textContent=tilt?'Schuin 3D':'Bovenaanzicht';size();draw();if(!wide&&group===3)reveal()};
