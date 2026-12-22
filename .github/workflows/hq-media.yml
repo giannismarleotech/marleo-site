@@ -1,0 +1,28 @@
+name: Build Marleo HQ 3D assets
+on:
+  push:
+    branches: ['build/marleo-hq-atrium-450451b']
+    paths: ['tools/hq-media/**', '.github/workflows/hq-media.yml']
+permissions:
+  contents: write
+jobs:
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout: tools/hq-media
+      - name: Install asset processing tools
+        run: sudo apt-get update -qq && sudo apt-get install -y python3-numpy python3-pil imagemagick
+      - name: Download verified models and generate portraits and materials
+        run: |
+          mkdir -p hq
+          cd tools/hq-media
+          bash fetch.sh
+          /usr/bin/python3 build.py
+      - name: Save generated media on the build branch only
+        run: |
+          git add --sparse hq/portraits.bin hq/styles.webp hq/stone.webp hq/walnut.webp hq/skyline.webp hq/parquet.webp
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Bake faces, hair and architectural finishes for HQ'
+          git push origin HEAD:refs/heads/build/marleo-hq-atrium-450451b
