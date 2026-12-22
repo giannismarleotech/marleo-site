@@ -1,5 +1,5 @@
-import {websiteProposal} from './outreach-copy.mjs?v=20261221-waoffer';
-import {messageLanguage,attachLanguage} from './whatsapp-language.js?v=20261221-waoffer';
+import {websiteProposal,mentionsHostingOrDomain,naturalDraft} from './outreach-copy.mjs?v=20261222-wacopy';
+import {messageLanguage,attachLanguage} from './whatsapp-language.js?v=20261222-wacopy';
 
 const isWebsite=d=>!['it','crm','ai','large'].includes(d.segment)&&d.alexType!=='crm'&&(['web','website','websites'].includes(d.segment)||d.services?.some?.(s=>/^website\b/i.test(s?.name||s)));
 const waNumber=d=>String(d.phone||d.tel||'').replace(/\D/g,'').replace(/^00/,'').replace(/^04/,'324');
@@ -18,7 +18,7 @@ function audience(){
  };
 }
 function proposal(d,lang=messageLanguage(d)){
- return roundDrafts.get(d.id)?.[lang]??websiteProposal(d,lang,window.DATA?.products||[]);
+ return roundDrafts.get(d.id)?.[lang]??websiteProposal(d,lang);
 }
 // Keep unsent edits local. Every visible shortcut for this deal must match the editor.
 function bindProposal(area,link,d,number){
@@ -508,7 +508,13 @@ html body #mainArea #alex-desk .ax-text{white-space:pre-line!important}
  const el=document.createElement('article'),E=v=>esc(String(v||''));
  const email=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(d.email||''),mobile=/^324\d{8}$/.test(wa)&&!recipients.blocked(d);
  const showOffer=mobile&&fresh&&type!=='crm'&&recipients.eligible(d);
- const waText=showOffer?proposal(d):fresh&&(!isWebsite(d)||type==='crm')?draft:'';
+ let waText=showOffer?proposal(d):'';
+ if(!showOffer&&mobile&&fresh&&(!isWebsite(d)||type==='crm')){
+  // Old Alex drafts may contain add-ons. Keep the saved email draft intact.
+  waText=mentionsHostingOrDomain(draft)
+   ? naturalDraft({...d,segment:d.segment||(type==='crm'?'crm':'web'),language:messageLanguage(d)},'whatsapp',window.DATA?.products||[]).body
+   : draft;
+ }
  const next=d.volgendeActie||(due?'Neem opnieuw contact op':!fresh?'Bekijk de contactgeschiedenis':!email&&!phone?'Vul contactgegevens aan':type==='check'||type==='notfound'?'Vraag na of er een eigen website is':draft?'Lees het concept en kies je kanaal':'Bekijk de bron en schrijf een persoonlijk bericht');
  el.innerHTML=`<div class="ax-flex"><h3>${E(d.naam)||'Naam ontbreekt'}</h3><span class="ax-tag">${types[type]}</span></div>
  <p>${[d.contact,d.cat,d.plaats,day===today?'Vandaag':day,d.kanaal].filter(Boolean).map(E).join(' · ')}</p>

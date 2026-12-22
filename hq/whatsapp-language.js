@@ -1,4 +1,4 @@
-import {naturalDraft} from './outreach-copy.mjs?v=20261221-waoffer';
+import {naturalDraft} from './outreach-copy.mjs?v=20261222-wacopy';
 const languages={nl:'Nederlands',en:'Engels',fr:'Frans'};
 const key=p=>'marleo-message-language:'+String(p.id||p.email||p.tel||p.naam||p.company||p.name||'default');
 export function messageLanguage(p={}){

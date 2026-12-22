@@ -12,10 +12,13 @@ export function priceContext(products=[],service='web'){
 const seed=value=>{let n=2166136261;for(const c of String(value)){n^=c.charCodeAt(0);n=Math.imul(n,16777619);}return n>>>0;};
 // Use the customer's own detail where available. Never copy internal notes or
 // a previous price into a new sales message.
+export function mentionsHostingOrDomain(text){
+ return /hosting|domein|domain|h[ée]bergement/i.test(String(text||''));
+}
 function openingDetail(p) {
  const text=String(p.alexDraft||'').trim();
  const m=/^((?:Dag|Hallo|Hey|Beste)(?: [\p{L}’' -]{1,45})?[,!])\s+((?:ik |op |via |in |bij |jullie |je |voor |toen )[^?!]+?[.!])\s+(?=[^?]*\?)/iu.exec(text);
- if(!m || /vanaf|https?:|@|[€$]|\b279\b|\b(?:bron|log|concept|marleo|offerteprijs)\b|geen (?:eigen )?(?:web)?site (?:heb|is)|\n\s*\n/i.test(m[2]))return null;
+ if(!m || mentionsHostingOrDomain(m[0]) || /vanaf|https?:|@|[€$]|\b279\b|\b(?:bron|log|concept|marleo|offerteprijs)\b|geen (?:eigen )?(?:web)?site (?:heb|is)|\n\s*\n/i.test(m[2]))return null;
  const s=clean(m[2],500);
  if(s.length>220||s.length<12)return null;
  return {hi:m[1],line:s.charAt(0).toUpperCase()+s.slice(1)};
@@ -36,7 +39,7 @@ function ideaFor(p,lang) {
  ];
  return ideas.find(([re])=>re.test(category))[{nl:1,en:2,fr:3}[lang]];
 }
-export function websiteProposal(p={},lang='nl',products=[]){
+export function websiteProposal(p={},lang='nl'){
  if(p.waOptOut||p.doNotContact||p.optOut||p.unsubscribed||p.emailOptOut)return '';
  const raw=clean(p.contact||p.contactName||p.prospect?.contact,70);
  const first=/^[\p{L}'’-]+(?: [\p{L}'’-]+)*$/u.test(raw)&&!/(onbekend|unknown|nvt|info|directie|zaakvoerder|team|contact|klant|^de heer|^mevrouw)/i.test(raw)?' '+raw.split(' ')[0]:'';
@@ -54,30 +57,25 @@ export function websiteProposal(p={},lang='nl',products=[]){
  // Previous conversations need a personal follow-up, never another opening pitch.
  if(p.laatstContact||p.contacten?.length||p.contactEvents?.some?.(ev=>ev.direction==='in'||['sent','confirmed','delivered','read','opened'].includes(ev.status))||['gecontacteerd','gesprek','demo','offerte','verloren'].includes(p.stage))return '';
  const idea=ideaFor(p,lang);
- const renew=priceContext(products,'web')?.recurring;
- const annual=renew?.unit==='jaar'&&/domein.*hosting/i.test(renew.name||'')?renew.amount.toFixed(2):'';
  const redesign=p.alexType==='improve'||p.alexType==='existing';
  if(lang==='fr')return [
   'Bonjour'+first+', c’est Giannis de Marleo Tech.',
   'J’ai une idée pour '+(redesign?'la refonte du site de ':'un site pour ')+target+'. '+idea,
   'Je crée le site sur mesure pour un prix fixe de 279 € HT, en une fois. La version mobile, le formulaire de contact, le référencement de base et les modifications illimitées sont inclus sans supplément. Le site vous appartient, sans abonnement.',
-  annual?'Si vous le souhaitez, je peux aussi gérer le nom de domaine et l’hébergement pour '+annual.replace('.',',')+' € HT par an.':'Je peux aussi vous aider pour le nom de domaine et l’hébergement si besoin.',
   'Puis-je vous préparer gratuitement une première maquette, sans engagement ?'
  ].join('\n\n');
  if(lang==='en')return [
   'Hi'+first+', Giannis from Marleo Tech here.',
   'I have an idea for '+(redesign?'a website redesign for ':'a website for ')+target+'. '+idea,
   'I’d design and build the site for a fixed €279 excl. VAT, paid once. The mobile layout, contact form, basic SEO and unlimited revisions and changes are included at no extra cost. You own the site, with no subscription.',
-  annual?'If you’d like us to handle the domain and hosting too, that’s an optional €'+annual+' a year excl. VAT.':'I can also help with the domain and hosting if needed.',
   'Would you like me to make a free homepage mockup for you, with no strings attached?'
  ].join('\n\n');
  const detail=openingDetail(p);
  const opening=detail?detail.line:'Ik heb een idee voor '+(redesign?'de website van ':'een website voor ')+target+'.';
  const site=redesign?'een vernieuwde website op maat':'een website op maat';
  const price='Voor eenmalig €279 excl. btw maak ik '+site+' die ook op de gsm goed werkt. Dat is een vaste prijs, inclusief een contactformulier, basis-SEO en onbeperkte revisies en aanpassingen zonder meerkosten. Je bent zelf eigenaar, zonder abonnement.';
- const host=annual?'Domeinnaam en hosting regel ik alleen als je dat wilt, voor €'+annual.replace('.',',')+' per jaar excl. btw.':'Als je wil, help ik ook met de domeinnaam en hosting.';
  const ask=detail&&name&&name.length<46&&!opening.includes(name)?'Zal ik gratis en vrijblijvend een voorbeeld maken voor '+name+'?':'Zal ik gratis en vrijblijvend een voorbeeld van de startpagina maken?';
- return [(detail?.hi||'Dag'+first+',')+' Giannis van Marleo Tech hier.',opening+' '+idea,price,host,ask].join('\n\n');
+ return [(detail?.hi||'Dag'+first+',')+' Giannis van Marleo Tech hier.',opening+' '+idea,price,ask].join('\n\n');
 }
 
 export function naturalDraft(p={},channel='email',products=[]){
@@ -87,7 +85,7 @@ export function naturalDraft(p={},channel='email',products=[]){
   const language=p.language||p.info?.language;
   const lang=['fr','en','nl'].includes(language)?language:country==='FR'?'fr':country&&!['BE','NL'].includes(country)?'en':'nl';
   const subject=({nl:'Website voor ',en:'Website for ',fr:'Site web pour '})[lang]+clean(p.naam||p.company||p.name||p.title);
-  return {subject,body:websiteProposal(p,lang,products),pricing:priceContext(products,'web')};
+  return {subject,body:websiteProposal(p,lang),pricing:priceContext(products,'web')};
  }
  if((p.language||p.info?.language)==='fr')return frenchDraft(p,channel,products);
  const lang=p.language||p.info?.language,code=p.countryCode||p.info?.countryCode;
@@ -122,7 +120,7 @@ export function naturalDraft(p={},channel='email',products=[]){
  if(pricing){if(service==='it')price=en?'IT support is '+fmt(pricing.amount)+' per hour, excluding VAT; outside office hours +50%.':'Losse IT-support kost '+fmt(pricing.amount)+' per uur excl. btw; buiten kantooruren +50%.';
  else if(['crm','large'].includes(service))price=en?'The basic CRM starts at '+fmt(pricing.amount)+' excluding VAT. Extensions are quoted separately.':'Een basis-CRM start vanaf '+fmt(pricing.amount)+' excl. btw. Uitbreidingen spreken we apart af.';
  else price=en?'A custom website starts at '+fmt(pricing.amount)+' excluding VAT'+(/ontwerp|bouw/i.test(pricing.scope)&&/contactformulier/i.test(pricing.scope)?' for design, build and a contact form':'')+'. Extra features are separate.':'Een website op maat start vanaf '+fmt(pricing.amount)+' excl. btw'+(/ontwerp|bouw/i.test(pricing.scope)&&/contactformulier/i.test(pricing.scope)?' voor ontwerp, bouw en contactformulier':'')+'. Extra functies apart.';
- if(pricing.recurring){const unit=pricing.recurring.unit==='jaar'?(en?'year':'jaar'):(en?'month':'maand');price+=en?' Hosting: '+fmt(pricing.recurring.amount)+'/'+unit+', excluding VAT, separately.':' Hosting: '+fmt(pricing.recurring.amount)+'/'+unit+' excl. btw, apart.';}
+ if(channel!=='whatsapp'&&pricing.recurring){const unit=pricing.recurring.unit==='jaar'?(en?'year':'jaar'):(en?'month':'maand');price+=en?' Hosting: '+fmt(pricing.recurring.amount)+'/'+unit+', excluding VAT, separately.':' Hosting: '+fmt(pricing.recurring.amount)+'/'+unit+' excl. btw, apart.';}
  }
  const intros=en?['Giannis from Marleo here.','Giannis here, from Marleo.']:['Giannis van Marleo hier.','Giannis hier, van Marleo.'];
  const personalOffer=channel==='whatsapp'?offer.replace(/^We /,en?'I ':'Ik ').replace(/^Ik maken/,'Ik maak').replace(/^Ik helpen/,'Ik help').replace(/^Ik kunnen/,'Ik kan').replace(/^Ik bouwen/,'Ik bouw'):offer;
