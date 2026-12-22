@@ -20,3 +20,17 @@ test('Both camera angles project all workstations inside the floor without hidin
   }
  }
 });
+test('The detailed floor has space for three lines of task text under every desk',()=>{
+ for(const a of [47,69]){
+  const {Y}=world(null,a*Math.PI/180);
+  for(const scale of [.58,.7,.85,1,1.4,2]){
+   const labelHeight=Math.max(10,Math.min(17,15.1*scale))*6.02;
+   for(const d of desks){
+    const lower=(Y(d.z+88))*scale+labelHeight;
+    const next=desks.find(n=>n.x===d.x&&n.z>d.z);
+    const edge=next?Y(next.z-48,108):Y(D-40);
+    assert.ok(lower<edge*scale,'No overlap for agent '+d.i);
+   }
+  }
+ }
+});

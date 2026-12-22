@@ -2,7 +2,7 @@ import {floors,typeset,floorCss} from './office-floors.mjs?v=20261222-office24';
 import {prepareWork} from './office-work.mjs?v=20261222-office24';
 import {loungeCss} from './office-lounge.mjs?v=20261222-office24';
 import {actionQueue} from './office-actions.mjs?v=20261222-office24';
-import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261222-map1';
+import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261222-xl2';
 import {names,stations,statusRows} from './office-status.mjs?v=20261222-office24';
 const stamp=t=>Date.parse(t)?new Intl.DateTimeFormat('nl-BE',{timeZone:'Europe/Brussels',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(t)):'—';
 const txt=(n,v)=>{if(n.textContent!==v)n.textContent=v};
@@ -43,13 +43,13 @@ export function showOffice(page,client,owner,refresh){
  <div class="top"><div class="tabs"><b>Marleo HQ · 3D</b><span id="counts"></span></div><div class="tabs"><span id="connection"></span><button id="jump">Acties</button><button id="motion"></button></div></div>
  <div id="summary"></div><div id="busy" aria-live="polite"></div><div id="floors" role="group" aria-label="Afdelingen"></div><div class="layout">${mapMarkup}
  <aside id="inspect"><div class="line"><b id="name"></b><span class="status"></span></div>
- <div id="desc"></div><div id="task" aria-live="polite"></div><div id="error"></div><div id="schedule"></div><div id="report"></div>
+ <div id="desc"></div><div id="runtime"></div><div id="task" aria-live="polite"></div><div id="error"></div><div id="schedule"></div><div id="report"></div>
  <div class="meta">Laatste uitvoering <b id="last"></b></div><div class="meta">Volgende uitvoering <b id="next"></b></div>
  <div class="actions"><button id="review" hidden>Goedkeuringen</button><button id="copy" hidden>Tekst kopiëren</button><button id="link" hidden></button><a id="google" hidden target="_blank" rel="noopener noreferrer" href="https://calendar.google.com/calendar/u/?authuser=giannismarleotech%40gmail.com">Google Agenda</a><button id="detail">Details en bediening</button><button id="work"></button></div>
  <div id="history"><strong>Recente activiteit</strong><div id="events"></div></div></aside></div>
- <div id="info"></div><section id="tasks"></section></section>`;
+ <dialog id="agent-panel" aria-labelledby="name"><div id="panel-top"><span>Marleo HQ · Agent</span><button id="panel-close">Sluiten ×</button></div></dialog><div id="info"></div><section id="tasks"></section></section>`;
  const $=s=>shadow.querySelector(s);
- let state={jobs:[]},chosen=null,floor=host.clientWidth<610?0:3,extraSeq=0,channel,live=false,timer,disposed=false,syncAt=0,jobSeq=0;
+ let state={jobs:[]},chosen=null,floor=host.clientWidth<785?0:3,extraSeq=0,channel,live=false,timer,disposed=false,syncAt=0,jobSeq=0;
  const queue=actionQueue(shadow,client,owner,extra);
  let local=prepareWork(window.DATA);
  function arrange(){
@@ -64,12 +64,55 @@ export function showOffice(page,client,owner,refresh){
  function showMotion(){ $('.shell').classList.toggle('still',!motion);txt($('#motion'),motion?'Animatie uit':'Animatie aan') }
  const map=mountMap(shadow,choose,()=>{floor=3;paint()});
  showMotion();$('#motion').onclick=()=>{motion=!motion;showMotion();paint()};
+ const panel=$('#agent-panel'),inspect=$('#inspect'),layout=$('.layout');
+ let selectedRow,activityRows=[],activityStart=0;
+ function elapsed(start){
+  const seconds=Math.floor(Math.max(0,Date.now()-Date.parse(start))/1000);
+  return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+ }
+ function showActivity(){
+  const bar=$('#busy');
+  if(!activityRows.length)return;
+  if(bar.classList.contains('active')){
+   for(const node of bar.querySelectorAll('time'))txt(node,elapsed(node.dateTime));
+  }else{
+   const i=motion?Math.floor((Date.now()-activityStart)/7000)%activityRows.length:0;
+   if(bar.dataset.item===String(i)||(bar.dataset.item!==''&&bar.matches(':focus-within,:hover')))return;
+   const r=activityRows[i],b=bar.querySelector('button');
+   txt(b,r.name+' · '+stamp(r.last).split(', ').at(-1)+' · '+r.detail);
+   b.title=b.textContent;b.onclick=()=>choose(r.id);bar.dataset.item=String(i);
+  }
+ }
+ function tick(){
+  const r=selectedRow;
+  if(!r)return;
+  const active=r.state==='running',since=Date.parse(active?r.start:r.last);
+  const duration=active&&since?elapsed(r.start):'';
+  txt($('#runtime'),[active&&since?'Bezig sinds '+stamp(r.start)+' · '+duration:'',r.review?r.review+' te bekijken':''].filter(Boolean).join(' · '));
+ }
+ const ticker=setInterval(()=>{if(!host.isConnected){dispose();return}if(!document.hidden){if(selectedRow?.state==='running')tick();showActivity()}},1000);
+ function close(){
+  if(panel.open)panel.close();
+  if(inspect.parentNode!==layout)layout.append(inspect);
+ }
+ $('#panel-close').onclick=close;
+ panel.oncancel=e=>{e.preventDefault();close()};
+ panel.onclick=e=>{if(e.target===panel)close()};
+ inspect.addEventListener('click',e=>{
+  if(e.target.closest('#detail,#link,#work,#review')){close();if(shadow.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+ },true);
  function choose(id){
   chosen=id;
   const index=stations.findIndex(([key])=>key===id);
   if(floors[floor]&&!floors[floor].rooms.includes(index))floor=floors.findIndex(f=>f.rooms.includes(index));
   paint();
-  if(!shadow.fullscreenElement&&host.clientWidth<1100)$('#inspect').scrollIntoView({block:'nearest',behavior:motion?'smooth':'instant'});
+  if(panel.showModal){
+   if(!panel.open){
+    (shadow.fullscreenElement||$('.shell')).append(panel);
+    panel.append(inspect);panel.showModal();
+   }
+   panel.scrollTop=0;
+  }else inspect.scrollIntoView({block:'nearest',behavior:motion?'smooth':'instant'});
  }
  $('#work').onclick=()=>{
   const agentId=$('#work').dataset.agent;
@@ -91,12 +134,26 @@ export function showOffice(page,client,owner,refresh){
   map.paint(rows,current.id,floor,motion);
   queue.render(combined);
   const bar=$('#busy');
-  const recent=rows.filter(r=>r.last&&r.cadence&&r.state==='done').sort((a,b)=>Date.parse(b.last)-Date.parse(a.last))[0];
-  const activity=busy.map(r=>r.name+' · '+r.detail).join('|')||(!syncAt?'Gegevens ophalen…':state.offline?'Offline · laatste bekende gegevens':rows.some(r=>r.state==='unknown'||r.state==='stale')?'Geen bevestigde uitvoering · sommige statussen ontbreken':recent?'Geen taak bezig · laatste controle door '+recent.name+' om '+stamp(recent.last):'Het team wacht op de volgende opdracht.');
+  const recent=rows.filter(r=>Date.parse(r.last)&&['done','scheduled'].includes(r.state)).sort((a,b)=>Date.parse(b.last)-Date.parse(a.last)).slice(0,5);
+  const fallback=!syncAt?'Gegevens ophalen…':state.offline?'Offline · laatste bekende gegevens':!recent.length?'Geen bevestigde uitvoering.':'';
+  activityRows=busy.length?busy:fallback?[]:recent;
+  const activity=JSON.stringify([fallback,activityRows.map(r=>[r.id,r.detail,r.state,r.last,r.start])]);
   if(bar.dataset.key!==activity){
-   bar.dataset.key=activity;bar.classList.toggle('active',!!busy.length);bar.textContent=busy.length?'Nu bezig':activity;
-   for(const r of busy){const b=document.createElement('button');b.textContent=r.name+' · '+r.detail;b.onclick=()=>choose(r.id);bar.append(b)}
+   bar.dataset.key=activity;bar.dataset.item='';activityStart=Date.now();
+   bar.classList.toggle('active',!!busy.length);bar.replaceChildren();
+   bar.setAttribute('aria-live','off');
+   const label=document.createElement('b');
+   label.textContent=busy.length?'Nu bezig':activityRows.length?'Recent klaar':fallback;
+   bar.append(label);
+   if(busy.length){
+    for(const r of busy){
+     const b=document.createElement('button'),timer=document.createElement('time');
+     timer.dateTime=r.start;
+     b.append(r.name+' · ',timer,' · '+r.detail);b.title=r.detail;b.onclick=()=>choose(r.id);bar.append(b);
+    }
+   }else if(activityRows.length)bar.append(document.createElement('button'));
   }
+  showActivity();
   $('#detail').hidden=current.index>=7;
   $('#detail').onclick=()=>{const el=page.querySelectorAll('.ac-station')[current.index];if(el){el.open=true;el.scrollIntoView({block:'center'});el.querySelector('summary').focus({preventScroll:true})}};
   $('#work').dataset.agent=current.id;
@@ -105,6 +162,7 @@ export function showOffice(page,client,owner,refresh){
   connection.dataset.ok=ok;
   txt(connection,state.offline?'Offline':!syncAt?'Verbinden…':state.teamError||state.contactError||state.jobError||state.extraError?'Deels beschikbaar':ok?'Live':'Elke 30 sec.');
 
+  selectedRow=current;tick();
   $('#inspect').dataset.state=current.state;
   txt($('#name'),current.name);txt($('.line .status'),names[current.state]);
   txt($('#desc'),current.role);
@@ -123,7 +181,7 @@ export function showOffice(page,client,owner,refresh){
   
   txt($('#last'),stamp(current.last));txt($('#next'),stamp(current.next));
   $('#work').hidden=!current.review;txt($('#work'),current.review+' te bekijken');
-  txt($('#info'),(syncAt?'Bijgewerkt om '+new Date(syncAt).toLocaleTimeString('nl-BE',{timeZone:'Europe/Brussels'})+' · ':'')+'Tijden in Brussel. Pauzes zijn animaties. De klok toont de laatste controle en de volgende planning. Contacten en Websites melden het resultaat na afloop.'+(state.jobError?' Opdrachtenlog niet bereikbaar.':''));
+  txt($('#info'),(syncAt?'Bijgewerkt om '+new Date(syncAt).toLocaleTimeString('nl-BE',{timeZone:'Europe/Brussels'})+' · ':'')+'Tijden in Brussel. Pauzes zijn animaties. De tijd bij elk bureau is de laatste controle. Gele cijfers tonen wat je nog moet bekijken. Contacten en Websites melden het resultaat na afloop.'+(state.jobError?' Opdrachtenlog niet bereikbaar.':''));
   const history=rows.filter(r=>r.last||r.state==='running').map(r=>({...r,at:r.state==='running'?r.start:r.last})).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,4);
   const events=$('#events'),key=JSON.stringify(history.map(r=>[r.id,r.state,r.at]));
   if(key!==events.dataset.key){
@@ -198,7 +256,7 @@ export function showOffice(page,client,owner,refresh){
   if(!disposed&&!document.hidden&&!state.offline)refresh();
  }
  function dispose(){
-  disposed=true;clearTimeout(timer);map.dispose();observer.disconnect();
+  if(disposed)return;disposed=true;clearInterval(ticker);close();clearTimeout(timer);map.dispose();observer.disconnect();
   document.removeEventListener('visibilitychange',visibility);
   window.removeEventListener('online',visibility);window.removeEventListener('offline',visibility);
   if(channel)client.removeChannel(channel);
