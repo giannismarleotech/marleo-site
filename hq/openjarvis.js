@@ -2,6 +2,11 @@
 (function(){
 'use strict';
 const base='http://127.0.0.1:19641', enc=new TextEncoder();
+const models=new Map([['qwen3.5:2b','Qwen 3.5 2B'],['qwen2.5:1.5b','Qwen 2.5 1.5B']]);
+const uuid=()=>crypto.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{
+ const n=crypto.getRandomValues(new Uint8Array(1))[0]&15;
+ return (c==='x'?n:(n&3)|8).toString(16);
+});
 const clip=(value,length)=>Array.from(String(value||'')).slice(0,length).join('');
 const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
 const bytes=s=>{
@@ -29,7 +34,7 @@ async function device(action,value){
 
 async function send(path,payload,key,signal){
  const headers={'Content-Type':'application/json'};
- if(key) Object.assign(payload,{nonce:crypto.randomUUID(),stamp:Date.now()});
+ if(key) Object.assign(payload,{nonce:uuid(),stamp:Date.now()});
  const body=JSON.stringify(payload);
  if(key)headers['X-Marleo-Signature']=hex(await crypto.subtle.sign('HMAC',key,enc.encode(path+'\n'+body)));
  const response=await fetch(base+path,{method:'POST',headers,body,signal,credentials:'omit',
@@ -85,7 +90,7 @@ window.createMarleoJarvis=function({panel,owner,snapshot,date,onHQ,state,stopVoi
  hq.after(page);
  const el=id=>panel.querySelector('#oj-'+id);
  const chat=el('log'),input=el('input'),form=el('form'),scope=el('scope'),status=el('status');
- let active=false,visible=false,key=null,history=[],job=null,connected=false,temporary=false;
+ let modelLabel="",active=false,visible=false,key=null,history=[],job=null,connected=false,temporary=false;
  const allowed=()=>active&&visible&&owner()&&!panel.hidden;
  const showEnd=()=>{el('scroll').scrollTop=el('scroll').scrollHeight;};
  const counts=()=>{
@@ -113,7 +118,7 @@ window.createMarleoJarvis=function({panel,owner,snapshot,date,onHQ,state,stopVoi
  }
  function ui(online,note=''){
   connected=online;
-  el('badge').textContent=online?'Verbonden · Qwen 3.5 2B':key?'Verbinding controleren':'Op deze Mac';
+  el('badge').textContent=online?'Verbonden · '+modelLabel:key?'Verbinding controleren':'Op deze Mac';
   page.dataset.online=String(online);
   el('setup').hidden=online||!!key;
   el('welcome').hidden=!online||!!chat.children.length;
@@ -148,10 +153,10 @@ window.createMarleoJarvis=function({panel,owner,snapshot,date,onHQ,state,stopVoi
  async function run(kind){
   if(!allowed()||job)return;
   if(location.origin!=='https://marleo.tech'||!crypto.subtle||window.top!==window){
-   ui(false,'Gebruik OpenJarvis rechtstreeks op https://marleo.tech/hq/ in Chrome.');return;
+   ui(false,'Gebruik OpenJarvis rechtstreeks op https://marleo.tech/hq/ in Chrome of Firefox.');return;
   }
   const task=job=new AbortController(),valid=()=>allowed()&&job===task;
-  const timer=setTimeout(()=>task.abort(),kind==='ask'?185000:kind==='pair'?95000:15000);
+  const timer=setTimeout(()=>task.abort(),kind==='ask'?300000:kind==='pair'?95000:15000);
   const post=(path,data)=>send(path,data,path==='/pair'?null:key,task.signal);
   busy(true);
   try{
@@ -186,7 +191,7 @@ window.createMarleoJarvis=function({panel,owner,snapshot,date,onHQ,state,stopVoi
     // Recheck the device before sending any conversation or HQ context.
     const check=await post('/check',{});
     if(!valid())return;
-    if(check.ready!==true||check.model!=='qwen3.5:2b')throw Error('503');
+    if(check.ready!==true||!models.has(check.model))throw Error('503');
     const context=scope.value==='none'?null:counts();
     summary();message('Jij',question);input.value='';status.textContent='OpenJarvis werkt aan je antwoord…';showEnd();
     let result;
@@ -200,8 +205,8 @@ window.createMarleoJarvis=function({panel,owner,snapshot,date,onHQ,state,stopVoi
    ui(false,'OpenJarvis controleren…');
    const result=await post('/check',{});
    if(!valid())return;
-   if(result.ready!==true||result.model!=='qwen3.5:2b')throw Error('503');
-   ui(true);input.focus();
+   if(result.ready!==true||!models.has(result.model))throw Error('503');
+   modelLabel=models.get(result.model);ui(true);input.focus();
   }catch(error){
    if(!valid())return;
    if(error.message==='401'||error.message==='signature'){
@@ -215,7 +220,7 @@ window.createMarleoJarvis=function({panel,owner,snapshot,date,onHQ,state,stopVoi
     ui(true,'Deze vraag is te lang. Kort je vraag in of kies minder gegevens.');
    }else{
     ui(false,kind==='unlink'?'Ontkoppelen is niet gelukt. Start OpenJarvis op je Mac en probeer opnieuw.':
-     'Geen antwoord van je Mac. Open het startbestand opnieuw en controleer of Chrome lokale netwerktoegang voor marleo.tech toestaat.');
+     'Geen antwoord van je Mac. Open het startbestand opnieuw en controleer of je browser lokale toegang voor marleo.tech toestaat.');
    }
    showEnd();
   }finally{

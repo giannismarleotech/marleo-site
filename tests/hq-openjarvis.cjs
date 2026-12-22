@@ -8,7 +8,7 @@ Object.defineProperty(w,'crypto',{value:webcrypto});
 Object.assign(w,{TextEncoder,AbortController,setInterval:()=>0});
 const secret=Buffer.alloc(32,7),sign=text=>createHmac('sha256',secret).update(text).digest('hex');
 const requests=[],prompts=[];
-let tamper=false;
+let tamper=false,model='qwen2.5:1.5b';
 w.fetch=async(url,request)=>{
  const path=new URL(url).pathname;
  assert.equal(url,'http://127.0.0.1:19641'+path);
@@ -22,7 +22,7 @@ w.fetch=async(url,request)=>{
  }
  assert.equal(request.headers['X-Marleo-Signature'],sign(path+'\n'+request.body));
  if(path==='/ask')prompts.push(data);
- const body=JSON.stringify(path==='/check'?{ready:true,model:'qwen3.5:2b'}:
+ const body=JSON.stringify(path==='/check'?{ready:true,model}:
   path==='/ask'?{answer:'<img src=x onerror=alert(1)> Veilig'}:{ok:true});
  const sig=sign(data.nonce+'\n'+body);
  return new Response(body,{headers:{'X-Marleo-Signature':tamper?'0'.repeat(64):sig}});
@@ -50,6 +50,10 @@ async function ask(text){
  assert.equal(requests.length,0);
  el('oj-pair').click();await until(()=>!el('oj-form').hidden);
  assert.deepEqual(requests,['/pair','/check']);
+ assert.match(el('oj-badge').textContent,/Qwen 2\.5 1\.5B/);
+ el('oj-hq').click();model='qwen3.5:2b';el('oj-local').click();
+ await until(()=>!el('oj-form').hidden);
+ assert.match(el('oj-badge').textContent,/Qwen 3\.5 2B/);
  const first=await ask('Mijn prioriteiten?');
  assert.equal(first.context.taken_vandaag_of_achterstallig,1);
  assert.doesNotMatch(JSON.stringify(first),/PRIVATE|Demo/);
