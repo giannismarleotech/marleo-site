@@ -1,8 +1,8 @@
 import {floors,typeset,floorCss} from './office-floors.mjs?v=20261222-office24';
 import {prepareWork} from './office-work.mjs?v=20261222-office24';
-import {breaks,loungeCss} from './office-lounge.mjs?v=20261222-office24';
+import {loungeCss} from './office-lounge.mjs?v=20261222-office24';
 import {actionQueue} from './office-actions.mjs?v=20261222-office24';
-import {room,skyline} from './office-art.mjs?v=20261222-office24';
+import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261222-map1';
 import {names,stations,statusRows} from './office-status.mjs?v=20261222-office24';
 const stamp=t=>Date.parse(t)?new Intl.DateTimeFormat('nl-BE',{timeZone:'Europe/Brussels',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(t)):'—';
 const txt=(n,v)=>{if(n.textContent!==v)n.textContent=v};
@@ -16,41 +16,12 @@ const styles=`
 #connection[data-ok=true]{color:#79e6c6}.top button,.actions button{background:#26314d;padding:9px 13px;border-radius:10px;font-weight:600;font-size:13px}
 .top button:hover,.actions button:hover{background:#41486b}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(265px,26%,365px)}
-.art{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(180deg,#131e42,#605285 36%,#fc9876 65%,#3f3258 88%);display:flex;flex-direction:column;justify-content:end;align-items:center;padding:0 4% 12px}
-.sky{position:absolute;width:100%;height:100%;inset:0;z-index:-1}
-.brand{font-size:clamp(23px,3cqw,38px);font-weight:850;letter-spacing:-.06em;display:flex;gap:6px;align-items:center;padding:14px 0 9px;position:relative;text-shadow:0 1px 18px #ffa3da66}
-.brand em{font-style:normal;color:#ff946a;background:linear-gradient(90deg,#ff982e,#ff427c);background-clip:text;-webkit-text-fill-color:transparent}.brand svg{width:1.04em}
-.tower{width:100%;position:relative;display:grid;grid-template-columns:repeat(8,1fr);gap:8px;padding:8px 0;background:linear-gradient(90deg,transparent 11%,#141930 11% 89%,transparent 89%)}
-.tower:before,.tower:after{content:'';position:absolute;z-index:-1;left:8%;top:-1px;width:84%;height:8px;background:linear-gradient(#bbb9cb,#5f6179 32%,#2d334c 38%,#101934);border-top:2px solid #ffa483;border-radius:12px 12px 2px 2px;box-shadow:0 -1px 9px #fd7067a6}
-.tower:after{left:16%;width:5px;height:48px;top:-50px;background:#a4a4b9;border-top:4px solid #ff3956;box-shadow:8px 20px #686f89;animation:signal 3s ease-in-out infinite}
-.room{position:relative;min-width:0;grid-column:span 2;background:#11182d;box-shadow:0 0 0 5px #11182d;transition:filter .2s,transform .2s}
-.room:first-child{grid-column:2/span 2}
-.room svg{width:100%;display:block}
-.room:hover{filter:brightness(1.2)}
-.room[aria-pressed=true]{outline:2px solid #ffaf83;outline-offset:1px;z-index:2;border-radius:3px}
-.room b,.room .status{display:block;padding:0 9px}
-.room b{font-size:clamp(13px,1.3cqw,17px);margin-top:5px}
 .status{color:#bfcee7;font-size:12px;font-weight:550;margin-bottom:6px}
 [data-state=running] .status{color:#66f4c1}
 [data-state=error] .status,[data-state=stale] .status{color:#ffb48c}
 [data-state=done] .status{color:#9edbfc}
-.room[data-state=running] svg{filter:brightness(1.25)}
-.room[data-state=paused] svg,.room[data-state=unknown] svg{filter:saturate(.5) brightness(.77)}
-.room[data-state=running] .typing{transform-origin:78px 75px;animation:type .28s ease-in-out infinite alternate}
-.room[data-state=running] .screen{filter:drop-shadow(0 0 4px #81ffe0)}
-.scan{opacity:0}.room[data-state=running] .scan{animation:scan 1.7s ease-in-out infinite}
-.head{transform-origin:76px 67px;animation:think 7s ease-in-out infinite}.eye{animation:blink 5s infinite;transform-origin:91px 51px}
-.room[data-state=running] .head{animation-duration:1.4s}
-.room[data-state=running] .status:before{animation:pulse 1.4s infinite}
-.room[data-state=error]:after{content:'!';position:absolute;top:7px;right:7px;font-size:13px;line-height:20px;width:20px;background:#ffb48c;color:#271c30;text-align:center;border-radius:50%;font-weight:900}
-@keyframes type{to{transform:rotate(-8deg)}}
-@keyframes think{45%{transform:rotate(3deg)}70%{transform:rotate(-2deg)}}
-@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.06)}}
-@keyframes signal{50%{border-color:#fffae7}}
-@keyframes scan{0%,100%{opacity:0}50%{opacity:1}90%{transform:translateY(24px)}}
 @keyframes pulse{50%{box-shadow:0 0 9px 2px #5affa6}}
 .still *,.still *:before,.still *:after{animation-play-state:paused!important}
-.foot{height:13px;background:linear-gradient(90deg,#ff8b38,#ff468b);width:103%;border-radius:1px 1px 12px 12px;border-top:4px solid #383e58;border-bottom:6px solid #10142a}
 aside{background:#161f35;padding:20px;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:10px}
 .line{justify-content:space-between;gap:6px}.line b{font-size:21px}.line .status{margin:0}
 #desc,.meta,#last,#next,#info{font-size:13px;color:#c0cce2}
@@ -62,27 +33,23 @@ aside{background:#161f35;padding:20px;overflow-wrap:anywhere;display:flex;flex-d
 #history strong{font-size:13px}
 #events button{display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;border-bottom:1px solid #ffffff0f;color:#e3eaff;min-height:36px;font-size:12px}
 #events button:hover{color:#ffc88c}#events time{font-variant-numeric:tabular-nums;color:#c0cce2;white-space:nowrap}#info{font-size:12px;padding:10px 18px}
-@container(max-width:940px){.layout{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px}aside>*{grid-column:1}#history{grid-column:2;grid-row:1/8;border:0;padding:0;margin:0}.art{padding-inline:6%}}
-@container(max-width:610px){.top{padding:10px 12px}.top span,.top button{font-size:12px}.top b{font-size:16px}.tabs{gap:8px}.art{padding-inline:5%}.tower{grid-template-columns:repeat(4,1fr);gap:7px}.room:first-child{grid-column:span 2}.room:last-child{grid-column:2/span 2}.room b,.room .status{padding:0 5px}.room .status{font-size:11px}.tower:before{left:-3%;width:106%}.tower:after{left:4%}.brand{font-size:22px}.room svg{max-height:106px}aside{display:flex;padding:15px}#history{margin-top:8px}#events button{min-height:42px}.room b{margin-top:2px}.room .status{margin-bottom:3px}.foot{width:63%}.tower{background:linear-gradient(90deg,transparent 24%,#141930 24% 76%,transparent 76%)}}
+@container(max-width:610px){.top{padding:10px 12px}.top span,.top button{font-size:12px}.top b{font-size:16px}.tabs{gap:8px}#events button{min-height:42px}}
 `;
-const mark='<svg viewBox="0 0 40 44" fill="none" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="brand" x2="1" y2="1"><stop stop-color="#ff992e"/><stop offset="1" stop-color="#ff297c"/></linearGradient></defs><path stroke="url(#brand)" d="M20 2L38 12V32L20 42L2 32V12ZM14 17L10 22L14 27M26 17L30 22L26 27M23 15L17 29"/></svg>';
 export function showOffice(page,client,owner,refresh){
  const host=document.createElement('div');host.id='agent-office';
  page.querySelector('#ac-message').before(host);
  const shadow=host.attachShadow({mode:'open'});
- shadow.innerHTML=`<style>${styles}${loungeCss}${floorCss}</style><section class="shell" aria-label="Marleo-kantoor">
- <div class="top"><div class="tabs"><b>Werkvloer</b><span id="counts"></span></div><div class="tabs"><span id="connection"></span><button id="jump">Acties</button><button id="motion"></button></div></div>
- <div id="summary"></div><div id="busy" aria-live="polite"></div><div id="floors" role="group" aria-label="Afdelingen"></div><div class="layout"><div class="art">${skyline()}<div class="brand">${mark}<span>marleo<em>.tech</em></span></div>
- <div id="lounge"></div><div class="tower">${floors.flatMap(f=>f.rooms).map(i=>'<button class="room" data-index="'+i+'" style="--offset:-'+i*.64+'s" aria-controls="inspect">'+room(i)+'<b>'+stations[i][1]+'</b><span class="status"></span><span class="seat"></span></button>').join('')}</div>
- <div class="foot"></div></div>
+ shadow.innerHTML=`<style>${styles}${loungeCss}${floorCss}${mapCss}</style><section class="shell" aria-label="Marleo-kantoor">
+ <div class="top"><div class="tabs"><b>Marleo HQ · 3D</b><span id="counts"></span></div><div class="tabs"><span id="connection"></span><button id="jump">Acties</button><button id="motion"></button></div></div>
+ <div id="summary"></div><div id="busy" aria-live="polite"></div><div id="floors" role="group" aria-label="Afdelingen"></div><div class="layout">${mapMarkup}
  <aside id="inspect"><div class="line"><b id="name"></b><span class="status"></span></div>
  <div id="desc"></div><div id="task" aria-live="polite"></div><div id="error"></div><div id="schedule"></div><div id="report"></div>
  <div class="meta">Laatste uitvoering <b id="last"></b></div><div class="meta">Volgende uitvoering <b id="next"></b></div>
  <div class="actions"><button id="review" hidden>Goedkeuringen</button><button id="copy" hidden>Tekst kopiëren</button><button id="link" hidden></button><a id="google" hidden target="_blank" rel="noopener noreferrer" href="https://calendar.google.com/calendar/u/?authuser=giannismarleotech%40gmail.com">Google Agenda</a><button id="detail">Details en bediening</button><button id="work"></button></div>
  <div id="history"><strong>Recente activiteit</strong><div id="events"></div></div></aside></div>
  <div id="info"></div><section id="tasks"></section></section>`;
- const $=s=>shadow.querySelector(s),rooms=[...shadow.querySelectorAll('.room')];
- let state={jobs:[]},chosen=null,turn=0,floor=0,extraSeq=0,channel,live=false,timer,disposed=false,syncAt=0,jobSeq=0;
+ const $=s=>shadow.querySelector(s);
+ let state={jobs:[]},chosen=null,floor=host.clientWidth<610?0:3,extraSeq=0,channel,live=false,timer,disposed=false,syncAt=0,jobSeq=0;
  const queue=actionQueue(shadow,client,owner,extra);
  let local=prepareWork(window.DATA);
  function arrange(){
@@ -95,15 +62,15 @@ export function showOffice(page,client,owner,refresh){
  }
  let motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
  function showMotion(){ $('.shell').classList.toggle('still',!motion);txt($('#motion'),motion?'Animatie uit':'Animatie aan') }
- showMotion();$('#motion').onclick=()=>{motion=!motion;showMotion()};
+ const map=mountMap(shadow,choose,()=>{floor=3;paint()});
+ showMotion();$('#motion').onclick=()=>{motion=!motion;showMotion();paint()};
  function choose(id){
   chosen=id;
   const index=stations.findIndex(([key])=>key===id);
   if(floors[floor]&&!floors[floor].rooms.includes(index))floor=floors.findIndex(f=>f.rooms.includes(index));
   paint();
-  if(host.clientWidth<941)$('#inspect').scrollIntoView({block:'nearest',behavior:motion?'smooth':'instant'});
+  if(!shadow.fullscreenElement&&host.clientWidth<1100)$('#inspect').scrollIntoView({block:'nearest',behavior:motion?'smooth':'instant'});
  }
- rooms.forEach(b=>b.onclick=()=>choose(stations[b.dataset.index][0]));
  $('#work').onclick=()=>{
   const agentId=$('#work').dataset.agent;
   if(stations.findIndex(([id])=>id===agentId)>=7){queue.open('open',agentId);return}
@@ -121,7 +88,7 @@ export function showOffice(page,client,owner,refresh){
   const busy=rows.filter(r=>r.state==='running');
   const current=rows.find(r=>r.id===chosen)||rows[12];
   typeset(floor,rows,shadow,choose,i=>{floor=i;chosen=stations[floors[i]?.rooms[0]??12][0];paint()});
-  breaks(shadow,rows,turn,choose);
+  map.paint(rows,current.id,floor,motion);
   queue.render(combined);
   const bar=$('#busy');
   const recent=rows.filter(r=>r.last&&r.cadence&&r.state==='done').sort((a,b)=>Date.parse(b.last)-Date.parse(a.last))[0];
@@ -137,10 +104,7 @@ export function showOffice(page,client,owner,refresh){
   const connection=$('#connection'),ok=live&&!state.offline&&!state.teamError&&!state.contactError&&!state.jobError&&!state.extraError&&!!syncAt;
   connection.dataset.ok=ok;
   txt(connection,state.offline?'Offline':!syncAt?'Verbinden…':state.teamError||state.contactError||state.jobError||state.extraError?'Deels beschikbaar':ok?'Live':'Elke 30 sec.');
-  for(const b of rooms){
-   const r=rows[b.dataset.index];b.dataset.state=r.state;b.setAttribute('aria-pressed',String(r.id===current.id));
-   txt(b.querySelector('.status'),names[r.state]);b.title=r.detail;
-  }
+
   $('#inspect').dataset.state=current.state;
   txt($('#name'),current.name);txt($('.line .status'),names[current.state]);
   txt($('#desc'),current.role);
@@ -234,12 +198,11 @@ export function showOffice(page,client,owner,refresh){
   if(!disposed&&!document.hidden&&!state.offline)refresh();
  }
  function dispose(){
-  disposed=true;clearTimeout(timer);clearInterval(rotation);observer.disconnect();
+  disposed=true;clearTimeout(timer);map.dispose();observer.disconnect();
   document.removeEventListener('visibilitychange',visibility);
   window.removeEventListener('online',visibility);window.removeEventListener('offline',visibility);
   if(channel)client.removeChannel(channel);
  }
- const rotation=setInterval(()=>{if(!host.isConnected){dispose();return}if(!document.hidden&&motion){turn++;paint()}},24000);
  const observer=new MutationObserver(()=>{if(!host.isConnected)dispose()});
  observer.observe(page.parentElement,{childList:true});
  document.addEventListener('visibilitychange',visibility);
