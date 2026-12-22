@@ -1,0 +1,57 @@
+/* Keep the existing desktop assistant and its voice controls independent. */
+@media(min-width:801px){
+ #marleo-assistant{top:auto;left:auto;right:24px;padding:0;box-sizing:border-box;width:min(1080px,calc(100vw - 48px))!important;height:min(780px,calc(100dvh - 106px))!important}
+ #marleo-assistant .ma-conversation[hidden]{display:none!important}
+}
+#marleo-assistant .oj-tabs{display:flex;padding:4px;gap:3px;border:1px solid #493244;border-radius:12px;background:#09090f}
+#marleo-assistant .oj-tabs button,#oj-page button{font:inherit;font-weight:550;font-size:13px;border:1px solid #61455b;background:#211923;padding:9px 13px;border-radius:9px;min-height:36px;color:#f7ecf4;cursor:pointer;line-height:1.35;transition:background .15s,border-color .15s}
+#marleo-assistant .oj-tabs button{border-color:transparent;background:transparent;color:#c5b9c9}
+#marleo-assistant .oj-tabs button[aria-pressed=true]{background:#352234;color:white;border-color:#80415b}
+#marleo-assistant .oj-tabs button:hover,#oj-page button:hover{border-color:#f78969;background:#44263b}
+#marleo-assistant .oj-tabs button:focus-visible,#oj-page :focus-visible{outline:2px solid #ffab6d;outline-offset:3px}
+#marleo-assistant.oj-active .ma-conversation,#marleo-assistant.oj-active .ma-settings,#oj-page[hidden],#oj-page [hidden]{display:none!important}
+#oj-page{min-width:0;min-height:0;color:#f7eff5;display:flex;flex-direction:column;overflow:hidden;background:#0e0d15}
+#oj-page .oj-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#oj-page .oj-bar{padding:15px 20px;border-bottom:1px solid #352738}
+#oj-page .oj-bar>div{display:flex;align-items:center;margin-right:auto;gap:10px;flex-wrap:wrap}
+#oj-page .oj-bar strong{font-size:16px;color:#fff}
+#oj-badge{font-size:12px;color:#dbbccb}
+#oj-badge:before{content:'';display:inline-block;width:7px;height:7px;margin:0 6px 1px 0;border-radius:50%;background:#df9a61}
+#oj-page[data-online=true] #oj-badge:before{background:#75e3b2}
+#oj-page .oj-bar button{font-size:12px;padding:7px 10px}
+#oj-scroll{flex:1;overflow-y:auto;min-height:86px;padding:0 22px 18px;overscroll-behavior:contain;scrollbar-color:#654152 transparent}
+#oj-page #oj-setup,#oj-page #oj-welcome{max-width:510px;margin:clamp(18px,6vh,66px) 0 16px}
+#oj-page #oj-welcome{margin-top:24px}
+#oj-page h3{margin:0 0 14px;letter-spacing:-.4px;font-size:22px;font-weight:600;line-height:1.22;color:#fff}
+#oj-page p{color:#d9cfd9;font-size:14px;line-height:1.65;margin:10px 0 18px;overflow-wrap:anywhere}
+#oj-page .ma-message p{color:#f6eff6;margin:6px 0}
+#oj-page #oj-status{color:#ffa97c;font-size:13px;margin:14px 0}
+#oj-page #oj-status:empty{display:none}
+#oj-page button.oj-primary{background:#ff985d;border-color:#ff985d;color:#250f19;font-weight:650;padding:10px 17px}
+#oj-page button.oj-primary:hover{background:#ffb180}
+#oj-page button:disabled{opacity:.55;cursor:wait}
+#oj-page #oj-code{display:block;color:white;font:600 28px/1.5 ui-monospace,monospace;letter-spacing:5px;margin:15px 0 0}
+#oj-page #oj-form{padding:15px 20px;border-top:1px solid #493144;background:#16121c;flex-shrink:0;max-height:62%;overflow-y:auto}
+#oj-page #oj-form label,#oj-page #oj-form span{font-size:12px;color:#d4c2d1;margin:0}
+#oj-page #oj-form .oj-row span{flex:1;min-width:125px;line-height:1.45}
+#oj-page #oj-form select,#oj-page #oj-input{background:#0b0a12;color:#fff;border:1px solid #563d50;font:inherit;font-size:13px;border-radius:8px;max-width:100%;margin:0;box-sizing:border-box}
+#oj-page #oj-form select{padding:7px 9px;width:auto;min-height:34px}
+#oj-page #oj-form #oj-summary{font-size:12px;color:#e3bacb;line-height:1.5;margin:8px 0}
+#oj-page #oj-form .oj-label{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
+#oj-page #oj-input{width:100%;display:block;padding:11px 12px;line-height:1.5;font-size:14px;margin:10px 0;resize:vertical;min-height:50px;max-height:120px}
+#oj-page #oj-input::placeholder{color:#ad9ead}
+@media(min-width:801px) and (max-width:1040px){
+ #marleo-assistant .ma-cockpit{grid-template-columns:260px minmax(0,1fr)}
+ #marleo-assistant h2{font-size:19px}
+ #marleo-assistant .ma-header-right time{display:none}
+ #marleo-assistant .oj-tabs button{padding:7px 10px}
+ #oj-page .oj-bar{padding:10px 14px}
+ #oj-page .oj-bar strong{display:none}
+}
+@media(max-height:700px){
+ #marleo-assistant header{padding:10px 18px}
+ #oj-page #oj-form,#oj-page .oj-bar{padding:8px 14px}
+ #oj-page #oj-form #oj-summary{margin:4px 0}
+ #oj-page #oj-input{margin:6px 0;padding:7px 10px}
+ #oj-page #oj-welcome,#oj-page #oj-setup{margin-top:14px}
+}
