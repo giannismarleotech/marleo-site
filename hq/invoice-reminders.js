@@ -35,6 +35,8 @@
     if (fee>0) paragraphs.push((en?'Fixed compensation: ':'Forfaitaire vergoeding: ')+money(fee)+'. '+(en?'Total payable: ':'Totaal te betalen: ')+money(total+fee)+'.');
     if (stage==='final') paragraphs.push((en?'Please pay by ':'Gelieve uiterlijk op ')+fmtD(deadline)+(en?'. If payment remains outstanding after that date, we may refer the file to a collection agency.':' te betalen. Als de betaling daarna uitblijft, kunnen we het dossier aan een incassobureau overmaken.'));
     paragraphs.push((en?'Please use ':'Gebruik ')+(co.iban?(en?'account ':'rekening ')+co.iban+(en?' and ': ' en '):'')+(en?'payment reference ':'betalingsmededeling ')+iv.ref+'.',
+      en?'If possible, please use an instant bank transfer. The reference helps us match your payment to the invoice automatically.'+(iv.type==='voorschot'?' That helps us get started on your project promptly.':''):
+        'Betaal bij voorkeur via een instantoverschrijving. Met de juiste mededeling kan ons systeem je betaling snel en automatisch aan de factuur koppelen.'+(iv.type==='voorschot'?' Dan kunnen we vlot met je opdracht starten.':''),
       en?'Already paid or have a question about the invoice? Please reply to this email.':'Heb je al betaald of heb je een vraag over de factuur? Laat het ons gerust weten door op deze mail te antwoorden.',
       (en?'Kind regards,':'Met vriendelijke groeten,')+'\nGiannis Baert\nMarleo');
     return {subject:titles[stage]+' · '+iv.ref,text:paragraphs.join('\n\n')};
