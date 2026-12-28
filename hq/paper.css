@@ -14,13 +14,48 @@ html[data-paper],body,#appView,#loginView,#hq-opening{background:#fff!important;
 body::before,body::after,#loginView .orb,#appView::before,#appView::after,#themeBtn,.pp-ready :is(#hqMobileHeader,#menuToggle,#mnav,#mg-mini,#hq-health-strip){display:none!important}
 #hq-opening b,#hq-opening b span,.login-card h1,.login-card h1 span{color:#111!important;-webkit-text-fill-color:currentColor!important;background:none!important;letter-spacing:-.05em!important}
 #hq-opening b::before{content:""!important;display:block!important;width:40px!important;height:4px!important;background:var(--pp-brand)!important;border-radius:8px!important;margin:0 auto 18px!important}
-#loginView .login-card{background:white!important;border:1px solid var(--pp-edge)!important;box-shadow:0 12px 60px #00000008!important;padding:clamp(22px,5vw,42px)!important;border-radius:20px!important;backdrop-filter:none!important;width:min(410px,95vw)!important}
-#loginView .hexsvg{filter:none!important}
-#loginView .sub{color:var(--pp-gray)!important;letter-spacing:0!important;font:400 14px/1.5 var(--pp-font)!important}
+/* Keep the card inside the padded track, including on iOS with the toolbar open. */
+html[data-paper]:not(:has(#appView.active)){scrollbar-gutter:auto!important}
+#loginView{
+ --login-edge:20px;
+ min-height:100vh!important;min-height:100dvh!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ box-sizing:border-box!important;overflow:visible!important;
+ padding:var(--login-edge)!important;
+ padding-block:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-bottom))!important;
+ padding-inline:max(var(--login-edge),env(safe-area-inset-left),env(safe-area-inset-right))!important;
+}
+#loginView .login-card{
+ box-sizing:border-box;width:100%!important;max-width:410px!important;min-width:0!important;
+ padding:clamp(20px,6vw,36px) clamp(18px,6vw,38px) clamp(12px,4vw,24px)!important;
+ background:white!important;border:1px solid var(--pp-edge)!important;border-radius:20px!important;
+ box-shadow:0 12px 60px #00000008!important;backdrop-filter:none!important;overflow-wrap:anywhere;
+}
+#loginView h1{display:flex;align-items:center;justify-content:center;margin:2px 0 8px!important}
+#loginView .hq-lockup{font-size:clamp(22px,6.35vw,25px);gap:.38em}
+#loginView .hq-lockup svg{width:1.2em;height:1.36em}
+#loginView .sub{color:var(--pp-gray)!important;letter-spacing:0!important;font:400 clamp(13px,3.55vw,14px)/1.5 var(--pp-font)!important;margin:0 0 24px!important}
 #loginView :is(input,label){color:#111!important;font-family:var(--pp-font)!important;text-transform:none!important;letter-spacing:0!important}
-#loginView input{background:#fff!important;border:1px solid #d5d5d5!important;min-height:44px!important;border-radius:9px!important}
-#loginView button[type=submit]{background:#141414!important;color:white!important;border:0!important;border-radius:9px!important;padding:13px!important;font:600 14px var(--pp-font)!important;box-shadow:none!important}
+#loginForm .fgroup{margin:0 0 16px!important}
+#loginView label{font-size:14px!important;line-height:1.45!important;margin-bottom:7px!important}
+#loginView input,#loginView button[type=submit]{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:46px!important;border-radius:10px!important}
+#loginView input{font-size:16px!important;line-height:1.4!important;background:#fff!important;border:1px solid #d5d5d5!important;padding:11px 13px!important}
+#loginView button[type=submit]{background:#141414!important;color:white!important;border:0!important;padding:12px!important;font:600 15px/1.35 var(--pp-font)!important;box-shadow:none!important}
 #loginView input:focus{outline:2px solid #222!important}
+#loginView #hq-password-recovery,#loginView #loginForm+.hint a{display:flex!important;align-items:center;justify-content:center;text-align:center;min-height:44px;font:470 14px/1.4 var(--pp-font)!important;text-underline-offset:3px}
+#loginView #hq-password-recovery{margin:7px 0 0!important}
+#loginView #loginForm+.hint{margin:4px 0 0!important;text-align:center!important;border-top:1px solid #ededed;padding:4px 0 0!important}
+#loginView #loginForm+.hint a:hover{text-decoration:underline}
+@media (max-width:359px){#loginView{--login-edge:16px}}
+@media (max-height:540px){
+ #loginView{padding-block:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-bottom))!important}
+ #loginView .login-card{padding-block:14px 8px!important}
+ #loginView h1{margin:0 0 4px!important}
+ #loginView .sub{margin-bottom:12px!important}
+ #loginForm .fgroup{margin-bottom:10px!important}
+ #loginView #hq-password-recovery{margin-top:3px!important}
+ #loginView #loginForm+.hint{margin-top:0!important;padding-top:0!important}
+}
 .pp-ready :is(button,input,textarea,select,summary),.pp-ready #mainArea{font-family:var(--pp-font)!important;font-variant-numeric:tabular-nums!important}
 .pp-ready :focus-visible{outline:2px solid #da226c!important;outline-offset:2px!important}
 html[data-paper].hq-start #appView.active{display:none!important}
