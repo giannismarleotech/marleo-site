@@ -1,10 +1,28 @@
 /* Marleo HQ service worker: push-meldingen + offline cache */
-var CACHE='marleo-hq-workspace-v30-price15';
+var CACHE='marleo-hq-workspace-v31-live';
 self.addEventListener('install',function(e){self.skipWaiting()});
 self.addEventListener('activate',function(e){
-  e.waitUntil(caches.keys().then(function(keys){
-    return Promise.all(keys.filter(function(key){return key.startsWith('marleo-hq-')&&key!==CACHE}).map(function(key){return caches.delete(key)}));
-  }).then(function(){return self.clients.claim()}));
+  e.waitUntil((async function(){
+    // An older worker can still own the first navigation after an update.
+    // Keep its last complete shell available until the new one has loaded.
+    const keys=(await caches.keys()).filter(key=>key.startsWith('marleo-hq-')&&key!==CACHE);
+    const previous=keys[keys.length-1];
+    if(previous){
+      try{
+        const old=await caches.open(previous), change=await caches.open(CACHE);
+        const requests=await old.keys();
+        for(const request of requests){
+          const url=new URL(request.url);
+          if(url.href!==self.registration.scope&&!staticFile(url))continue;
+          if(await change.match(request))continue;
+          const file=await old.match(request);
+          if(file?.ok)await change.put(request,file);
+        }
+        await Promise.all(keys.map(key=>caches.delete(key)));
+      }catch(_){/* Low storage must not block worker activation. */}
+    }
+    await self.clients.claim();
+  })());
 });
 // The initial navigation and a few assets can precede worker activation.
 // Only static files are eligible. Never cache an API, CRM data or auth URLs.
@@ -17,7 +35,7 @@ function staticFile(url){
 }
 self.addEventListener('message',function(e){
   if(e.data?.type!=='HQ_FILL_SHELL'||!Array.isArray(e.data.files)||!e.source?.url.startsWith(self.registration.scope))return;
-  var urls=new Set([self.registration.scope]);
+  var urls=new Set([self.registration.scope,new URL('mark-192.png?v=20261228-live3-d186a087cb',self.registration.scope).href]);
   for(var file of e.data.files.slice(0,200)){
     if(typeof file!=='string'||!file.startsWith('/'))continue;
     var u=new URL(file,self.registration.scope);
@@ -59,11 +77,22 @@ self.addEventListener('fetch',function(e){
   }
   var result=caches.open(CACHE).catch(function(){return null}).then(async function(cache){
     if(!cache)return network(null);
-    if(!navigation&&(immutable||versioned)&&request.cache!=='reload'&&request.cache!=='no-cache'){
+    if(navigation){
+      // Check the newest shell every time. Keep slow connections off the
+      // critical path when a previously installed workspace is available.
+      const current=network(cache).catch(()=>null);
+      const old=await cache.match(self.registration.scope).catch(()=>null);
+      if(!old)return (await current)||Response.error();
+      writes.push(current);
+      const fresh=await Promise.race([current,new Promise(done=>setTimeout(done,90))]);
+      return fresh?.ok ? fresh : old;
+    }
+    if(request.cache!=='reload' || immutable || versioned){
       var hit=await cache.match(request).catch(function(){return null});
       if(hit){
-        // Revalidate other versioned resources off the critical path.
-        if(!immutable)writes.push(network(cache).catch(function(){}));
+        // A release changes the asset URL. Rechecking all 80+ versioned
+        // resources each time competes with the authenticated data request.
+        if(!immutable&&!versioned)writes.push(network(cache).catch(function(){}));
         return hit;
       }
     }
@@ -85,14 +114,39 @@ self.addEventListener('fetch',function(e){
 self.addEventListener('push',function(e){
   var d={title:'Marleo HQ',body:'Nieuwe melding',url:'./',tag:'marleo'};
   try{if(e.data){var j=e.data.json();d.title=j.title||d.title;d.body=j.body||d.body;d.url=j.url||d.url;d.tag=j.tag||d.tag}}catch(x){try{d.body=e.data.text()}catch(y){}}
-  e.waitUntil(self.registration.showNotification(d.title,{body:d.body,tag:d.tag,icon:'./icon-192.png',badge:'./icon-192.png',data:{url:d.url},renotify:true}));
+  e.waitUntil(self.registration.showNotification(d.title,{body:d.body,tag:d.tag,icon:'./mark-192.png?v=20261228-live3-d186a087cb',badge:'./mark-192.png?v=20261228-live3-d186a087cb',data:{url:d.url},renotify:true}));
 });
+// Reuse a ready workspace via the in-app router. Never reload an editing tab.
+function routeNotification(tab,view){
+  return new Promise(resolve=>{
+    if(!tab?.postMessage||typeof MessageChannel==='undefined')return resolve(false);
+    const channel=new MessageChannel(),port=channel.port1;
+    const finish=ok=>{clearTimeout(timer);port.close();resolve(ok)};
+    const timer=setTimeout(()=>finish(false),850);
+    port.onmessage=e=>finish(e.data===true);
+    try{tab.postMessage({type:'HQ_OPEN_NOTIFICATION',view,expires:Date.now()+750},[channel.port2])}
+    catch(_){finish(false)}
+  });
+}
 self.addEventListener('notificationclick',function(e){
   e.notification.close();
-  var url=(e.notification.data&&e.notification.data.url)||'./';
-  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(function(cs){
-    for(var i=0;i<cs.length;i++){if(cs[i].url.indexOf('/hq/')>=0&&'focus' in cs[i]){cs[i].navigate&&cs[i].navigate(url);return cs[i].focus()}}
-    return clients.openWindow(url)}));
+  const target=new URL(self.registration.scope);
+  target.searchParams.set('view','studio');
+  try{
+    const received=new URL(e.notification.data?.url||'./',target);
+    const view=received.searchParams.get('view');
+    if(received.origin===target.origin&&/^\/hq\/(?:index\.html)?$/.test(received.pathname)&&/^[a-z0-9_-]{1,40}$/i.test(view||''))
+      target.searchParams.set('view',view);
+  }catch(_){}
+  e.waitUntil((async function(){
+    const windows=await clients.matchAll({type:'window',includeUncontrolled:true}).catch(()=>[]);
+    const tab=windows.find(c=>c.url.startsWith(self.registration.scope)&&'focus' in c);
+    if(tab&&await routeNotification(tab,target.searchParams.get('view'))){
+      try{return await tab.focus()}catch(_){}
+    }
+    try{return await clients.openWindow(target.href)}
+    catch(_){if(tab)return tab.focus().catch(()=>null)}
+  })());
 });
 self.addEventListener('pushsubscriptionchange',function(e){
   e.waitUntil(self.registration.pushManager.subscribe(e.oldSubscription?e.oldSubscription.options:{userVisibleOnly:true}).then(function(sub){

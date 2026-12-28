@@ -35,10 +35,15 @@ export function statusRows(data,now=Date.now()){
   const a=team?.agents?.find(x=>x.id===id);
   if(index>=7){
    const extra=data.extra?.find(x=>x.id===id);
-   if(extra){state=extra.status;detail=extra.step||role;last=extra.last_finished;start=extra.last_started;next=extra.next_run}
+   if(extra){
+    last=extra.last_finished;start=extra.last_started;next=extra.status==='paused'?null:extra.next_run;
+    state=Object.hasOwn(names,extra.status)?extra.status:'unknown';
+    if(state==='done'&&!time(last))state='unknown';
+    detail=extra.step||role;
+   }
   }else if(a){
    last=a.last_finished;next=a.enabled?a.next_run:null;start=a.last_started;
-   state=!a.enabled?'paused':a.status==='running'?'running':a.status==='error'?'error':'scheduled';
+   state=!a.enabled?'paused':a.status==='running'?'running':a.status==='error'?'error':next?'scheduled':time(last)?'done':'waiting';
    detail=a.step||role;error=a.error||'';
   }else if(id==='lead'&&team?.lead){
    const l=team.lead;
@@ -68,10 +73,14 @@ export function statusRows(data,now=Date.now()){
    detail=job.status==='failed'?'Opdracht mislukt bij deze stap · '+(job.step||role):job.step||role;
    error=job.error||'';
   }
-  if((state==='running'||state==='queued')&&(!time(start)||now-time(start)>30*60000))state='stale';
+  if((state==='running'||state==='queued')&&(!time(start)||now-time(start)>30*60000||time(start)>now+60000))state='stale';
+  if(state==='scheduled'&&time(next)&&now>time(next)+5*60000)state='stale';
+  if(state==='scheduled'&&!time(next))state=time(last)?'done':'waiting';
   if(offline||data[index>=7?'extraError':id==='contact'?'contactError':'teamError'])state='stale';
   const record=data.extra?.find(x=>x.id===id);
   if(record?.cadence_minutes&&state==='done'&&time(next)&&now>time(next)+5*60000)state='stale';
+  if(['inbox','reply'].includes(id)&&state==='done'&&!next&&now-time(last)>7200000)state='stale';
+  if(state==='stale'&&detail==='Nog geen uitvoering ontvangen.')detail='Geen actuele gegevens ontvangen.';
   const review=index>=7?(data.actions||[]).filter(x=>x.agent===id&&!x.resolved).length:(team?.items||[]).filter(i=>i.agent===id&&i.status==='review').length;
   return {id,index,name,person:people[index],department:stations[index][3],role,state,detail,error,last,next,start,review,report:record?.report,cadence:record?.cadence_minutes,checks:record?.checks};
  });

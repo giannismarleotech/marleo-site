@@ -1,29 +1,44 @@
 <!DOCTYPE html>
-<html lang="nl" data-hq-ui="clarity" data-theme="light" data-paper>
+<html class="hq-start" lang="nl" data-hq-ui="clarity" data-theme="light" data-paper>
 <head>
 <meta charset="UTF-8">
+<style>
+html.hq-start,html.hq-start body{background:#fff!important;color:#111!important;margin:0}
+html.hq-start body>:not(#hq-opening){display:none!important}
+#hq-opening{display:none}
+html.hq-start #hq-opening{display:grid;place-content:center;justify-items:center;gap:14px;min-height:100vh;min-height:100dvh;background:#fff;color:#111;text-align:center;font:500 14px/1.35 system-ui}
+.hq-lockup{display:inline-flex;align-items:center;gap:10px;font:760 25px/1 MarleoInter,Inter,system-ui,sans-serif;letter-spacing:-.05em;color:#111}
+.hq-lockup svg{width:30px;height:34px;flex-shrink:0}
+.hq-lockup strong{font:inherit}
+#hq-opening .hq-lockup{font-size:clamp(25px,6vw,32px)}
+#hq-opening .hq-lockup svg{width:1.13em;height:1.29em}
+#sidebar .brand .hq-lockup{font-size:23px}
+#sidebar .brand .hq-lockup svg{width:28px;height:32px}
+</style>
 <link rel="preconnect" href="https://ufzwdhbrmycjtlewstaw.supabase.co" crossorigin>
 <link rel="preload" as="script" href="hq-sdk.42fb6306498e.js" fetchpriority="high">
-<link rel="preload" as="script" href="hq-core.074a3b047379.js" fetchpriority="high">
-<link rel="preload" as="script" href="storage-cache.js?v=20261123-quota">
+<link rel="preload" as="script" href="hq-core.8a808afe1b68.js" fetchpriority="high">
+<link rel="preload" as="script" href="storage-cache.js?v=20261228-live3-d186a087cb">
 <link rel="preload" as="script" href="/assets/pdf-documents.js?v=20261223-quote1">
-<link rel="modulepreload" href="sync-dashboard.js?v=20261228-paper1">
-<link rel="modulepreload" href="finance.js?v=20261228-paper1">
+<link rel="modulepreload" href="sync-dashboard.js?v=20261228-live3-d186a087cb">
+<link rel="modulepreload" href="finance.js?v=20261228-live3-d186a087cb">
 <link rel="modulepreload" href="workspace.js?v=20261218-pocket">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Marleo HQ, CRM & boekhouding</title>
 <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="paper.css?v=20261228.1">
-<link rel="preload" as="script" href="ledger.js?v=20261228.1">
+<script src="hq-sdk.42fb6306498e.js" onerror="window.hqSDKFailed=true"></script>
+<link rel="stylesheet" href="paper.css?v=20261228-live3-d186a087cb">
+<link rel="preload" as="script" href="ledger.js?v=20261228-live3-d186a087cb">
 <meta name="robots" content="noindex,nofollow">
-<link rel="manifest" href="./manifest.json">
+<link rel="manifest" href="./manifest.json?v=20261228-live3-d186a087cb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Marleo HQ">
 <meta name="theme-color" content="#ffffff">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./mark-180.png?v=20261228-live3-d186a087cb">
+<link rel="icon" href="./mark-192.png?v=20261228-live3-d186a087cb" sizes="192x192" type="image/png">
+<link rel="icon" href="./mark.svg?v=20261228-live3-d186a087cb" type="image/svg+xml" sizes="any">
 <!-- Download the workspace before the legacy modules finish evaluating. -->
 <link id="hq-studio-style" rel="stylesheet" href="studio.css?v=20261211-1">
 <link id="hq-attio-style" rel="stylesheet" href="attio-workspace.css?v=20261211-clarity9">
@@ -31,10 +46,10 @@
 <link rel="modulepreload" href="control-center.js?v=20261211-price15">
 <link rel="modulepreload" href="websites.js?v=20261123-sites">
 <link rel="modulepreload" href="agent-mail.js?v=20261125-research">
-<link rel="modulepreload" href="navigation.js?v=20261211-clarity9">
-<link rel="modulepreload" href="n8n-imports.js?v=20261228-paper1">
-<link rel="modulepreload" href="agent-center.js?v=20261228-paper1">
-<link rel="modulepreload" href="studio.js?v=20261228-paper1">
+<link rel="modulepreload" href="navigation.js?v=20261228-live3-d186a087cb">
+<link rel="modulepreload" href="n8n-imports.js?v=20261228-live3-d186a087cb">
+<link rel="modulepreload" href="agent-center.js?v=20261228-live3-d186a087cb">
+<link rel="modulepreload" href="studio.js?v=20261228-live3-d186a087cb">
 <style>
 :root{
   --bg:#151722;--bg2:#1B1E2B;--panel:#212433;--panel2:#2A2E40;
@@ -677,7 +692,8 @@ input:focus,select:focus,textarea:focus{border-color:#ff2a86!important;box-shado
 <link rel="modulepreload" href="websites-core.js?v=20261123-sites">
 <link rel="modulepreload" href="agents-core.js?v=20261125-research">
 <link rel="modulepreload" href="mail-brand.js?v=20261211-mail10">
-<link rel="modulepreload" href="team-center.js?v=20261222-live">
+<link rel="modulepreload" href="notifications.js?v=20261228-live3-d186a087cb">
+<link rel="modulepreload" href="team-center.js?v=20261228-live3-d186a087cb">
 <link rel="modulepreload" href="outreach-copy.mjs?v=20261222-wacopy">
 <link rel="modulepreload" href="whatsapp-language.js?v=20261222-wacopy">
 <link rel="modulepreload" href="sales-board.mjs?v=20261211-regions13">
@@ -689,9 +705,8 @@ input:focus,select:focus,textarea:focus{border-color:#ff2a86!important;box-shado
 <link rel="modulepreload" href="sales-board-core.mjs?v=20261211-regions13">
 </head>
 <body>
-<style>html.hq-start #loginView,html.hq-start #appView{display:none!important}#hq-opening{display:none}html.hq-start #hq-opening{display:grid;place-content:center;min-height:100dvh;background:#09090f;color:#faf9fc;text-align:center;font:600 16px system-ui}#hq-opening b{font:800 30px system-ui;letter-spacing:-1px;margin-bottom:12px}#hq-opening span{color:#ff8260}</style>
-<div id="hq-opening" role="status"><b>marleo<span>.tech</span></b>Werkruimte openen…</div>
-<script>document.documentElement.classList.add('hq-start');var hqStartFailed=false;
+<div id="hq-opening" role="status" aria-label="Marleo HQ openen"><span class="hq-lockup"><svg viewBox="0 0 28 32" width="28" height="32" fill="none" aria-hidden="true"><defs><linearGradient id="hqOpeningGradient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff8a2b"/><stop offset="1" stop-color="#ff2a86"/></linearGradient></defs><path d="M14 1.5 26 8.25v15.5L14 30.5 2 23.75V8.25z" stroke="url(#hqOpeningGradient)" stroke-width="2"/><path d="M11 12l-3 4 3 4M17 12l3 4-3 4M15.5 11l-3 10" stroke="url(#hqOpeningGradient)" stroke-width="1.8" stroke-linecap="round"/></svg><strong>marleo<span>.tech</span></strong></span></div>
+<script>var hqStartFailed=!!window.hqSDKFailed;
 function hqReveal(){
   if(!hqStartFailed)document.documentElement.classList.remove('hq-start');
 }
@@ -704,7 +719,8 @@ function hqRetry(failed){
   retry.className='btn';
   retry.textContent='Opnieuw laden';
   retry.onclick=function(){location.reload()};
-  status.replaceChildren(status.querySelector('b'),hqStartFailed?'De werkruimte kon niet laden.':'Het laden duurt langer dan gewoonlijk.',retry);
+  status.removeAttribute('aria-label');
+  status.replaceChildren(status.querySelector('.hq-lockup'),hqStartFailed?'De werkruimte kon niet laden.':'Het laden duurt langer dan gewoonlijk.',retry);
 }
 setTimeout(function(){hqRetry(false)},12000)</script>
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="mg" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#F97C1F"/><stop offset="50%" stop-color="#EF4056"/><stop offset="100%" stop-color="#E91E7B"/></linearGradient></defs></svg>
@@ -712,15 +728,7 @@ setTimeout(function(){hqRetry(false)},12000)</script>
 <div id="loginView">
   <div class="orb a"></div><div class="orb b"></div>
   <div class="login-card">
-    <div style="display:flex;justify-content:center">
-      <svg class="hexsvg" width="48" height="53" viewBox="0 0 100 110" fill="none">
-        <path d="M50 5 L92 30 L92 80 L50 105 L8 80 L8 30 Z" stroke-width="8" stroke-linejoin="round"/>
-        <path d="M36 42 L22 55 L36 68" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M64 42 L78 55 L64 68" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M57 36 L43 74" stroke-width="7" stroke-linecap="round"/>
-      </svg>
-    </div>
-    <h1>Marleo <span class="gtext">HQ</span></h1>
+    <h1 aria-label="Marleo HQ"><span class="hq-lockup"><svg viewBox="0 0 28 32" width="28" height="32" fill="none" aria-hidden="true"><defs><linearGradient id="hqAuthGradient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff8a2b"/><stop offset="1" stop-color="#ff2a86"/></linearGradient></defs><path d="M14 1.5 26 8.25v15.5L14 30.5 2 23.75V8.25z" stroke="url(#hqAuthGradient)" stroke-width="2"/><path d="M11 12l-3 4 3 4M17 12l3 4-3 4M15.5 11l-3 10" stroke="url(#hqAuthGradient)" stroke-width="1.8" stroke-linecap="round"/></svg><strong>marleo<span>.tech</span></strong></span></h1>
     <p class="sub">CRM &middot; pipeline &middot; boekhouding</p>
     <div class="login-err" id="loginErr">Ongeldig e-mailadres of wachtwoord.</div>
     <form id="loginForm">
@@ -734,10 +742,7 @@ setTimeout(function(){hqRetry(false)},12000)</script>
 <button class="menu-toggle" id="menuToggle" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <div id="appView">
   <aside id="sidebar">
-    <div class="brand">
-      <svg class="hexsvg" width="26" height="29" viewBox="0 0 100 110" fill="none"><path d="M50 5 L92 30 L92 80 L50 105 L8 80 L8 30 Z" stroke-width="9" stroke-linejoin="round"/><path d="M36 42 L22 55 L36 68" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M64 42 L78 55 L64 68" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M57 36 L43 74" stroke-width="8" stroke-linecap="round"/></svg>
-      <b class="gtext">marleo.tech</b>
-    </div>
+    <div class="brand"><span class="hq-lockup"><svg viewBox="0 0 28 32" width="28" height="32" fill="none" aria-hidden="true"><defs><linearGradient id="hqSideGradient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff8a2b"/><stop offset="1" stop-color="#ff2a86"/></linearGradient></defs><path d="M14 1.5 26 8.25v15.5L14 30.5 2 23.75V8.25z" stroke="url(#hqSideGradient)" stroke-width="2"/><path d="M11 12l-3 4 3 4M17 12l3 4-3 4M15.5 11l-3 10" stroke="url(#hqSideGradient)" stroke-width="1.8" stroke-linecap="round"/></svg><strong>marleo<span>.tech</span></strong></span></div>
     <div class="navmenu" id="navmenu"></div>
     <div id="cloudStatus" style="font-size:.68rem;color:var(--green);padding:0 8px 8px;font-family:var(--mono)"></div><div class="userbox">
       <div class="avatar" id="uAvatar">G</div>
@@ -757,16 +762,15 @@ setTimeout(function(){hqRetry(false)},12000)</script>
 </div>
 <div id="toast"></div>
 <script src="/assets/pdf-documents.js?v=20261223-quote1"></script>
-<script src="hq-sdk.42fb6306498e.js" onerror="hqRetry(true)"></script>
-<script src="ledger.js?v=20261228.1" onerror="hqRetry(true)"></script>
-<script src="storage-cache.js?v=20261123-quota" onerror="hqRetry(true)"></script>
-<script src="hq-core.074a3b047379.js" onerror="hqRetry(true)"></script>
+<script src="ledger.js?v=20261228-live3-d186a087cb" onerror="hqRetry(true)"></script>
+<script src="storage-cache.js?v=20261228-live3-d186a087cb" onerror="hqRetry(true)"></script>
+<script src="hq-core.8a808afe1b68.js" onerror="hqRetry(true)"></script>
 <script src="pipeline-quality.js?v=20261211-price15"></script>
 <script src="crm-directory.js?v=20261208-1"></script>
 <link rel="stylesheet" href="daylight.css?v=20261208-1">
 
 <script src="health.js?v=20261208-growth1"></script>
-<script src="enterprise.js?v=20261228-paper1" onerror="hqRetry(true)"></script>
+<script src="enterprise.js?v=20261228-live3-d186a087cb" onerror="hqRetry(true)"></script>
 <script src="bank-manual.js"></script>
 <link rel="stylesheet" href="seo.css">
 <script type="module" src="seo.mjs"></script>

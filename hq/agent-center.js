@@ -1,6 +1,7 @@
+import './notifications.js?v=20261228-live3-d186a087cb';
 
 import './mail-brand.js?v=20261211-mail10';
-import {refreshTeam} from './team-center.js?v=20261222-live';
+import {refreshTeam} from './team-center.js?v=20261228-live3-d186a087cb';
 
 const OWNER='77f6201e-8836-46b8-9c7a-0c118c4db61e';
 const allowed=()=>window.CLOUD?.uid===OWNER&&window.SESSION?.role==='admin';
@@ -18,32 +19,60 @@ const agents=[
 let refreshTimer;
 const setMarkup=(id,html)=>{const e=document.getElementById(id);if(e&&e.innerHTML!==html)e.innerHTML=html;};
 
-function date(v){return v?new Date(v).toLocaleString('nl-BE',{timeZone:'Europe/Brussels'}):'Nog niet uitgevoerd';}
+function date(v){return Date.parse(v)?new Date(v).toLocaleString('nl-BE',{timeZone:'Europe/Brussels'}):'Nog niet uitgevoerd';}
 export async function renderAgentCenter(){
  if(!allowed())return;
- main().innerHTML='<section class="ac-page"><header><div><small>MARLEO / AGENTS</small><h2>Mijn agents</h2><p>Klik op een bureau voor de volledige taak, de resultaten en de volgende controle.</p></div><button class="btn subtle" id="ac-refresh">Vernieuwen</button></header><div id="ac-message" role="status">Status ophalen…</div><section class="ac-workfloor" aria-label="Agentoverzicht"><div class="ac-floor-head"><div><h3>Bediening van de oorspronkelijke zeven agents</h3><p>Actuele status · automatisch vernieuwd</p></div><span class="ac-live">Status &amp; planning</span></div><div class="ac-metrics" id="ac-metrics"></div><div class="ac-grid" id="ac-agents"></div><p class="ac-legend">Groen: recente controle geslaagd · Oranje: aandacht nodig · Grijs: wacht op uitvoering. Een geslaagde controle betekent niet dat een agent op dit moment bezig is.</p></section><section class="ac-card"><h3>Jouw werkwijze</h3><ul><li>Bestaande klanten: automatische voorbereiding; verzending alleen met voldoende bevestigde context. Twijfel gaat naar jouw controle.</li><li>Nieuwe prospects: eerst jouw goedkeuring.</li><li>Twijfel, ontbrekende informatie of een toezegging: eerst jouw controle.</li><li>Marketing: dagelijkse concepten. Kies de ontvanger en controleer de tekst vóór verzending vanuit hello@marleo.tech.</li></ul><p>Elke agent werkt op zijn eigen planning, ook wanneer HQ gesloten is. De werkvoorraad toont resultaten en goedkeuringen. De postvakagent leest momenteel contactmetadata; volledige mailinhoud en automatisch verwijderen zijn nog niet gekoppeld.</p></section><details class="ac-card ac-settings"><summary>Instellingen en contactsleutels</summary><h3>Contactagent aansluiten</h3><p>Een aparte sleutel mag alleen contactmetadata aanleveren. Geen toegang tot facturen, klantinhoud of verzendfuncties.</p><button class="btn" id="ac-key">Maak contactsleutel voor n8n</button><div id="ac-secret"></div><div id="ac-keys"></div></details><section class="ac-card"><h3>Recente contactcontroles</h3><p>Een test schrijft geen contacten weg. Niet-eenduidige e-mailadressen worden niet aan een klant gekoppeld.</p><div id="ac-runs"></div></section></section>';
+ main().innerHTML='<section class="ac-page"><header><div><small>MARLEO / AGENTS</small><h2>Mijn agents</h2><p>Open een agent voor de laatste uitvoering, resultaten en planning.</p></div><button class="btn subtle" id="ac-refresh">Vernieuwen</button></header><div id="ac-message" role="status">Status ophalen…</div><section class="ac-workfloor" aria-label="Agentoverzicht"><div class="ac-floor-head"><div><h3>Team en bediening</h3><p>Actuele status · automatisch vernieuwd</p></div><span class="ac-live">Status &amp; planning</span></div><div class="ac-metrics" id="ac-metrics"></div><div class="ac-grid" id="ac-agents"></div><p class="ac-legend">Een afgeronde controle is de laatst bevestigde uitvoering.</p></section><section class="ac-card"><h3>Jouw werkwijze</h3><ul><li>Bestaande klanten: automatische voorbereiding; verzending alleen met voldoende bevestigde context. Twijfel gaat naar jouw controle.</li><li>Nieuwe prospects: eerst jouw goedkeuring.</li><li>Twijfel, ontbrekende informatie of een toezegging: eerst jouw controle.</li><li>Marketing: dagelijkse concepten. Kies de ontvanger en controleer de tekst vóór verzending vanuit hello@marleo.tech.</li></ul><p>De gekoppelde diensten voeren de geplande controles uit. De werkvoorraad toont de resultaten en goedkeuringen.</p></section><details class="ac-card ac-settings"><summary>Instellingen en contactsleutels</summary><h3>Contactagent aansluiten</h3><p>Een aparte sleutel mag alleen contactmetadata aanleveren. Geen toegang tot facturen, klantinhoud of verzendfuncties.</p><button class="btn" id="ac-key">Maak contactsleutel voor n8n</button><div id="ac-secret"></div><div id="ac-keys"></div></details><section class="ac-card"><h3>Recente contactcontroles</h3><p>Niet-eenduidige e-mailadressen worden niet aan een klant gekoppeld.</p><div id="ac-runs"></div></section></section>';
  const page=document.querySelector('.ac-page');
  const notice=document.createElement('p');
  notice.setAttribute('role','status');
  notice.textContent='Kantoor laden…';
+ page.tryTarget=()=>{
+  const t=page.alertTarget;
+  if(!t||!page.isConnected)return;
+  if(t.review){
+   const queue=page.querySelector('#ac-team-queue'),box=document.getElementById('team-item-'+t.review);
+   if(!queue||!box)return;
+   queue.open=true;box.hidden=false;box.open=true;
+   box.querySelector('summary')?.focus({preventScroll:true});box.scrollIntoView({block:'center'});
+  }else if(t.action){
+   if(!page.office?.openAction?.(t.action,t.agent))return;
+  }else if(t.agent?.startsWith('watch-')){
+   const row=[...page.querySelectorAll('[data-watch]')].find(x=>x.dataset.watch===t.agent);
+   if(!row)return;
+   page.querySelector('#ac-register').open=true;row.open=true;row.scrollIntoView({block:'center'});
+  }else if(t.agent&&page.office?.choose){page.office.choose(t.agent)}
+  else return;
+  page.alertTarget=null;
+ };
+ // Fetch both status APIs while the optional 3D module downloads.
+ const first=refresh();
+ const btn=page.querySelector('#ac-refresh');btn.onclick=refresh;
+
  page.querySelector('#ac-message').before(notice);
  try{
-  const {showOffice}=await import('./office-view.mjs?v=20261228-paper1');
+  const {showOffice}=await import('./office-view.mjs?v=20261228-live3-d186a087cb');
   if(!page.isConnected||!allowed())return;
   showOffice(page,window.sb,OWNER,refresh);
+  if(page.cloud)page.office.update(page.cloud);
+  page.office.jobs();
   notice.remove();
  }catch{
   if(!page.isConnected||!allowed())return;
   notice.textContent='De kantoorweergave is niet beschikbaar. De agenten staan hieronder.';
  }
- document.getElementById('ac-refresh').onclick=refresh;
+
  document.getElementById('ac-key').onclick=async ev=>{ev.target.disabled=true;try{const d=await api({action:'create_key'});const box=document.getElementById('ac-secret');box.innerHTML='<p>Kopieer naar een nieuwe Bearer Auth credential <b>Marleo HQ contactagent</b> in n8n. Gebruik uitsluitend het domein <code>ufzwdhbrmycjtlewstaw.supabase.co</code>. Deze sleutel wordt eenmalig getoond.</p><input type="password" readonly autocomplete="off" aria-label="Eenmalige contactsleutel"><button class="btn subtle">Kopieer contactsleutel</button>';box.querySelector('input').value=d.token;box.querySelector('button').onclick=async()=>{try{await navigator.clipboard.writeText(d.token);document.getElementById('ac-message').textContent='Contactsleutel gekopieerd.';}catch{document.getElementById('ac-message').textContent='Selecteer het sleutelveld en kopieer handmatig.';}};await refresh();}catch(e){document.getElementById('ac-message').textContent=e.message;}finally{ev.target.disabled=false;}};
  clearInterval(refreshTimer);
  refreshTimer=setInterval(()=>{if(!document.querySelector('.ac-page')){clearInterval(refreshTimer);return;}if(!document.hidden)refresh();},30000);
- await refresh();
+ await first;
 }
+window.addEventListener('hq-alert-resume',()=>{if(allowed()&&document.querySelector('.ac-page'))refresh()});
 async function refresh(){
- const page=document.querySelector('.ac-page');if(!page||page.busy)return;page.busy=true;
+ const page=document.querySelector('.ac-page');if(!allowed()||!page)return;
+ if(page.busy){page.refreshPending=true;return}
+ page.busy=true;
+ page.setCloud=data=>{page.cloud={...page.cloud,...data};page.office?.update(data)};
  const grid=document.getElementById('ac-agents');
  if(!grid.children.length){
  grid.innerHTML=agents.map(([name,desc,type],i)=>'<details class="ac-station" data-agent="'+type+'"><summary><span class="ac-state"></span><h3>'+esc(name)+'</h3><p>'+esc(desc)+'</p><span class="ac-open">Details bekijken</span></summary><div class="ac-station-detail">'+(type==='contact'?'<p>Controleert elk uur Gmail (laatste 2 dagen) en Google Agenda (gisteren tot 30 dagen vooruit). Alleen eenduidige dossiermatches worden gekoppeld.</p><small class="ac-provider-dates"></small><p>Deze agent verstuurt en verwijdert geen e-mails.</p>':'<p>De actuele uitvoeringsstatus wordt opgehaald.</p>')+'</div></details>').join('');
@@ -53,26 +82,30 @@ async function refresh(){
  const pendingTeam=refreshTeam();
  page.office?.jobs();
  try{
- const d=await api({action:'status'});if(!page.isConnected)return;
- page.office?.update({runs:d.runs,contactError:false});
+ const d=await window.MarleoAlerts.timeout(api({action:'status'}));if(!page.isConnected||!allowed())return;
+ d.runs=(d.runs||[]).filter(window.MarleoAlerts.real).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
+ d.keys=d.keys||[];
+ page.setCloud({runs:d.runs,contactError:false});
  const providers=['gmail','calendar'].map(p=>d.runs.find(r=>r.provider===p&&!r.dry_run));
  const active=providers.every(r=>r?.status==='success'&&Date.now()-Date.parse(r.created_at)<2*3600000);
- const tested=d.runs.some(r=>r.dry_run&&r.status==='success');
+ 
  
  const hasError=providers.some(r=>r?.status==='error');
- const status=hasError?'Controle mislukt':active?'Wacht op volgende uurcontrole':tested?'Test geslaagd — live controle ontbreekt':'Geen recente live controle';
+ const status=hasError?'Controle mislukt':active?'Wacht op volgende uurcontrole':'Geen recente live controle';
  const state=hasError?'error':active?'ready':'waiting';
- const lastLive=d.runs.filter(r=>!r.dry_run).slice(0,2);
+ const lastLive=providers.filter(Boolean);
  grid.querySelectorAll('.ac-station').forEach(el=>{const contact=el.dataset.agent==='contact';if(contact){el.dataset.state=state;el.querySelector('.ac-state').textContent=status;}else if(!el.querySelector('.ac-state').textContent){el.dataset.state='waiting';el.querySelector('.ac-state').textContent='Status ophalen…';}});
  grid.querySelector('.ac-provider-dates').innerHTML='Gmail: '+esc(date(providers[0]?.created_at))+'<br>Agenda: '+esc(date(providers[1]?.created_at));
- document.getElementById('ac-metrics').innerHTML='<div><strong>'+ (active?'1':'0')+'</strong><span>Contactagent · recente controle</span></div><div><strong>'+lastLive.reduce((n,r)=>n+Number(r.matched||0),0)+'</strong><span>Matches in laatste controles</span></div><div><strong>'+lastLive.reduce((n,r)=>n+Number(r.unmatched||0),0)+'</strong><span>Zonder eenduidig dossier</span></div><div><strong>'+ (hasError?'Actie nodig':'Elk uur')+'</strong><span>Contactagent</span></div>';
+ document.getElementById('ac-metrics').innerHTML='<div><strong>'+ (active?'1':'0')+'</strong><span>Contactagent · recente controle</span></div><div><strong>'+lastLive.reduce((n,r)=>n+Number(r.matched||0),0)+'</strong><span>Matches in laatste controles</span></div><div><strong>'+lastLive.reduce((n,r)=>n+Number(r.unmatched||0),0)+'</strong><span>Zonder eenduidig dossier</span></div><div><strong>'+ (hasError?'Actie nodig':active?'Recent':'Onbekend')+'</strong><span>Contactagent</span></div>';
  document.getElementById('ac-message').setAttribute('role','status');
  document.getElementById('ac-message').textContent='Bijgewerkt: '+date(new Date().toISOString())+(hasError?' · Controleer de fout hieronder.':' · Je kunt dit overzicht open laten staan.');
  await pendingTeam;if(!page.isConnected)return;
  setMarkup('ac-keys',d.keys.map(k=>'<p>'+esc(k.label)+' · '+(k.revoked_at?'Ingetrokken':Date.parse(k.expires_at)<Date.now()?'Verlopen':'Geldig tot '+esc(date(k.expires_at)))+(!k.revoked_at?' <button class="btn subtle" data-revoke="'+esc(k.id)+'">Intrekken</button>':'')+'</p>').join(''));
  document.querySelectorAll('[data-revoke]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api({action:'revoke_key',id:b.dataset.revoke});await refresh();}catch(e){document.getElementById('ac-message').textContent=e.message;b.disabled=false;}});
- setMarkup('ac-runs',d.runs.length?d.runs.slice(0,20).map(r=>'<div class="ac-run"><b>'+esc(r.provider==='gmail'?'Gmail':'Google Calendar')+' · '+esc(r.status==='error'?'Fout':r.dry_run?'Test geslaagd':'Cloudcontrole geslaagd')+'</b><span>'+esc(date(r.created_at))+'</span><span>'+r.received+' ontvangen · '+r.matched+' gekoppeld · '+r.unmatched+' zonder eenduidige match · '+r.skipped+' overgeslagen</span>'+(r.error?'<span>'+esc(r.error)+'</span>':'')+'</div>').join(''):'<p>Nog geen uitvoeringen ontvangen. De nieuwe contactagent is nog niet actief.</p>');
- }catch(e){if(!page.isConnected)return;page.office?.update({contactError:true});const el=document.getElementById('ac-message');if(el){el.textContent='Status niet beschikbaar: '+e.message;el.setAttribute('role','alert');document.querySelectorAll('.ac-station[data-agent=contact] .ac-state').forEach(x=>x.textContent='Verbinding controleren');}}finally{await pendingTeam;page.busy=false;btn.disabled=false;btn.textContent='Vernieuwen';}
+ setMarkup('ac-runs',d.runs.length?d.runs.slice(0,20).map(r=>'<div class="ac-run"><b>'+esc(r.provider==='gmail'?'Gmail':'Google Calendar')+' · '+esc(r.status==='error'?'Fout':r.status==='success'?'Controle geslaagd':'Geen bevestiging')+'</b><span>'+esc(date(r.created_at))+'</span><span>'+Number(r.received||0)+' ontvangen · '+Number(r.matched||0)+' gekoppeld · '+Number(r.unmatched||0)+' zonder eenduidige match · '+Number(r.skipped||0)+' overgeslagen</span>'+(r.error?'<span>'+esc(r.error)+'</span>':'')+'</div>').join(''):'<p>Nog geen bevestigde uitvoeringen ontvangen.</p>');
+ }catch(e){if(!page.isConnected)return;page.setCloud({contactError:true});const el=document.getElementById('ac-message');if(el){el.textContent='Status niet beschikbaar: '+e.message;el.setAttribute('role','alert');document.querySelectorAll('.ac-station[data-agent=contact] .ac-state').forEach(x=>x.textContent='Verbinding controleren');}}finally{await pendingTeam;page.busy=false;btn.disabled=false;btn.textContent='Vernieuwen';
+ if(page.refreshPending&&page.isConnected&&!document.hidden){page.refreshPending=false;setTimeout(refresh,100)}
+ }
 }
 const style=document.createElement('style');style.textContent='.ac-page{max-width:1450px;margin:auto;padding:20px}.ac-page header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}.ac-page h2{font-size:clamp(28px,4vw,42px);margin:8px 0}.ac-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px;margin:20px 0}.ac-card{background:var(--card,#fff);color:var(--text,#251f2b);border:1px solid var(--line,#aaa6);border-radius:20px;padding:24px;margin-bottom:18px}.ac-grid .ac-card{margin:0}.ac-card p,.ac-card li{line-height:1.6}.ac-state{display:inline-block;padding:6px 10px;border:1px solid var(--line,#aaa6);border-radius:99px;font-size:12px;font-weight:650}.ac-run{display:grid;gap:6px;padding:15px 0;border-bottom:1px solid var(--line,#aaa6)}.ac-page .btn{min-height:44px}.ac-page input{width:100%;margin:12px 0}.ac-page code{overflow-wrap:anywhere}@media(max-width:600px){.ac-page{padding:10px}.ac-card{padding:18px}.ac-page header .btn{width:100%}}';document.head.append(style);
 if(!MENU_ADMIN.some(x=>x[0]==='agentcenter'))MENU_ADMIN.push(['agentcenter','Agentcentrum',window.IC?.cust||'']);
@@ -82,6 +115,14 @@ if(allowed()){buildMenu();if(new URLSearchParams(location.search).get('view')===
 
 
 const floorStyle=document.createElement('style');floorStyle.textContent=`
+#ac-register summary{cursor:pointer;min-height:44px;padding:10px 0}
+#ac-register>summary{font-weight:640}
+#ac-register .ac-live-list{max-height:min(65vh,700px);overflow:auto;overscroll-behavior:contain}
+#ac-register .ac-live-list details{border-top:1px solid #e7e7e7;padding:4px 0;overflow-wrap:anywhere}
+#ac-register .ac-live-list summary{display:grid;grid-template-columns:1fr minmax(120px,24%) 120px;gap:8px;align-items:center}
+#ac-register .ac-live-list p{margin:0 0 12px}
+@media(max-width:650px){#ac-register .ac-live-list summary{grid-template-columns:1fr auto}#ac-register .ac-live-list summary small{grid-column:1/-1}}
+
 .ac-page{--ac-ink:#223047;--ac-muted:#536078;--ac-line:#dfe4ec;--ac-paper:#fff;color:var(--ac-ink);padding:10px;max-width:2100px}
 .ac-page h2,.ac-page h3{color:var(--ac-ink)!important}.ac-page p,.ac-page small,.ac-page li{color:var(--ac-muted)!important}.ac-page header small{font-weight:750;letter-spacing:.14em;color:#a52c63!important}
 .ac-page .ac-card{background:var(--ac-paper)!important;color:var(--ac-ink)!important;border-color:var(--ac-line)!important;box-shadow:0 6px 24px #273c5605}
@@ -127,4 +168,4 @@ new MutationObserver(syncThemeLabel).observe(document.getElementById("sidebar")|
 
 
 
-import './studio.js?v=20261228-paper1';
+import './studio.js?v=20261228-live3-d186a087cb';

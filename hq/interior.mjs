@@ -1,4 +1,4 @@
-import {paintDesk} from './workstation.mjs?v=20261222-h10';
+import {paintDesk} from './workstation.mjs?v=20261228-live3-d186a087cb';
 import {annex,specialists,expand} from './specialists.mjs?v=20261222-h10';
 import {stationFor,suite,suiteFloor} from './suites.mjs?v=20261222-h10';
 import {cab} from './lift.mjs?v=20261222-h10';
@@ -7,7 +7,7 @@ import {upperFloor,lifts,city,screens} from './tower.mjs?v=20261222-h10';
 import {facadeLogo} from './office-brand.mjs?v=20261222-h10';
 import {makePeople} from './staff.mjs?v=20261222-h10';
 import {build} from './complex.mjs?v=20261222-h10';
-import {stations,names} from './office-status.mjs?v=20261222-h10';
+import {stations,names} from './office-status.mjs?v=20261228-live3-d186a087cb';
 import * as T from './vendor/three.module.min.js';
 import {desks,W,D} from './office-world.mjs?v=20261222-xl2';
 import {palettes} from './office-art.mjs?v=20261222-office24';

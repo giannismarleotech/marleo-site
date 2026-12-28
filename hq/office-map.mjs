@@ -1,5 +1,5 @@
 import {world,W,D,wall,desks} from './office-world.mjs?v=20261222-xl2';
-import {names} from './office-status.mjs?v=20261222-h10';
+import {names} from './office-status.mjs?v=20261228-live3-d186a087cb';
 
 export const mapCss=`
 /* Workstations show the real execution state independently of the lounge animations. */
@@ -8,7 +8,7 @@ export const mapCss=`
 #inspect{min-width:0;padding:20px;user-select:text}
 #map{min-width:0;position:relative;user-select:none;-webkit-user-select:none}
 #scene{position:relative;overflow:hidden;overflow:clip;isolation:isolate;touch-action:pan-y;cursor:default;outline-offset:-3px;background:#10162b}
-#map:not(.tour) .shot,#map:not(.tour) #view-task,#map.tour #tools>:not(.shot,[data-act=full],[data-act=fit]),#map.tour :is(.key,#maptext){display:none}
+#map:not(.tour) .shot,#map:not(.tour) #view-task,#map.tour #tools>:not(.shot,[data-act=full],[data-act=fit],[data-act=mode]),#map.tour :is(.key,#maptext){display:none}
 #map.tour #tools{display:flex;flex-wrap:wrap}
 #map.tour #scene{cursor:default;touch-action:pan-y}
 #map.tour #tools .shot{order:1}
@@ -92,7 +92,7 @@ export const mapCss=`
 export const mapMarkup=`<div id="map"><div id="scene" role="group" tabindex="0" aria-label="Marleo HQ in 3D. Zoom met plus en min en beweeg met de pijltjestoetsen."><canvas aria-hidden="true"></canvas><div id="pins"></div></div>
 <div id="mapbar"><div id="tools">
 <button data-act="minus" aria-label="Uitzoomen">−</button><output id="zoomLevel" aria-label="Zoomniveau"></output><button data-act="plus" aria-label="Inzoomen">+</button>
-<button data-act="fit" title="Alle bureaus in beeld (0)">Alle bureaus</button><button data-act="complex" hidden>Hele complex</button><button data-act="wide">Groot</button><button data-act="tilt">Bovenaanzicht</button><button data-act="tour" hidden>Rondkijken</button><button data-act="mode" hidden>Pixelstijl</button><button data-act="tags" aria-pressed="true">Taken</button><button data-act="full" aria-label="Volledig scherm">⛶ Volledig scherm</button>
+<button data-act="fit" title="Alle bureaus in beeld (0)">Alle bureaus</button><button data-act="complex" hidden>Hele complex</button><button data-act="wide">Groot</button><button data-act="tilt">Bovenaanzicht</button><button data-act="tour" hidden>Rondkijken</button><button data-act="mode">3D-kantoor</button><button data-act="tags" aria-pressed="true">Taken</button><button data-act="full" aria-label="Volledig scherm">⛶ Volledig scherm</button>
 <select id="cameras" class="shot" aria-label="Kies camera"></select><button data-act="back" class="shot" aria-label="Vorige camera">‹</button><button data-act="forward" class="shot" aria-label="Volgende camera">›</button><button class="shot" data-act="agent" hidden>Agentdetails</button></div><div class="key"><span><i style="--lamp:#49ffc4"></i>Bezig</span><span><i style="--lamp:#ff8569"></i>Nakijken</span><span><i></i>Gecontroleerd</span><span><i style="--lamp:#f7ce77"></i>Pauze</span><span style="color:#ffcd78">▣ Acties</span></div></div>
 <div id="view-task"></div><div id="maptext"></div></div>`;
 
@@ -156,7 +156,7 @@ export function mountMap(root,choose,reset){
   layer.hidden=!on;canvas.hidden=on;
   cmd('tour').hidden=$('#portrait').hidden=!on;
   setFocus(null);
-  cmd('mode').textContent=on?'Pixelstijl':'3D-kantoor';
+  cmd('mode').textContent=on?'2D-kantoor':'3D-kantoor';cmd('complex').hidden=!on;dirty=true;
   scene.dataset.mode=on?'3d':'pixel';size();draw();
  }
  let w,h,scale,wide=false,homeZoom=1,cx,cy,fit,mh,top,project,zoom=1,dirty=true,cache='',angle;
@@ -396,18 +396,27 @@ export function mountMap(root,choose,reset){
  cmd('tour').onclick=()=>visit(-1);
  cmd('back').onclick=()=>step(-1);cmd('forward').onclick=()=>step(1);
  cmd('agent').onclick=()=>choose(rows[focus].id);
- cmd('mode').onclick=()=>use3D(layer.hidden);
- let loading=false;
- function enableMap(){
-  if(loading||closed)return;
-  loading=true;
-  import('./interior.mjs?v=20261222-h10').then(({campus:create})=>{
-  if(closed)return;
-  campus=create(layer);
-  cmd('complex').hidden=false;use3D(true);
- }).catch(e=>{console.warn('3D-kantoor niet beschikbaar',e);fallback()});
+ const mode=cmd('mode'),preference='marleo:office-map:v2';
+ function remember(on){try{localStorage.setItem(preference,on?'3d':'2d')}catch{}}
+ async function enableMap(explicit=false){
+  if(closed||!map.isConnected||mode.disabled||!layer.hidden||mode.hidden)return;
+  if(!explicit){
+   if(matchMedia('(prefers-reduced-motion: reduce), (pointer:coarse)').matches||navigator.connection?.saveData||(navigator.deviceMemory||0)<8||(navigator.hardwareConcurrency||0)<6)return;
+   try{if(localStorage.getItem(preference)!=='3d')return}catch{return}
+  }
+  mode.disabled=true;mode.textContent='3D laden…';
+  try{
+   if(!campus){
+    const {campus:create}=await import('./interior.mjs?v=20261228-live3-d186a087cb');
+    if(closed||!map.isConnected)return;
+    campus=create(layer);
+   }
+   use3D(true);remember(true);
+  }catch{remember(false);fallback()}
+  finally{mode.disabled=false}
  }
- if(new URL(location.href).searchParams.get('walk')!=='1')enableMap();
+ mode.onclick=()=>{if(layer.hidden)enableMap(true);else{use3D(false);remember(false)}};
+ if(new URL(location.href).searchParams.get('walk')!=='1')setTimeout(()=>enableMap(),450);
  cmd('minus').onclick=()=>changeZoom(1/1.35);cmd('plus').onclick=()=>changeZoom(1.35);
  cmd('fit').onclick=()=>fitAll();
  cmd('complex').onclick=()=>{fitAll(false);zoom=minZoom();cx=W/2;cy=top+1420*Math.sin(angle);limit();draw();reveal()};

@@ -21,8 +21,8 @@ export function linkedFinal(advance, invoices) {
     (invoice.id === advance.finalId || invoice.advanceId === advance.id)) || null;
 }
 export function projectPlan(invoices) {
-  const advances = invoices.filter(invoice => invoice.type === 'voorschot' && invoice.status !== 'concept');
-  const drafts = invoices.filter(invoice => invoice.type === 'eindfactuur' && invoice.status === 'concept');
+  const advances = invoices.filter(invoice => invoice.type === 'voorschot' && !invoice.financePlanDismissed && ['betaald','openstaand','vervallen'].includes(hqLedger.paymentState(invoice)));
+  const drafts = invoices.filter(invoice => invoice.type === 'eindfactuur' && !invoice.financePlanDismissed && ['concept','draft'].includes(invoice.status));
   const rows = [];
   for (const advance of advances) {
     const final = linkedFinal(advance, invoices);
@@ -43,6 +43,7 @@ export function projectPlan(invoices) {
   }
   return rows.filter(row => !row.invoice.financePlanDismissed);
 }
+window.hqBillingPlan = () => projectPlan(DATA.invoices);
 window.advFinal = advance => linkedFinal(advance, DATA.invoices);
 window.plannedFinals = () => projectPlan(DATA.invoices)
   .filter(row => !row.ignored && !row.review)
@@ -104,7 +105,7 @@ function editPlan(id) {
         toast('Dit document is al aan een andere opdracht gekoppeld. Maak eerst die koppeling los.',true);return;
       }
     }
-    if (advance) invoice.project={...invoice.project,total:round(advPart(invoice)+balance)};
+    if (advance) invoice.project={...invoice.project,total:round(advPart(invoice)+balance),remaining:round(balance)};
     else invoice.financePlanBalance=round(balance);
     for (const item of DATA.invoices) {
       if (advance && item.advanceId===id) delete item.advanceId;
@@ -154,9 +155,9 @@ document.addEventListener('click',event=>{
 
 // Prepare once per render for the selected period, monthly rows and details.
 function reportData(invoices) {
-  const linked=new Set(invoices.filter(i=>i.quoteId).map(i=>i.quoteId));
+  const linked=new Set(invoices.flatMap(i=>[i.quoteId,i.sourceOfferId]).filter(Boolean));
   const quotes=invoices.filter(i=>i.type==='offerte' && Array.isArray(i.lines) &&
-    !['geweigerd','afgewezen','vervallen','geannuleerd'].includes(i.status) &&
+    !['concept','draft','geweigerd','afgewezen','vervallen','geannuleerd','cancelled','canceled','void','omgezet','vervallen-offerte','rejected','declined'].includes(i.status) &&
     !i.convertedInvoiceId && !linked.has(i.id));
   return {rows:hqLedger.issued({invoices}),quotes};
 }
@@ -176,6 +177,7 @@ function metric(label,value,note) {
 }
 window.renderFinance = function () {
   if (SESSION?.role!=='admin'||!['dashboard','stats','reports'].includes(VIEW))return;
+  if(window.MarleoStudio?.renderStats?.())return;
   document.getElementById('monthlyInvoices')?.remove();
   document.getElementById('financeOverview')?.remove();
   document.getElementById('zekerRow')?.remove();

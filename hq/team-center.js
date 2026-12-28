@@ -53,7 +53,7 @@ let requestId=0;
 const escapeTeam=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const teamDate=s=>s?new Date(s).toLocaleString('nl-BE',{timeZone:'Europe/Brussels'}):'Nog niet uitgevoerd';
 const labels={review:'Jouw controle nodig',approved:'Goedgekeurd · wacht op verzending',sending:'Wordt verstuurd',sent:'Verzenddienst heeft mail aanvaard',rejected:'Afgewezen',done:'Bekeken / afgerond',failed:'Verzending mislukt',uncertain:'Verzending onzeker · controleren'};
-async function teamApi(body){const r=await sb.functions.invoke('hq-team',{body});if(r.error||!r.data?.ok)throw Error(r.data?.error||'Agentteam niet bereikbaar');return r.data;}
+async function teamApi(body){const r=body.action==='status'?await window.MarleoAlerts.team():await sb.functions.invoke('hq-team',{body});if(r.error||!r.data?.ok)throw Error(r.data?.error||'Agentteam niet bereikbaar');return r.data;}
 function setTeamText(id,text){const e=document.getElementById(id);if(e&&e.textContent!==text)e.textContent=text;}
 function message(text){setTeamText('ac-team-message',text);}
 export function renderTeamExtras(){const page=document.querySelector('.ac-page');if(!page||document.getElementById('ac-team-queue'))return;
@@ -64,16 +64,30 @@ export function renderTeamExtras(){const page=document.querySelector('.ac-page')
 export async function refreshTeam(){
  renderTeamExtras();if(!document.querySelector('.ac-page'))return;
  const page=document.querySelector('.ac-page'),seq=++requestId;try{const d=await teamApi({action:'status'});if(!page.isConnected||seq!==requestId)return;
- page.office?.update({team:d,teamError:false});
+ page.setCloud({team:d,teamError:false});
  const cards=[...document.querySelectorAll('.ac-station')];
  function card(i,state,label,detail){const el=cards[i];if(!el)return;el.dataset.state=state;el.querySelector('.ac-state').textContent=label;let info=el.querySelector('.ac-real-status');if(!info){info=document.createElement('div');info.className='ac-real-status';el.querySelector('.ac-station-detail').replaceChildren(info);}info.textContent=detail;}
+ for(const [id,index] of Object.entries({research:2,sales:3,marketing:4,triage:6})){
+  if(!d.agents.some(a=>a.id===id)){
+   card(index,'waiting','Geen status','Nog geen bevestigde uitvoering ontvangen.');
+   cards[index]?.querySelector('.ac-team-actions')?.remove();
+  }
+ }
+ if(!d.lead)card(1,'waiting','Geen status','Nog geen bevestigde uitvoering ontvangen.');
+ else {
  const freshLead=d.lead?.last_tick&&Date.now()-Date.parse(d.lead.last_tick)<20*60000;
  const leadFailed=d.lead.enabled&&/mislukt|failed|fout/i.test(d.lead.note||'');
- card(1,leadFailed?'error':d.lead.enabled&&freshLead?'ready':'waiting',leadFailed?'Laatste zoekronde mislukt':d.lead.enabled?'Dagelijkse zoekronde gepland':'Gepauzeerd','Laatste ronde: '+teamDate(d.lead.last_run)+' · Volgende: '+teamDate(d.lead.next_run)+' · '+d.lead.note+' · Zoekbudget '+d.lead.attempts+'/'+d.lead.monthly_limit+'.');
+ card(1,leadFailed?'error':d.lead.enabled&&freshLead?'ready':'waiting',leadFailed?'Laatste zoekronde mislukt':d.lead.enabled?d.lead.next_run?'Volgende zoekronde gepland':freshLead?'Recent gecontroleerd':'Geen recente controle':'Gepauzeerd','Laatste ronde: '+teamDate(d.lead.last_run)+' · Volgende: '+teamDate(d.lead.next_run)+' · '+(d.lead.note||'')+(d.lead.monthly_limit?' · Zoekbudget '+(d.lead.attempts||0)+'/'+d.lead.monthly_limit+'.':''));
+ }
  const positions={research:2,sales:3,marketing:4,triage:6};
- for(const a of d.agents){const i=positions[a.id];const fresh=a.last_finished&&Date.now()-Date.parse(a.last_finished)<(a.interval_minutes+15)*60000;card(i,a.status==='error'?'error':a.status==='running'?'running':a.enabled&&fresh?'ready':'waiting',!a.enabled?'Gepauzeerd':a.status==='running'?'Bezig: '+a.step:a.status==='error'?'Controle nodig':a.last_finished?'Gepland · laatste ronde afgerond':'Ingericht · eerste ronde gepland',a.step+' · Laatste: '+teamDate(a.last_finished)+' · Volgende: '+teamDate(a.next_run)+(a.error?' · Fout: '+a.error:''));
+ for(const a of d.agents){
+  const i=positions[a.id];if(!Number.isInteger(i))continue;
+  const running=a.status==='running',late=running?!(Date.now()-Date.parse(a.last_started)<1800000):a.next_run&&Date.now()-Date.parse(a.next_run)>300000;
+  const state=!a.enabled?'waiting':a.status==='error'?'error':late?'waiting':running?'running':a.last_finished?'ready':'waiting';
+  const label=!a.enabled?'Gepauzeerd':state==='error'?'Controle nodig':late?'Status verouderd':running?'Aan het werk':a.next_run?'Gepland':a.last_finished?'Afgerond':'Wacht';
+  card(i,state,label,(a.step||'')+' · Laatste uitvoering '+teamDate(a.last_finished)+(a.enabled&&a.next_run?' · Volgende '+teamDate(a.next_run):'')+(a.error?' · '+a.error:''));
   const el=cards[i];if(!el)continue;let actions=el.querySelector('.ac-team-actions');if(!actions){actions=document.createElement('div');actions.className='ac-team-actions';actions.innerHTML='<button class="btn subtle" data-team-run="'+a.id+'">Nu uitvoeren</button> <button class="btn subtle" data-team-pause="'+a.id+'"></button>';el.querySelector('.ac-station-detail').append(actions);}
-  const run=actions.querySelector('[data-team-run]'),pause=actions.querySelector('[data-team-pause]');run.disabled=a.status==='running'||!a.enabled;pause.textContent=a.enabled?'Pauzeren':'Hervatten';
+  const run=actions.querySelector('[data-team-run]'),pause=actions.querySelector('[data-team-pause]');run.disabled=a.status==='running'||!a.enabled;pause.disabled=false;pause.textContent=a.enabled?'Pauzeren':'Hervatten';
   run.onclick=async()=>{run.disabled=true;try{const r=await teamApi({action:'run',agent:a.id});message(r.started?'Agent gestart; resultaten verschijnen hier.':'Er loopt al een uitvoering.');await refreshTeam();}catch(e){message(e.message);run.disabled=false;}};
   pause.onclick=async()=>{pause.disabled=true;try{await teamApi({action:'configure',agent:a.id,enabled:!a.enabled});await refreshTeam();}catch(e){message(e.message);}finally{pause.disabled=false;}};
  }
@@ -96,7 +110,12 @@ export async function refreshTeam(){
  if(box.current&&box.current.status!==row.status)box.busy=false;box.current=row;box.dataset.status=row.status;box.querySelector('.team-item-status').textContent=labels[row.status]||row.status;box.sync();
  }
  document.getElementById('ac-team-queue').updateItems(d.items);
- }catch(e){if(!page.isConnected||seq!==requestId)return;page.office?.update({teamError:true});setTeamText('ac-team-count','Status niet beschikbaar');message(e.message);}
+ page.tryTarget?.();
+ }catch(e){if(!page.isConnected||seq!==requestId)return;page.setCloud({teamError:true});setTeamText('ac-team-count','Status niet beschikbaar');message('De laatste controle kon niet worden bijgewerkt.');
+ for(const card of page.querySelectorAll('.ac-station:not([data-agent=contact])')){
+  card.dataset.state='waiting';card.querySelector('.ac-state').textContent='Status niet beschikbaar';
+  card.querySelectorAll('.ac-team-actions button').forEach(b=>b.disabled=true);
+ }}
 }
 const style=document.createElement('style');style.textContent='.ac-team-item{border-top:1px solid #d5dce7;padding:18px 0}.ac-team-item summary{display:flex;flex-wrap:wrap;gap:12px;cursor:pointer;min-height:44px;align-items:center}.ac-team-item summary strong{flex:1;min-width:180px}.team-item-status{background:#edf1f8;padding:5px 10px;border-radius:20px;font-size:12px;color:#31415b}.team-item-content{padding-top:18px}.team-item-content pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.65;color:#223047}.team-item-content label{display:block;color:#223047;margin:10px 0}.team-item-content textarea,.team-item-content input{display:block;width:100%;padding:12px;border:1px solid #b7c3d4;border-radius:10px;background:#fff!important;color:#223047!important;font:inherit}.ac-real-status{white-space:pre-line;font-size:13px;line-height:1.6;color:#526079}.ac-team-actions{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}.ac-station[data-state=running] .ac-screen{animation:teamPulse 1.5s ease-in-out infinite}@keyframes teamPulse{50%{box-shadow:0 0 20px #de3b7944}}@media(prefers-reduced-motion:reduce){.ac-station[data-state=running] .ac-screen{animation:none}}';document.head.append(style);
 

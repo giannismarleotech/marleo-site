@@ -155,8 +155,8 @@ const ppIcons={
 };
 const pi=k=>ppIcons[k] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ppIcons[k]}"/></svg>`:icon(k);
 const ppGroups=[
- ['Werkruimte',[['studio','Overzicht','home'],['tasks','Taken','task'],['agenda','Agenda','calendar'],['communication','E-mail','mail']]],
- ['Financiën',[['invoices','Facturen','invoice'],['quotes','Offertes','quote'],['expenses','Uitgaven','card'],['reports','Rapporten','stats'],['goals','Maanddoel','focus']]],
+ ['Werkruimte',[['studio','Overzicht','home'],['stats','Statistieken','stats'],['tasks','Taken','task'],['agenda','Agenda','calendar'],['communication','E-mail','mail']]],
+ ['Financiën',[['invoices','Facturen','invoice'],['quotes','Offertes','quote'],['expenses','Uitgaven','card'],['reports','Financieel rapport','stats'],['goals','Maanddoel','focus']]],
  ['Relaties',[['customers','Klanten','users'],['pipeline','Pipeline','pipe'],['websites','Websites','globe'],['monitor','Websitecontrole','activity']]],
  ['Automatisering',[['workbench','Werkbank','desk'],['agentcenter','Agents','agent']]],
  ['Meer financiën',[['bank','Bank','bank'],['vat','Btw-overzicht','file'],['catalog','Catalogus','list']]],
@@ -181,7 +181,7 @@ function nav(){
   el.innerHTML=[...ppGroups,['Overige modules',rest.map(x=>[x[0],x[1],'file'])]].map(([label,list],i)=>i<4?
     `<div class="st-nav-group">${label}</div>${list.map(button).join('')}`:
     `<details class="pp-more"><summary>${label}${pi('down')}</summary>${list.map(button).join('')}</details>`).join('')+button(['settings','Instellingen','settings']);
-  el.onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;ppDrawer(false);if(b.dataset.v==='tasks')window.TASKTAB='todo';if(b.dataset.v==='invoices'){window.INVFILTER='alle';window.INVQ='';ppPage=0;}if(window.VIEW!==b.dataset.v||b.dataset.v==='invoices')window.go(b.dataset.v);};
+  el.onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;ppDrawer(false);if(b.dataset.v===window.VIEW&&ppDetail){window.MarleoNavigation?.back(window.VIEW);return;}if(b.dataset.v==='tasks')window.TASKTAB='todo';if(b.dataset.v==='invoices'){window.MarleoNavigation?.capture();window.INVFILTER='alle';window.INVQ='';ppSort='';ppPage=0;}if(window.VIEW!==b.dataset.v||['invoices','tasks'].includes(b.dataset.v))window.go(b.dataset.v);};
  }
  for(const b of el.querySelectorAll('[data-st-nav]')){
   const active=b.dataset.v===window.VIEW||(b.dataset.v==='communication'&&window.VIEW==='campagnes')||(b.dataset.v==='customers'&&window.VIEW==='custpage');
@@ -193,10 +193,11 @@ function nav(){
   bar.innerHTML=`<button id="brand-more" aria-label="Menu openen" aria-controls="sidebar" aria-expanded="false">${pi('menu')}</button><button class="pp-word" aria-label="Marleo overzicht">${ppMark('ppMobile')}</button><button class="pp-search" aria-label="Zoeken">${pi('search')}</button>`;
   ppById('appView').prepend(bar);
   bar.querySelector('.pp-search').onclick=()=>window.gSearchOpen();
-  bar.querySelector('.pp-word').onclick=()=>window.go('studio');
+  const toOverview=()=>{ppDrawer(false);el.querySelector('[data-v="studio"]')?.click();window.scrollTo(0,0);};
+  bar.querySelector('.pp-word').onclick=toOverview;
   ppById('brand-more').onclick=()=>ppDrawer(!side.classList.contains('open'));
   side.querySelector('.brand').innerHTML=`<button class="pp-word" aria-label="Marleo overzicht">${ppMark('ppLogo')}</button><button id="brand-close" aria-label="Menu sluiten">${pi('x')}</button>`;
-  side.querySelector('.pp-word').onclick=()=>{ppDrawer(false);window.go('studio');};
+  side.querySelector('.pp-word').onclick=toOverview;
   ppById('brand-close').onclick=()=>{ppDrawer(false);ppById('brand-more').focus();};
   const h=document.createElement('button');h.className='pp-health';h.innerHTML=pi('activity')+'<span id="st-system-health">Systeemstatus</span>';
   h.onclick=()=>{ppDrawer(false);ppById('hq-health-strip')?.click()};side.insertBefore(h,ppById('cloudStatus'));
@@ -211,17 +212,18 @@ function nav(){
  const dock=ppById('hqDock')?.querySelector('[data-route=analytics]');
  if(dock){dock.dataset.route='invoices';dock.innerHTML=pi('invoice')+'Facturen';dock.onclick=()=>window.go('invoices');}
  ppById('brand-more')?.setAttribute('aria-expanded',String(side.classList.contains('open')));
+ window.MarleoAlerts?.mount();
 }
 
 
-let ppPeriod='year',ppOffset=0,ppTab='recent',ppPage=0;
+let ppPeriod='year',ppOffset=0,ppTab='recent',ppPage=0,ppSort='',ppMetric='revenue',ppDetail='',ppSlice=0;
 const ppMoney=new Intl.NumberFormat('nl-BE',{minimumFractionDigits:2,maximumFractionDigits:2});
 const euros=n=>'€ '+ppMoney.format(n);
 const ppDates=new Intl.DateTimeFormat('nl-BE',{day:'numeric',month:'short',timeZone:'Europe/Brussels'});
 const ppDay=d=>/^\d{4}-\d\d-\d\d$/.test(d||'')?ppDates.format(new Date(d+'T12:00Z')).replace('.',''):'—';
 const ppFull=d=>/^\d{4}-\d\d-\d\d$/.test(d||'')?d.split('-').reverse().join('/'):'—';
-const ppNames={betaald:'Betaald',openstaand:'Open',vervallen:'Vervallen',creditnota:'Creditnota',concept:'Concept',alle:'Alle',nulsaldo:'Nulsaldo',gepland:'Gepland',geannuleerd:'Geannuleerd'};
-const ppStatus=r=>`<span class="pp-pill" data-state="${esc(r.status)}">${esc(ppNames[r.status]||r.status)}</span>`;
+const ppNames={versturen:'Te versturen',verstuurd:'Verstuurd',onbekend:'Onbekend',nakijken:'Onbetaald zonder bewijs',betaald:'Betaald',openstaand:'Open',vervallen:'Vervallen',creditnota:'Creditnota',concept:'Concept',alle:'Alle',nulsaldo:'Nulsaldo',gepland:'Gepland',geannuleerd:'Geannuleerd',controle:'Controle'};
+const ppStatus=r=>window.hqLedger.paymentBadge(r.status);
 function ppPlot(l){
  const rows=l.trend,values=rows.flatMap(r=>[r.value,r.previous]);
  const high=Math.max(...values,0),low=Math.min(...values,0);
@@ -235,11 +237,11 @@ function ppPlot(l){
  const prev=rows.some(r=>r.previous);
  return `<div class="pp-chart"><div class="pp-plot">
    ${grid}<svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-   <defs><linearGradient id="ppWash" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#181818" stop-opacity=".10"/><stop offset="1" stop-color="#181818" stop-opacity="0"/></linearGradient></defs>
+   <defs><linearGradient id="ppWash" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="var(--tone)" stop-opacity=".10"/><stop offset="1" stop-color="var(--tone)" stop-opacity="0"/></linearGradient></defs>
    <path d="${path('value')} L${xx(last)} ${yy(0)} H0Z" fill="url(#ppWash)"/>
    ${prev?`<path d="${path('previous')}" fill="none" stroke="#bdbdbd" stroke-width="1.5" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/>`:''}
-   <path d="${path('value')}" fill="none" stroke="#161616" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
-   ${rows.map((r,i)=>`<button class="pp-point ${last===i?'pp-end':''}" style="left:${xx(i)}%;width:${100/(rows.length-1)}%;--y:${yy(r.value)}%" aria-label="${r.label} · ${r.future?'Nog te komen':euros(r.value)}, ${l.prevLabel} · ${euros(r.previous)}">
+   <path d="${path('value')}" fill="none" stroke="var(--tone)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+   ${rows.map((r,i)=>`<button data-detail="${ppMetric}:${i}" ${r.future?'disabled':''} class="pp-point ${last===i?'pp-end':''}" style="left:${xx(i)}%;width:${100/(rows.length-1)}% !important;--y:${yy(r.value)}%" aria-label="${r.label} · ${r.future?'Nog te komen':euros(r.value)}, ${l.prevLabel} · ${euros(r.previous)}">
     ${!r.future?'<i></i>':''}<em class="${rows.length>15?(i%5?'pp-skip':''):rows.length===12&&i%2?'pp-alt':''}">${r.label}</em>
     <span class="pp-tip" style="${xx(i)<26?'left:0':xx(i)>73?'right:0':'left:50%;transform:translateX(-50%)'}">${r.label} · ${l.label}<b>${r.future?'Nog te komen':euros(r.value)}</b>${l.prevLabel} · ${euros(r.previous)}</span></button>`).join('')}
  </div></div>`;
@@ -258,73 +260,327 @@ function ppRecent(l){
 }
 function ppPulse(l){
  const s=dashboardData(window.DATA||{},team?.items||[]);
- const pulse=(route,k,name,n)=>`<button class="pp-action" data-go="${route}"><i>${pi(k)}</i><span>${name}</span><b>${n}</b>${pi('right')}</button>`;
+ const pulse=(route,k,name,n)=>`<button class="pp-action" ${route==='pipeline'?'data-detail="follow"':route==='agenda'?'data-detail="today"':'data-go="'+route+'"'}><i>${pi(k)}</i><span>${name}</span><b>${n}</b>${pi('right')}</button>`;
  const tasks=s.tasks,today=tasks.filter(t=>t.due&&t.due<=l.today);
  return `<div class="pp-line"><h2>Op te volgen</h2><button class="pp-link" data-go="workbench">Werkbank ${pi('arrow')}</button></div>
  ${pulse('tasks','task','Taken t/m vandaag',today.length)}
  ${pulse('pipeline','pipe','Deals opvolgen',s.due.length)}
  ${pulse('agentcenter','agent','Te beoordelen',team?s.review.length:teamError?'Onbekend':'…')}
- ${pulse('agenda','calendar','Afspraken vandaag',(window.DATA.appointments||[]).filter(a=>a.date===l.today).length)}
+ ${pulse('agenda','calendar','Afspraken vandaag',(window.DATA.appointments||[]).filter(a=>a?.id&&a.date===l.today&&!a.cancelled&&!['geannuleerd','cancelled'].includes(a.status)).length)}
  <button class="pp-action" data-go="goals"><i>${pi('focus')}</i><span>Maanddoel</span>${pi('right')}</button>`;
 }
-function ppHome(){
- const l=window.hqLedger(ppPeriod,ppOffset),a=l.all;
- const date=new Intl.DateTimeFormat('nl-BE',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Brussels'}).format(new Date());
- const pulse=ppPulse(l),signature=JSON.stringify([l.today,l.label,l.trend,l.previous,l.creditCount,l.invoiceCount,a.paid,a.open,a.overdue,a.paidCount,a.openCount,a.overdueCount,ppTab,[a.rows,a.paidRows,a.openRows,a.overdueRows].map(rows=>rows.slice(0,5).map(({iv,...r})=>r))]);
- let host=ppById('paper');
- if(host&&host._signature===signature){const panel=ppById('pp-pulse');if(panel._pulse!==pulse){panel.innerHTML=pulse;panel._pulse=pulse;}return;}
- if(!host){root().innerHTML='<div id="paper" class="pp-core"></div>';host=ppById('paper');}
- host._signature=signature;
- const ratio=a.paid+a.open?a.paid/(a.paid+a.open)*100:0;
- const diff=l.previous>0?(l.revenue-l.previous)/l.previous*100:null;
+// Colour indicates a particular measure. Text and units stay visible without colour.
+const ppKeys=['revenue','billed','received','offers','cost','result','vat','credits','paid','open','late'];
+const ppKind={revenue:'stats',billed:'invoice',received:'bank',offers:'quote',cost:'card',result:'activity',vat:'file',credits:'invoice',paid:'check',open:'clock',late:'clock',customers:'users'};
+const ppNamesLong={...ppNames,verzonden:'Verzonden',getekend:'Ondertekend',aanvaard:'Aanvaard'};
+const ppReport=()=>['reports','stats'].includes(window.VIEW);
+const ppReportNum=n=>n.toLocaleString('nl-BE',{maximumFractionDigits:1});
+const ppDisplay=m=>m.key==='customers'?String(m.total):euros(m.total);
+const ppPeriodBar=l=>`<div class="mx-time">
+ <div class="pp-switch" role="group" aria-label="Periode">${[['month','Maand'],['quarter','Kwartaal'],['year','Jaar']].map(([id,t])=>`<button data-period="${id}" aria-pressed="${ppPeriod===id}">${t}</button>`).join('')}</div>
+ <div class="pp-pager"><button data-step="-1" aria-label="Vorige periode" ${Number(l.start.slice(0,4))<=1900?'disabled':''}>${pi('left')}</button>
+ <button class="mx-reset" data-now title="Ga naar de huidige periode" aria-label="${l.label} · Terug naar de huidige periode">${l.label}</button>
+ <button data-step="1" aria-label="Volgende periode" ${!ppOffset?'disabled':''}>${pi('right')}</button></div>
+ </div>`;
+function ppSpark(m){
+ const values=m.trend.filter(x=>!x.future).map(x=>x.value);
+ if(!values.length||!values.some(Boolean))return '';
+ const max=Math.max(...values,0),min=Math.min(...values,0),y=v=>26-(v-min)/(max-min)*23;
+ const bars=values.map((v,i)=>`<rect x="${(i+.12)*100/values.length}" y="${Math.min(y(v),y(0))}" width="${.74*100/values.length}" height="${Math.max(Math.abs(y(v)-y(0)),1.3)}" rx="1" opacity="${i===values.length-1?1:.64}"/>`).join('');
+ return `<svg class="mx-spark" viewBox="0 0 100 30" preserveAspectRatio="none" fill="currentColor" aria-hidden="true">${bars}</svg>`;
+}
+function ppTile(m){
+ return `<button class="mx-tile" data-detail="${m.key}" data-tone="${m.key}" title="Bekijk ${m.label.toLowerCase()}">
+ <span><i>${pi(ppKind[m.key])}</i>${m.label}${pi('right')}</span>
+ <b>${ppDisplay(m)}</b><small>${m.unit}${ppSpark(m)}</small></button>`;
+}
+function ppCard(l,report=false){
+ const m=l.metrics[ppMetric]||l.metrics.revenue;
+ const diff=m.previous>0?(m.total-m.previous)/m.previous*100:null;
+ const good=diff===null?'':diff===0?'same':(diff>0)!==['cost','open','late'].includes(ppMetric)?'up':'down';
+ return `<section class="pp-card pp-sales" data-tone="${m.key}">
+ <div class="pp-line"><div class="pp-revenue-title">
+ <h2><select id="mx-measure" aria-label="Grafiek kiezen">${ppKeys.map(k=>`<option value="${k}" ${k===m.key?'selected':''}>${l.metrics[k].label}</option>`).join('')}</select>${pi('down')}</h2>
+ <span>${m.unit}</span></div>
+ <button class="pp-link" data-detail="${m.key}">Details ${pi('arrow')}</button></div>
+ <div class="pp-line pp-amount"><button data-detail="${m.key}"><strong>${ppDisplay(m)}</strong></button></div>
+ <button class="pp-comp" data-detail="${m.key}:prev">${diff===null?'':`<b data-change="${good}">${diff>0?'+':''}${ppReportNum(diff)}%</b>`}<span>${l.prevLabel} · ${euros(m.previous)}</span></button>
+ ${ppPlot({...l,trend:m.trend})}<div class="pp-foot"><button class="pp-link mx-count" data-detail="${m.key}">${ppMetric==='revenue'||ppMetric==='billed'?`${l.invoiceCount} ${l.invoiceCount===1?'factuur':'facturen'}${l.creditCount?' · '+l.creditCount+' '+(l.creditCount===1?'creditnota':'creditnota’s'):''} op factuurdatum`:ppMetric==='received'?`${m.current.length} op betaaldatum`:`${m.current.length} ${m.current.length===1?'post':'posten'} · ${l.label}`}</button>
+ ${report?`<button class="pp-link" data-go="studio">Overzicht ${pi('arrow')}</button>`:`<button class="pp-link" data-go="reports">Financieel rapport ${pi('arrow')}</button>`}</div>
+ </section>`;
+}
+function ppBalances(l){
+ const a=l.all,sum=a.paid+a.open,ratio=sum?a.paid/sum*100:0,late=sum?a.overdue/sum*100:0;
  const pay=(id,title,amount,count)=>`<button class="pp-pay" data-jump="${id}"><span>${title}<em>${count}</em></span><b>${euros(amount)}</b>${pi('right')}</button>`;
- host.innerHTML=`<div class="pp-title">${ppHeading('Overzicht',date[0].toUpperCase()+date.slice(1))}
-   <button class="pp-primary" data-new>${pi('plus')} Nieuwe factuur</button></div>
- <div class="pp-grid"><section class="pp-card pp-sales">
- <div class="pp-line"><div class="pp-revenue-title"><h2>Omzet</h2><span>excl. btw</span></div>
- <div class="pp-switch">${[['month','Maand'],['quarter','Kwartaal'],['year','Jaar']].map(([id,t])=>`<button data-period="${id}" aria-pressed="${ppPeriod===id}">${t}</button>`).join('')}</div></div>
- <div class="pp-line pp-amount"><strong>${euros(l.revenue)}</strong><div class="pp-pager">
- <button data-step="-1" aria-label="Vorige periode">${pi('left')}</button><span>${l.label}</span><button data-step="1" aria-label="Volgende periode" ${!ppOffset?'disabled':''}>${pi('right')}</button></div></div>
- <div class="pp-comp">${diff===null?'':`<b>${diff>0?'+':''}${diff.toLocaleString('nl-BE',{maximumFractionDigits:1})}%</b>`}<span>${l.prevLabel} · ${euros(l.previous)}</span></div>
- ${ppPlot(l)}<div class="pp-foot"><span>${l.invoiceCount} ${l.invoiceCount===1?'factuur':'facturen'}${l.creditCount?' · '+l.creditCount+' '+(l.creditCount===1?'creditnota':'creditnota’s'):''} op factuurdatum</span><button class="pp-link" data-go="reports">Rapporten ${pi('arrow')}</button></div>
- </section><section class="pp-card pp-balance">
+ return `<section class="pp-card pp-balance">
  <div class="pp-line"><h2>Betalingen</h2><span>Alle jaren · incl. btw</span></div>
- <div class="pp-number">${euros(a.open)}</div><p>Nog te ontvangen</p>
- <div class="pp-bar" aria-hidden="true"><i style="width:${ratio}%"></i>${a.open?`<b style="width:${100-ratio}%"></b>`:''}</div>
- <div class="pp-legend">${a.paid+a.open?ratio.toLocaleString('nl-BE',{maximumFractionDigits:1})+'% van het factuurbedrag betaald':'Nog geen factuurbedragen'}</div>
+ <button class="pp-number" data-jump="openstaand">${euros(a.open)}</button><p>Nog te ontvangen</p>
+ <button class="pp-bar" data-jump="alle" aria-label="Bekijk alle facturen"><i style="width:${ratio}%"></i><b style="width:${sum?Math.max(0,100-ratio-late):0}%"></b><em style="width:${late}%"></em></button>
+ <div class="pp-legend">${sum?ppReportNum(ratio)+'% van het factuurbedrag betaald':'Nog geen factuurbedragen'}</div>
  <div class="pp-payments">${pay('betaald','Betaald',a.paid,a.paidCount)}${pay('openstaand','Openstaand',a.open,a.openCount)}${pay('vervallen','Waarvan vervallen',a.overdue,a.overdueCount)}</div>
- </section>
+ </section>`;
+}
+const ppStage={nieuw:'Nieuw',gecontacteerd:'Gecontacteerd',gesprek:'In gesprek',demo:'Demo',offerte:'Offerte',gewonnen:'Gewonnen',verloren:'Verloren'};
+function ppSales(){
+ const stages=new Map(), deals=window.DATA.deals||[];
+ for(const d of deals){
+  if(!d?.id)continue;
+  const key=d.stage||'nieuw';
+  if(!stages.has(key))stages.set(key,[]);
+  stages.get(key).push(d);
+ }
+ const won=stages.get('gewonnen')?.length||0,lost=stages.get('verloren')?.length||0;
+ const bars=[...new Set([...Object.keys(ppStage),...stages.keys()])].map(k=>[k,stages.get(k)||[]]).filter(([,v])=>v.length);
+ return `<section class="pp-card mx-analysis"><div class="pp-line"><h2>Verkoop</h2><button class="pp-link" data-go="pipeline">Pipeline ${pi('arrow')}</button></div>
+ <p>Alle deals · ${won+lost?ppReportNum(100*won/(won+lost))+'% gewonnen van '+(won+lost)+' afgesloten deals':'nog geen afgesloten deals'}</p>
+ ${bars.map(([k,v])=>`<button class="mx-stagerow" data-detail="stage:${esc(k)}" data-tone="${k==='gewonnen'?'paid':k==='verloren'?'late':'billed'}"><span>${esc(ppStage[k]||k)}</span><i><em style="width:${v.length/deals.length*100}%"></em></i><b>${v.length}</b>${pi('right')}</button>`).join('')||'<div class="pp-empty">Nog geen deals.</div>'}</section>`;
+}
+function ppTop(l){
+ const m=l.metrics.customers,max=Math.max(1,m.current[0]?.amount||0);
+ return `<section class="pp-card mx-analysis"><div class="pp-line"><h2>Omzet per klant</h2><button class="pp-link" data-detail="customers">Alle ${m.total} ${pi('arrow')}</button></div>
+ <p>${l.label} · klanten met een factuur · excl. btw</p>
+ ${m.current.slice(0,6).map(({row,amount})=>`<button class="mx-stagerow" data-client="${esc(row.id)}" data-tone="revenue"><span>${esc(row.customer)}</span><i><em style="width:${Math.max(0,amount/max*100)}%"></em></i><b>${euros(amount)}</b>${pi('right')}</button>`).join('')||'<div class="pp-empty">Geen gefactureerde klanten in deze periode.</div>'}</section>`;
+}
+function ppStatTable(l){
+ const columns=['revenue','billed','received','cost','result'];
+ const labels=['Omzet excl.','Facturen incl.','Ontvangen incl.','Kosten excl.','Resultaat excl.'];
+ return `<section class="pp-card mx-table"><div class="pp-line"><h2>${l.period==='month'?'Per dag':'Per maand'}</h2><span>${l.label} · bedragen in euro</span></div>
+ <div class="mx-scroll"><table><thead><tr><th>Periode</th>${labels.map(name=>`<th>${name}</th>`).join('')}</tr></thead><tbody>
+ ${l.trend.map((r,i)=>r.future?'':`<tr><th scope="row">${r.label}</th>${columns.map(key=>`<td><button data-detail="${key}:${i}" data-tone="${key}" aria-label="${l.metrics[key].label} ${r.label} · ${euros(l.metrics[key].trend[i].value)}">${ppMoney.format(l.metrics[key].trend[i].value)}</button></td>`).join('')}</tr>`).join('')}
+ </tbody></table></div></section>`;
+}
+function ppReportView(l){
+ const m=l.metrics,plan=window.plannedPanel?.()||'';
+ const tiles=keys=>`<section class="mx-tiles">${keys.map(k=>ppTile(m[k])).join('')}</section>`;
+ const stat=k=>`<button class="pp-pay" data-detail="${k}" data-tone="${k}"><span>${m[k].label}<em>${m[k].current.length}</em></span><b>${euros(m[k].total)}</b>${pi('right')}</button>`;
+ const days=l.paidRows.map(r=>(Date.parse(r.paidDate)-Date.parse(r.date))/86400000).filter(n=>Number.isFinite(n)&&n>=0);
+ return `<div class="pp-title">${ppHeading(window.VIEW==='stats'?'Statistieken':'Financieel rapport',window.VIEW==='stats'?'Klanten, verkoop en financiën':'Op factuurdatum en betaaldatum')}${ppPeriodBar(l)}</div>
+ ${window.VIEW==='stats'?`<div class="pp-grid">${ppTop(l)}${ppSales()}</div>`:''}
+ ${tiles(['revenue','billed','received','offers'])}
+ <div class="pp-grid">${ppCard(l,true)}<section class="pp-card mx-analysis"><div class="pp-line"><h2>Factuurstatus</h2><span>${l.label}</span></div><p>Op factuurdatum · incl. btw</p>
+ ${stat('paid')}${stat('open')}${stat('late')}<p>${days.length?'Gemiddelde betaaltermijn van '+days.length+' '+(days.length===1?'factuur':'facturen')+' met betaaldatum · '+ppReportNum(days.reduce((n,x)=>n+x,0)/days.length)+' dagen':'Geen betaaltermijn beschikbaar.'}</p>
+ <p>Vervallen bedragen tellen mee bij openstaand. Ontvangsten staan op betaaldatum.</p></section></div>
+ ${tiles(['cost','result','vat','credits'])}
+ ${ppStatTable(l)}${plan?`<details class="pp-plan"><summary>Facturatieplanning ${pi('down')}</summary>${plan}</details>`:''}`;
+}
+function ppDetailData(l,id){
+ const [key,part]=id.split(':'),m=l.metrics[key];
+ if(key==='stage'||key==='follow'){
+  const name=id.slice(6),follow=key==='follow';
+  const deals=(window.DATA.deals||[]).filter(d=>d?.id&&(follow?!['gewonnen','verloren'].includes(d.stage)&&d.follow&&d.follow<=l.today:(d.stage||'nieuw')===name));
+  const rows=deals.map(d=>({kind:'deal',row:{id:d.id,customer:d.naam||d.name||'Bedrijf',ref:d.plaats||'',status:ppStage[d.stage]||d.stage},day:d.follow,amount:Number(d.value)||0}));
+  if(follow)rows.sort((a,b)=>String(a.day).localeCompare(String(b.day)));
+  return {title:follow?'Deals opvolgen':ppStage[name]||name,sub:follow?'Tot en met vandaag':'Alle jaren',summary:rows.length+' deals',note:'Geschatte dealwaarde · geen gefactureerde omzet.',rows};
+ }
+ if(key==='today'){
+  const rows=(window.DATA.appointments||[]).filter(a=>a?.id&&a.date===l.today&&!a.cancelled&&!['geannuleerd','cancelled'].includes(a.status)).sort((a,b)=>String(a.time).localeCompare(String(b.time))).map(a=>({kind:'appointment',row:{id:a.id,customer:a.title||'Afspraak',ref:a.time||'Hele dag'}}));
+  return {title:'Afspraken vandaag',sub:ppFull(l.today),summary:rows.length+(rows.length===1?' afspraak':' afspraken'),note:'Open een afspraak voor de details.',rows};
+ }
+ const prev=part==='prev', all=part==null||prev,series=prev?m.prior:m.current,bucket=Number(part);
+ const rows=all?series:series.filter(r=>r.bucket===bucket);
+ const amount=prev?m.previous:all?m.total:m.trend[bucket]?.value;
+ const label=all?(prev?l.prevLabel:l.label):(l.period==='year'?m.trend[bucket].label+' '+l.label:m.trend[bucket].label+' · '+l.label);
+ return {title:m.label,sub:label+' · '+m.unit,summary:key==='customers'?String(rows.length):euros(amount),note:m.note,rows};
+}
+function ppDetailView(l){
+ const {title,sub,rows,summary,note}=ppDetailData(l,ppDetail);
+ const n=20;
+ ppSlice=Math.max(0,Math.min(Math.ceil(rows.length/n)-1,ppSlice));
+ const start=ppSlice*n,end=Math.min(start+n,rows.length);
+ return `<div class="mx-return"><button class="pp-link" data-back>${pi('left')} Terug naar ${window.VIEW==='reports'?'financieel rapport':window.VIEW==='stats'?'statistieken':'overzicht'}</button></div>
+ <div class="pp-title">${ppHeading(esc(title),sub)}<strong class="mx-sum">${summary}</strong></div>
+ <section class="pp-card mx-detail"><p>${esc(note)}</p>
+ ${rows.slice(start,end).map(({row,day,kind,amount})=>`<button class="pp-row" data-source="${kind}" data-id="${esc(row.id)}">
+ <span><b>${esc(row.customer)}</b><small>${esc([row.ref,day&&ppFull(day)].filter(Boolean).join(' · '))}</small></span>
+ <span>${kind==='invoice'?ppStatus(row):row.status?`<span class="pp-pill" data-state="${esc(row.status)}">${esc(ppNamesLong[row.status]||row.status)}</span>`:''}</span>
+ <strong>${amount==null?'':euros(amount)}</strong>${pi('right')}</button>`).join('')||'<div class="pp-empty">Geen resultaten voor deze selectie.</div>'}
+ ${rows.length?`<div class="pp-foot"><span>${start+1}–${end} van ${rows.length}</span>${rows.length>n?`<div class="pp-pager"><button data-slice="-1" aria-label="Vorige pagina" ${!start?'disabled':''}>${pi('left')}</button><button data-slice="1" aria-label="Volgende pagina" ${end===rows.length?'disabled':''}>${pi('right')}</button></div>`:''}</div>`:''}</section>`;
+}
+const ppLongDate=new Intl.DateTimeFormat('nl-BE',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Brussels'});
+function ppHome(){
+ const report=ppReport(),l=window.hqLedger.insights(ppPeriod,ppOffset),a=l.all;
+ const date=ppLongDate.format(new Date()),pulse=ppPulse(l);
+ const top=`<div class="pp-title">${ppHeading('Overzicht',date[0].toUpperCase()+date.slice(1))}
+ <button class="pp-primary" data-new>${pi('plus')} Nieuwe factuur</button></div>`;
+ const content=ppDetail?ppDetailView(l):report?ppReportView(l):`${top}
+ <div class="mx-head"><h2>Financieel overzicht</h2>${ppPeriodBar(l)}</div>
+ <div class="mx-tiles">${['billed','received','offers','customers'].map(k=>ppTile(l.metrics[k])).join('')}</div>
+ <div class="pp-grid">${ppCard(l)}${ppBalances(l)}
  <section class="pp-card pp-latest">${ppRecent(a)}</section>
  <section class="pp-card pp-pulse" id="pp-pulse">${pulse}</section></div>`;
- ppById('pp-pulse')._pulse=pulse;
+ let host=ppById('paper');
+ if(!host){root().innerHTML='<div id="paper" class="pp-core"></div>';host=ppById('paper');}
+ const signature=content.replace(pulse,'');
+ if(host._signature===signature){
+  const panel=ppById('pp-pulse');
+  if(panel&&panel._pulse!==pulse){panel.innerHTML=pulse;panel._pulse=pulse;}
+  return;
+ }
+ host._signature=signature;
+ host.dataset.page=ppDetail?'details':report?'reports':'studio';
+ host.innerHTML=content;
+ const pulseBox=ppById('pp-pulse');if(pulseBox)pulseBox._pulse=pulse;
+ host.onchange=e=>{
+  if(e.target.id!=='mx-measure')return;
+  ppMetric=e.target.value;ppHome();ppById('mx-measure')?.focus({preventScroll:true});
+ };
+ const topOfPage=()=>{window.scrollTo({top:0,behavior:'instant'});root().scrollTop=0;};
  host.onclick=e=>{
-  const b=e.target.closest('button');if(!b||b.disabled)return;
+  const b=e.target.closest('button');if(!b||b.disabled||!allowed())return;
   const d=b.dataset;
+  if('back' in d){
+   if(window.MarleoNavigation&&history.state?.parent)return window.MarleoNavigation.back(window.VIEW);
+   ppDetail='';ppHome();topOfPage();return;
+  }
+  if(d.detail){
+   window.MarleoNavigation?.capture();
+   ppDetail=d.detail;ppSlice=0;ppHome();topOfPage();window.MarleoNavigation?.record();
+   if(!e.detail)host.querySelector('[data-back]')?.focus({preventScroll:true});
+   return;
+  }
+  if(d.slice){ppSlice+=Number(d.slice);ppHome();topOfPage();return;}
+  if(d.source){
+   const fn={invoice:'vInvoice',quote:'vInvoice',expense:'mExpense',customer:'vCustomer',deal:'vDeal',appointment:'mAppt'}[d.source];
+   if(fn)return window[fn](d.id);
+  }
+  if(d.client)return window.vCustomer(d.client);
   if('new' in d)return window.mInvoice();
   if(d.iv)return window.vInvoice(d.iv);
   if(d.go){if(d.go==='tasks')window.TASKTAB='today';return window.go(d.go);}
-  if(d.jump){window.INVFILTER=d.jump;window.INVQ='';ppPage=0;return window.go('invoices');}
-  if(d.step)ppOffset=Math.min(0,ppOffset+Number(d.step));
+  if(d.jump){window.INVFILTER=d.jump;window.INVQ='';ppSort='';ppPage=0;return window.go('invoices');}
+  if('now' in d)ppOffset=0;
+  else if(d.step)ppOffset=Math.max(-1200,Math.min(0,ppOffset+Number(d.step)));
   else if(d.period){ppPeriod=d.period;ppOffset=0;}
   else if(d.tab)ppTab=d.tab;
   else return;
   ppHome();
-  if(e.detail===0)host.querySelector(d.tab?'[data-tab="'+ppTab+'"]':d.period?'[data-period="'+ppPeriod+'"]':'[data-step="'+d.step+'"]')?.focus({preventScroll:true});
+  if(e.detail===0)host.querySelector('now' in d?'[data-now]':d.tab?'[data-tab="'+ppTab+'"]':d.period?'[data-period="'+ppPeriod+'"]':'[data-step="'+d.step+'"]')?.focus({preventScroll:true});
  };
 }
 
-
 // Keep invoice actions bound to the existing document editor and PDF flow.
+// An issued, paid or signed document is not proof of dispatch. Keep Gmail
+// references in the signed-in workspace only, never in the app bundle.
+function fuProof(iv){
+ const entry=window.DATA?.billingEvidence?.find(x=>x.id===iv.id&&x.ref===iv.ref);
+ return entry&&(!entry.amount||entry.amount===Math.round(window.invTot(iv)*100))?entry:null;
+}
+function fuLink(id,label='Open Gmail'){
+ return /^[0-9a-f]{12,24}$/i.test(id||'')?`<a class="fu-link" href="https://mail.google.com/mail/u/?authuser=giannismarleotech%40gmail.com#all/${id}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`:'';
+}
+function fuState(iv){
+ const payment=window.hqLedger.paymentState(iv),proof=fuProof(iv);
+ const sent=iv.sentAt||iv.sent||(proof?.kind==='sent'?proof.date:null);
+ const mid=iv.gmailId||iv.gmail_id||proof?.gmailId;
+ const day=typeof sent==='string'?sent.slice(0,10):'';
+ if(payment==='geannuleerd')return {key:'skip',text:'Geannuleerd'};
+ if(sent||mid||iv.mailChecked==='sent')return {key:'sent',text:'Verstuurd'+(day&&ppFull(day)!=='—'?' · '+ppFull(day):''),mid};
+ if(payment==='concept')return {key:'draft',text:'Nog niet definitief'};
+ if(payment==='gepland')return {key:'later',text:'Gepland'};
+ if(iv.mailChecked==='other')return {key:'other',text:'Anders bezorgd'};
+ if(iv.mailPending===true)return {key:'send',text:'Nog te versturen'};
+ return {key:'check',text:'Verzending onbekend'};
+}
+function fuDetail(iv){
+ const status=fuState(iv),proof=fuProof(iv),fin=iv.type==='voorschot'&&window.advFinal?.(iv);
+ const row=iv.type==='voorschot'&&!fin?window.hqBillingPlan?.().find(r=>r.invoice.id===iv.id&&!r.review&&!r.ignored):null;
+ const next=row?`Bij oplevering · Eindfactuur opmaken en mailen voor ${euros(row.balance)} excl. btw${row.estimated?' (raming, controleer eerst het totaal)':''}.`:
+ fin?`Eindfactuur ${esc(fin.ref)} · ${fuState(fin).text}`:iv.type==='eindfactuur'&&status.key==='send'?'Eindfactuur aangemaakt. Controleer de pdf en verstuur de mail.':'';
+ return `<div class="fu-detail"><b>E-mail · ${esc(status.text)}</b> ${fuLink(status.mid)}
+ ${status.key==='check'||status.key==='send'||status.key==='other'||iv.mailChecked==='sent'?`<button class="fu-link" data-fu-check="${esc(iv.id)}">Verzendstatus bijwerken</button>`:''}
+ ${next?`<div>${next}</div>`:''}
+ ${proof?.deposit?`<div>Voorschot van ${euros(proof.deposit/100)} ontvangen. Verreken bij de eindafrekening. ${fuLink(proof.receiptId,'Bevestiging')}</div>`:''}
+ ${proof?.relatedId?fuLink(proof.relatedId,'Gerelateerde mail'):''}</div>`;
+}
+function fuCheck(iv){
+ const current=fuState(iv);
+ window.openM('Verzending · '+esc(iv.ref),`<p>${esc(window.custName(iv.customerId))} · ${esc(current.text)}</p><p class="hint">Wijzig alleen de opvolging. Je verstuurt geen mail en verandert de betaalstatus niet.</p>
+ <div class="fgroup"><label for="fu-choice">Verzending</label><select id="fu-choice">${[['check','Onbekend'],['send','Nog te versturen'],['sent','Per e-mail verstuurd'],['other','Anders bezorgd']].map(([k,label])=>`<option value="${k}" ${k===current.key?'selected':''}>${label}</option>`).join('')}</select></div>`,
+ '<button class="btn subtle" onclick="closeM()">Annuleren</button><button class="btn" id="fu-save">Opslaan</button>');
+ ppById('fu-save').onclick=()=>{
+  const doc=window.DATA.invoices.find(x=>x.id===iv.id&&x.ref===iv.ref);
+  if(!doc||doc.sent||doc.sentAt||fuProof(doc)?.gmailId){window.closeM();window.toast('De factuur is gewijzigd. Controleer de verzending opnieuw.');return;}
+  const val=ppById('fu-choice').value;
+  doc.mailChecked=val;doc.mailPending=val==='send';window.saveData();window.closeM();window.go(window.VIEW);
+ };
+}
+function fuQueue(){
+ const docs=window.DATA.invoices||[],items=[];
+ const docName=iv=>esc(window.custName(iv.customerId));
+ const view=iv=>`<button type="button" class="fu-link" data-iv="${esc(iv.id)}">${esc(iv.ref)} →</button>`;
+ for(const {invoice:iv,balance,ignored,review,estimated} of window.hqBillingPlan?.()||[]){
+  if(ignored||review||balance<=0)continue;
+  const draft=iv.type==='eindfactuur',adv=draft?docs.find(x=>x.type==='voorschot'&&window.advFinal(x)?.id===iv.id):iv;
+  const mail=fuState(adv||iv),ready=!!iv.deliveryReady;
+  const amount=euros(balance),gross=euros(window.invTot({lines:[{q:1,p:balance}]}));
+  const buttons=estimated?`<button data-plan-edit="${esc(iv.id)}">Saldo nakijken</button>`:draft?
+   `<button data-invoice-edit="${esc(iv.id)}">Concept openen</button>`:`<button data-final-create="${esc(iv.id)}">Eindfactuur maken</button>`;
+  items.push(`<div class="fu-row"><div><div class="fu-name"><b>${docName(iv)}</b>${adv?window.hqLedger.paymentBadge(window.hqLedger.paymentState(adv)):''}</div>
+  <div class="fu-meta">${adv?'Voorschot':'Concept'} ${view(adv||iv)} · ${esc(mail.text)} ${fuLink(mail.mid)}</div>
+  <div class="fu-next"><strong>${estimated?'Saldo controleren':ready?'Project klaar':'Bij oplevering'}</strong> · ${draft?'Eindfactuur '+esc(iv.ref)+' afronden':'Eindfactuur maken'} en mailen</div></div>
+  <div class="fu-amount"><b>${estimated?'± ':''}${amount} excl. btw</b><small>${gross} incl. btw</small></div>
+  <div class="fu-actions">${buttons}${estimated?'':`<button data-fu-ready="${esc(iv.id)}" aria-pressed="${ready}">${ready?'Terug naar planning':'Project klaar'}</button>`}</div></div>`);
+ }
+ for(const rec of window.DATA.billingEvidence||[]){
+  if(!rec.deposit&&!rec.relatedId)continue;
+  const iv=docs.find(v=>v.id===rec.id&&v.ref===rec.ref);
+  if(!iv||rec.closed||!fuProof(iv)||iv.status==='geannuleerd')continue;
+  if(rec.deposit&&(iv.type!=='offerte'||iv.convertedInvoiceId||docs.some(i=>i.quoteId===iv.id||i.sourceOfferId===iv.id)))continue;
+  const isDeposit=!!rec.deposit;
+  items.push(`<div class="fu-row"><div><div class="fu-name"><b>${docName(iv)}</b>${view(iv)}</div>
+   <div class="fu-next">${isDeposit?'Voorschot ontvangen · verrekenen bij de eindafrekening':'Creditnota · controleer verzending en terugbetaling'}</div></div>
+   <div class="fu-amount"><b>${euros(isDeposit?rec.deposit/100:Math.abs(window.invTot(iv)))}</b><small>${isDeposit?'Ontvangst bevestigd':'Incl. btw'}</small></div>
+   <div class="fu-actions">${fuLink(rec.receiptId||rec.relatedId,'Bekijk mail')}<button data-fu-close="${esc(iv.id)}">Afhandelen</button></div></div>`);
+ }
+ return items.join('');
+}
+function fuSummary(rows){
+ const n=k=>rows.filter(r=>r.mail.key===k).length;
+ const check=rows.filter(r=>r.mail.key==='check'&&['openstaand','vervallen'].includes(r.status)).length;
+ const list=fuQueue();
+ return `<section class="pp-card fu-box"><div class="fu-head"><h2>Opvolging</h2><div>
+  <button data-filter="versturen">Te versturen <em>${n('send')}</em></button>
+  <button data-filter="verstuurd">Verstuurd <em>${n('sent')}</em></button>
+  <button data-filter="onbekend">Onbekend <em>${n('check')}</em></button></div></div>
+  ${check?`<button class="fu-watch" data-filter="nakijken">${check} onbetaald zonder verzendbewijs · Controleer eerst de verzending →</button>`:''}
+  ${list}</section>`;
+}
+window.HQBilling={detail:fuDetail,state:fuState,converted(iv){
+ const doc=window.DATA.invoices.find(x=>x.type!=='offerte'&&x.customerId===iv.customerId&&
+  (x.sourceOfferId===iv.id||x.quoteId===iv.id||x.id===iv.convertedInvoiceId)&&!['geannuleerd','void','cancelled','canceled'].includes(x.status));
+ if(!doc)return false;
+ window.toast('Al gefactureerd via '+doc.ref+'. Controleer dit document.');window.vInvoice(doc.id);return true;
+}};
+document.addEventListener('click',event=>{
+ const d=event.target.closest('button')?.dataset;
+ if(!d)return;
+ const id=d.fuCheck||d.fuClose||d.fuReady||d.fuMail;
+ if(!id||!allowed())return;
+ const iv=window.DATA.invoices.find(i=>i.id===id);if(!iv)return;
+ if(d.fuCheck)return fuCheck(iv);
+ if(d.fuMail)return window.mailInv(id);
+ if(d.fuClose){
+  const rec=fuProof(iv);
+  if(!rec||!window.confirm('Opvolging voor '+iv.ref+' afsluiten? De betaalstatus en de factuur blijven ongewijzigd.'))return;
+  rec.closed=true;
+ }else if(d.fuReady){
+  iv.deliveryReady=!iv.deliveryReady;
+ }
+ window.saveData();window.go(window.VIEW);window.MarleoAlerts?.check?.();
+});
+
+
 function ppBook(){
  if(!allowed())return false;
  const a=window.hqLedger().all,rows=[...a.rows],seen=new Set(rows.map(r=>r.id));
  const names=new Map((window.DATA.customers||[]).map(c=>[c.id,c.name]));
  for(const iv of window.DATA.invoices||[]){
   if(!iv||seen.has(iv.id)||['offerte','quote'].includes(iv.type))continue;
-  const status=['concept','draft'].includes(iv.status)?'concept':['geannuleerd','void','canceled','cancelled'].includes(iv.status)?'geannuleerd':'gepland';
-  rows.push({iv,id:iv.id,ref:iv.ref||'',customer:names.get(iv.customerId)||'—',date:iv.date||'',due:iv.due,status,total:window.invTot(iv),type:iv.type||'factuur'});
+  const status=window.hqLedger.paymentState(iv);
+  rows.push({iv,id:iv.id,ref:iv.ref||'',customer:names.get(iv.customerId)||'—',date:iv.date||'',due:iv.due,status,total:status==='controle'?null:window.invTot(iv),type:iv.type||'factuur'});
  }
  rows.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ for(const row of rows)row.mail=fuState(row.iv);
  const plan=window.plannedPanel?.()||'';
  const advances=new Set((window.openAdvances?.()||[]).map(v=>v.id));
  const card=(id,label,amount,n)=>`<button data-filter="${id}"><span>${label}<em>${n}</em></span><b>${euros(amount)}</b></button>`;
@@ -333,6 +589,7 @@ function ppBook(){
  <button class="btn subtle" data-offer>${pi('plus')} Offerte</button>
  <button class="btn" data-new onclick="mInvoice()">${pi('plus')} Nieuwe factuur</button></div></div>
  <div class="pp-totals">${card('openstaand','Openstaand',a.open,a.openCount)}${card('vervallen','Waarvan vervallen',a.overdue,a.overdueCount)}${card('betaald','Betaald',a.paid,a.paidCount)}</div>
+ ${fuSummary(rows)}
  ${plan?`<details class="pp-plan"><summary>Facturatieplanning ${pi('down')}</summary>${plan}</details>`:''}
  <section class="pp-card pp-list"><div class="pp-bookbar">
  <label class="pp-find">${pi('search')}<input type="search" aria-label="Zoek op nummer of klant" placeholder="Zoek op nummer of klant" id="invSearch" value="${esc(window.INVQ)}"></label>
@@ -340,10 +597,13 @@ function ppBook(){
  <div class="tabs pp-filters" id="pp-tabs"></div>
  <div id="pp-results"></div></section></div>`;
  const host=ppById('pp-book'),size=25,results=ppById('pp-results'),tabs=ppById('pp-tabs'),sort=ppById('pp-sort');
- const filters=['alle','openstaand','vervallen','betaald','concept','creditnota','gepland','geannuleerd','nulsaldo'].filter((id,i)=>i<4||rows.some(r=>r.status===id));
+ const filters=['alle','openstaand','vervallen','betaald','concept','creditnota','gepland','geannuleerd','nulsaldo','controle'].filter((id,i)=>i<4||rows.some(r=>r.status===id));
+ filters.splice(2,0,'versturen');
+ if(window.INVFILTER==='nakijken'||rows.some(r=>r.mail.key==='check'&&['openstaand','vervallen'].includes(r.status)))filters.push('nakijken');
+ filters.push('verstuurd','onbekend');
  if(!filters.includes(window.INVFILTER))window.INVFILTER='alle';
- if(window.INVFILTER==='openstaand'||window.INVFILTER==='vervallen')sort.value='due';
- const match=(r,f)=>f==='alle'||r.status===f||(f==='openstaand'&&r.status==='vervallen');
+ sort.value=ppSort||(['openstaand','vervallen'].includes(window.INVFILTER)?'due':'date');
+ const match=(r,f)=>f==='versturen'?r.mail.key==='send':f==='verstuurd'?r.mail.key==='sent':f==='onbekend'?r.mail.key==='check':f==='nakijken'?r.mail.key==='check'&&['openstaand','vervallen'].includes(r.status):f==='alle'||r.status===f||(f==='openstaand'&&r.status==='vervallen');
  const title=r=>({factuur:'Factuur',voorschot:'Voorschot',creditnota:'Creditnota',eindfactuur:'Eindfactuur'}[r.type]||'Factuur');
  function render(){
   const q=(window.INVQ||'').trim().toLocaleLowerCase('nl-BE');
@@ -357,12 +617,12 @@ function ppBook(){
   host.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===window.INVFILTER)));
   ppPage=Math.max(0,Math.min(ppPage,Math.ceil(list.length/size)-1));
   const begin=ppPage*size,end=Math.min(list.length,begin+size);
-  results.innerHTML=list.length?`<div class="pp-columns"><span>Klant / nummer</span><span>Datum</span><span>Vervalt</span><span>Status</span><span>Totaal</span><span></span></div>
+  results.innerHTML=list.length?`<div class="pp-columns"><span>Klant / nummer</span><span>Datum</span><span>Vervalt</span><span>Betaalstatus</span><span>Totaal</span><span></span></div>
    ${list.slice(begin,end).map((r,i)=>`<div class="pp-record">
    <button class="pp-entry" data-iv="${esc(r.id)}">
-   <span><b>${esc(r.customer)}</b><small>${title(r)} · ${esc(r.ref)}</small></span>
+   <span><b>${esc(r.customer)}</b><small>${title(r)} · ${esc(r.ref)}</small><small class="fu-status" data-mail="${r.mail.key}">${esc(r.mail.text)}</small></span>
    <span>${ppFull(r.date)}</span><span>${ppFull(r.due)}</span>${ppStatus(r)}
-   <strong>${euros(r.total)}</strong></button>
+   <strong>${r.total===null?'—':euros(r.total)}</strong></button>
    <button data-more="${i+begin}" aria-label="Acties voor ${esc(r.ref)}">•••</button></div>`).join('')}
    <div class="pp-foot"><span aria-live="polite">${begin+1}–${end} van ${list.length}</span><div class="pp-pager">
    <button data-pg="-1" aria-label="Vorige pagina" ${!begin?'disabled':''}>${pi('left')}</button>
@@ -370,15 +630,17 @@ function ppBook(){
   results.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>{
    const r=list[Number(b.dataset.more)];
    const actions=[['Bekijken',()=>window.vInvoice(r.id)],['Download PDF',()=>window.invPdf(r.id)],['Bewerken',()=>window.mInvoice(r.id)]];
+   if(['send','check','other'].includes(r.mail.key)||r.iv.mailChecked==='sent')actions.push(['Verzendstatus bijwerken',()=>fuCheck(r.iv)]);
+   if(['send','check'].includes(r.mail.key))actions.splice(1,0,['Mail voorbereiden',()=>window.mailInv(r.id)]);
    if(advances.has(r.id))actions.push(['Eindfactuur maken',()=>window.mFinal(r.iv.customerId,r.id)]);
    if(['betaald','openstaand','vervallen'].includes(r.status))actions.push(r.status==='betaald'?['Zet terug op openstaand',()=>window.unpayInv(r.id)]:['Markeer als betaald',()=>window.payInv(r.id)]);
    actions.push(['Verwijderen…',()=>window.delInv(r.id)]);
-   window.openM('Acties · '+esc(r.ref),'<div class="pp-options">'+actions.map(([label],i)=>`<button class="btn subtle" data-option="${i}">${label}</button>`).join('')+'</div>','');
+   window.openM('Acties · '+r.ref,'<div class="pp-options">'+actions.map(([label],i)=>`<button class="btn subtle" data-option="${i}">${label}</button>`).join('')+'</div>','');
    ppById('mBody').querySelectorAll('[data-option]').forEach(o=>o.onclick=()=>{window.closeM();actions[Number(o.dataset.option)][1]();});
   });
  }
  ppById('invSearch').oninput=e=>{window.INVQ=e.target.value;ppPage=0;render();};
- sort.onchange=()=>{ppPage=0;render();};
+ sort.onchange=()=>{ppSort=sort.value;ppPage=0;render();};
  host.onclick=e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
   const d=b.dataset;
@@ -387,8 +649,10 @@ function ppBook(){
   if(d.f||d.filter){
    window.INVFILTER=d.f||d.filter;
    if(d.filter){window.INVQ='';ppById('invSearch').value='';}
-   sort.value=['openstaand','vervallen'].includes(window.INVFILTER)?'due':'date';
+   ppSort=sort.value=['openstaand','vervallen'].includes(window.INVFILTER)?'due':'date';
    ppPage=0;render();
+   if(d.filter)host.querySelector('.pp-list').scrollIntoView({block:'start'});
+   tabs.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   }
   if(d.pg){ppPage+=Number(d.pg);render();tabs.scrollIntoView({block:'start'});}
  };
@@ -402,7 +666,7 @@ function syncCommunicationNav(){if(!allowed()||window.VIEW!=='campagnes'||docume
 new MutationObserver(syncCommunicationNav).observe(root(),{childList:true});
 const followDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'')?value.split('-').reverse().join('/'):(value||'Nog niet gepland');
 async function loadTeam(force=false){if(!allowed())return;if(teamPending)return teamPending;if(!force&&team&&Date.now()-lastTeam<25000)return team;
- teamPending=(async()=>{try{const r=await window.sb.functions.invoke('hq-team',{body:{action:'status'}});if(r.error||!r.data?.ok)throw Error('Agentstatus kon niet worden geladen.');team=r.data;lastTeam=Date.now();teamError='';return team;}catch(e){teamError=e.message;return team;}finally{teamPending=null;}})();return teamPending;}
+ teamPending=(async()=>{try{const r=await (window.MarleoAlerts?.team()??window.sb.functions.invoke('hq-team',{body:{action:'status'}}));if(r.error||!r.data?.ok)throw Error('Agentstatus kon niet worden geladen.');team=r.data;lastTeam=Date.now();teamError='';return team;}catch(e){teamError=e.message;return team;}finally{teamPending=null;}})();return teamPending;}
 function bindRoutes(container=root()){container.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>window.go(b.dataset.go));container.querySelectorAll('[data-deal]').forEach(b=>b.onclick=()=>window.vDeal(b.dataset.deal));container.querySelectorAll('[data-record]').forEach(b=>b.onclick=()=>window.MarleoAgents?.open(b.dataset.record));}
 function header(title,desc,action=''){return `<div class="st-topline"><span>${icon('home')} Marleo HQ <span>/</span> ${esc(title)}</span><span>${esc(new Date().toLocaleDateString('nl-BE',{timeZone:'Europe/Brussels',weekday:'long',day:'numeric',month:'long'}))}</span></div><header class="st-header"><div><span class="st-eyebrow">JOUW BEDRIJF. ÉÉN WERKPLEK.</span><h1>${esc(title)}</h1><p>${esc(desc)}</p></div><div class="st-actions">${action}</div></header>`;}
 const homeParts=new Map();
@@ -509,7 +773,7 @@ function dashboard(){
  const pending=ready?s.review.length:'—';
  homePart('home-summary',`<button data-go="agentcenter"><span>Wacht op jouw controle</span><strong>${pending}</strong><small>Concepten & agentresultaten →</small></button><button data-go="tasks"><span>Open taken</span><strong>${s.tasks.length}</strong><small>Bekijk je actielijst →</small></button><button data-go="pipeline"><span>Opvolging nodig</span><strong>${s.due.length}</strong><small>Vandaag of achterstallig →</small></button>`);
  const definitions=[['research','Onderzoeksagent','Controleert bedrijven en contactgegevens.','search'],['sales','Verkoopagent','Bereidt voorstellen en opvolging voor.','users'],['marketing','Marketingagent','Maakt campagneconcepten voor je doelgroep.','mail'],['triage','Postvakagent','Controleert mailmetadata en open taken.','task']];
- homePart('home-agent-grid',definitions.map(([id,label,desc,k])=>{const a=team?.agents?.find(a=>a.id===id);const status=!ready?(teamError?'Niet beschikbaar':'Status ophalen…'):!a?'Geen status':!a.enabled?'Gepauzeerd':a.status==='running'?'Aan het werk':a.status==='error'?'Controle nodig':'Gepland';return `<button class="home-agent" data-go="agentcenter"><span class="home-agent-icon">${icon(k)}</span><span class="home-agent-state ${a?.enabled&&a?.status==='running'?'working':a?.status==='error'?'attention':''}">${esc(status)}</span><h3>${label}</h3><p>${desc}</p><small>${a?.last_finished?'Laatste uitvoering '+stamp(a.last_finished):'Details & werkvoorraad bekijken →'}</small></button>`;}).join(''));
+ homePart('home-agent-grid',definitions.map(([id,label,desc,k])=>{const a=team?.agents?.find(a=>a.id===id);const status=teamError?'Status verouderd':!ready?'Status ophalen…':!a?'Geen status':!a.enabled?'Gepauzeerd':a.status==='running'?(Date.now()-Date.parse(a.last_started)<1800000?'Aan het werk':'Status verouderd'):a.status==='error'?'Controle nodig':a.next_run?'Gepland':a.last_finished?'Afgerond':'Wacht';return `<button class="home-agent" data-go="agentcenter"><span class="home-agent-icon">${icon(k)}</span><span class="home-agent-state ${status==='Aan het werk'?'working':a?.status==='error'?'attention':''}">${esc(status)}</span><h3>${label}</h3><p>${desc}</p><small>${a?.last_finished?'Laatste uitvoering '+stamp(a.last_finished):'Details & werkvoorraad bekijken →'}</small></button>`;}).join(''));
  homePart('home-status',teamError?`<span class="home-error">${esc(teamError)} Gebruik ‘Overzicht vernieuwen’ om opnieuw te proberen.</span>`:ready?`${s.review.length} resultaten wachten op je controle. Laatste statuscontrole: ${stamp(lastTeam)}.`:'De actuele agentstatus wordt opgehaald. Je kunt ondertussen gewoon verder werken.');
  const actions=[...(ready&&s.review.length?[{label:s.review.length+' agentresultaten controleren',hint:'Bekijk de inhoud voordat je goedkeurt',route:'agentcenter'}]:[]),...s.due.slice(0,3).map(d=>({label:d.naam||'Bedrijf opvolgen',hint:'Opvolging · '+followDate(d.follow),deal:d.id})),...s.tasks.filter(t=>!/^(emma|max)-/.test(t.key||"")).slice(0,4).map(t=>({label:t.title||t.text||'Open taak',hint:t.due?'Taak · '+followDate(t.due):'Nog geen datum',route:'tasks'}))].slice(0,5);
  homePart('home-actions',actions.map((x,i)=>`<button class="home-row" ${x.deal?'data-deal="'+esc(x.deal)+'"':'data-go="'+x.route+'"'}><span class="home-number">${i+1}</span><span><b>${esc(x.label)}</b><small>${esc(x.hint)}</small></span><span>→</span></button>`).join('')||'<p class="home-empty">Geen open opvolgingen of taken. Je kunt nieuwe taken toevoegen vanuit Taken & opvolging.</p>');
@@ -546,9 +810,21 @@ const previousGo=window.go;window.go=function(view){if(!allowed())return previou
 }else if(view==='webhub')webHub();else if(view==='pipeline')(renderSalesBoard(),prospectDesk());else if(view==='contactreports')renderContactReports();else if(view==='agentcenter')result=window.MarleoAgentCenter?.render();else if(view==='n8nimports')result=window.MarleoN8nImports?.render();else communication();}else result=previousGo.call(this,view);nav();return result;};
 // Keep refreshes quiet. Only the overview is redrawn; never a customer form or open dialog.
 setInterval(async()=>{if(!allowed()||document.hidden||!['studio','workbench'].includes(window.VIEW)||document.getElementById('mBackdrop')?.classList.contains('open'))return;await loadTeam();if(['studio','workbench'].includes(window.VIEW))dashboard();},30000);
+window.addEventListener('hq-alert-resume',async()=>{
+ if(!allowed()||document.hidden||!['studio','workbench'].includes(window.VIEW))return;
+ await loadTeam(true);
+ if(!ppById('mBackdrop')?.classList.contains('open'))dashboard();
+});
 let initialized=false;function boot(){if(!allowed())return;nav();if(!initialized){initialized=true;if(window.VIEW!=='dashboard'&&window.VIEW!=='controlcenter')return;const wanted=new URLSearchParams(location.search).get('view');if(['studio','workbench','home','pipeline','webhub','communication','invoices','reports','quotes','customers','tasks','agenda','expenses','monitor','websites','agentcenter','goals','settings'].includes(wanted))window.go(wanted==='home'?'studio':wanted);else if(!wanted&&['dashboard','controlcenter','studio'].includes(window.VIEW))window.go('studio');}}
 if(document.getElementById('appView')?.classList.contains('active'))queueMicrotask(boot);else{const entry=new MutationObserver(()=>{if(document.getElementById('appView')?.classList.contains('active')){entry.disconnect();boot();}});entry.observe(document.getElementById('appView'),{attributes:true,attributeFilter:['class']});}
-window.MarleoStudio={refreshShell:nav,handles:v=>['studio','workbench','communication','pipeline','webhub','contactreports','agentcenter','n8nimports'].includes(v),render:v=>{if(['agentcenter','n8nimports'].includes(v)){window.VIEW=v;const result=v==='agentcenter'?window.MarleoAgentCenter?.render():window.MarleoN8nImports?.render();nav();return result;}window.VIEW=v;['studio','workbench'].includes(v)?dashboard():v==='webhub'?webHub():v==='pipeline'?(renderSalesBoard(),prospectDesk()):v==='contactreports'?renderContactReports():communication();nav();},openMail,refresh:()=>loadTeam(true),briefHTML};
+window.MarleoStudio={
+ renderStats(){if(!allowed()||!ppReport())return false;ppHome();return true;},
+ state:()=>({ppPeriod,ppOffset,ppTab,ppPage,sort:ppById('pp-sort')?.value||ppSort,ppMetric,detail:ppDetail,ppSlice}),
+ restore:s=>{
+  if(!s)return;
+  ({ppPeriod,ppOffset,ppTab,ppPage,sort:ppSort,ppMetric,detail:ppDetail,ppSlice}=s);
+ },
+ refreshShell:nav,handles:v=>['studio','workbench','communication','pipeline','webhub','contactreports','agentcenter','n8nimports'].includes(v),render:v=>{if(['agentcenter','n8nimports'].includes(v)){window.VIEW=v;const result=v==='agentcenter'?window.MarleoAgentCenter?.render():window.MarleoN8nImports?.render();nav();return result;}window.VIEW=v;['studio','workbench'].includes(v)?dashboard():v==='webhub'?webHub():v==='pipeline'?(renderSalesBoard(),prospectDesk()):v==='contactreports'?renderContactReports():communication();nav();},openMail,refresh:()=>loadTeam(true),briefHTML};
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.getElementById('sidebar')?.classList.remove('open');document.getElementById('brand-more')?.setAttribute('aria-expanded','false');}});
 const healthWatch=new MutationObserver(()=>{const label=document.getElementById('st-system-health'),strip=document.getElementById('hq-health-strip');if(label&&strip){const text=strip.textContent.split(' · ')[0]||'Systeemstatus';if(label.textContent!==text)label.textContent=text;}});healthWatch.observe(root(),{childList:true,subtree:true,characterData:true});
@@ -571,11 +847,16 @@ function revealWorkspace(element,drawer=false){
 let restoreFrame=0;
 const motionGo=window.go;
 window.go=function(view){
- if(allowed()&&(view==='home'||view==='dashboard'))view='studio';
+ if(allowed()&&(view==='home'||view==='dashboard')){view='studio';arguments[0]=view;}
+ if(window.MarleoNavigation?.restoring?.()){cancelAnimationFrame(restoreFrame);return motionGo.apply(this,arguments);}
  cancelAnimationFrame(restoreFrame);
  const previous=window.VIEW,area=root(),position=previous!==view?null:{x:scrollX,y:scrollY,top:area?.scrollTop||0,left:document.getElementById('sb-results')?.scrollLeft||0,resultsTop:document.getElementById('sb-results')?.scrollTop||0,lanes:[...document.querySelectorAll('.sb-lane')].map(e=>[e.dataset.phase,e.querySelector('.sb-cards')?.scrollTop||0])};
- if(allowed()&&previous!==view)window.MarleoNavigation?.capture();
+ if(allowed()&&previous!==view){
+  window.MarleoNavigation?.capture();
+  ppDetail='';ppSlice=0;
+ }
  const result=motionGo.apply(this,arguments);
+ if(allowed()&&ppReport()&&!ppById('paper'))ppHome();
  if(allowed()){
   if(previous!==window.VIEW){root()?.scrollTo({top:0,left:0,behavior:'instant'});window.scrollTo({top:0,left:0,behavior:'instant'});window.MarleoNavigation?.record();revealWorkspace(root());}
   else if(position) restoreFrame=requestAnimationFrame(()=>{if(previous!==window.VIEW)return;window.scrollTo({left:position.x,top:position.y,behavior:'instant'});if(root())root().scrollTop=position.top;const board=document.getElementById('sb-results');if(board){board.scrollLeft=position.left;board.scrollTop=position.resultsTop;}if(position.lanes.length){

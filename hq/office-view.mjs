@@ -1,10 +1,11 @@
+import {specialists} from './specialists.mjs?v=20261222-h10';
 import {priorities} from './worklist.mjs?v=20261222-h10';
 import {floors,typeset,floorCss} from './office-floors.mjs?v=20261222-office24';
-import {prepareWork} from './office-work.mjs?v=20261222-office24';
+
 import {loungeCss} from './office-lounge.mjs?v=20261222-office24';
-import {actionQueue} from './office-actions.mjs?v=20261222-office24';
-import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261222-h10';
-import {names,stations,statusRows} from './office-status.mjs?v=20261222-h10';
+import {actionQueue} from './office-actions.mjs?v=20261228-live3-d186a087cb';
+import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261228-live3-d186a087cb';
+import {names,stations,statusRows} from './office-status.mjs?v=20261228-live3-d186a087cb';
 const stamp=t=>Date.parse(t)?new Intl.DateTimeFormat('nl-BE',{timeZone:'Europe/Brussels',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(t)):'—';
 const txt=(n,v)=>{if(n.textContent!==v)n.textContent=v};
 const styles=`
@@ -55,9 +56,10 @@ export function showOffice(page,client,owner,refresh){
 .shell button:focus-visible{outline:2px solid #fb4175;outline-offset:1px}
 .shell #floors button.working:after,.shell #connection::before{color:#f65b49!important}
 .shell #scene{background:#f4f4f4}
+@container(max-width:480px){#tools{display:flex!important;flex-wrap:wrap!important}}
 
 </style><section class="shell" aria-label="Marleo-kantoor">
- <div class="top"><div class="tabs"><b>Marleo HQ · 3D</b><span id="counts"></span></div><div class="tabs"><span id="connection"></span><button id="walk-in" style="background:#ff986e;color:#201727">Wandelen</button><button id="jump">Acties</button><button id="motion"></button></div></div>
+ <div class="top"><div class="tabs"><b>Agentoverzicht</b><span id="counts"></span></div><div class="tabs"><span id="connection"></span><button id="walk-in" style="background:#ff986e;color:#201727">Wandelen</button><button id="jump">Acties</button><button id="motion"></button></div></div>
  <div id="summary"></div><div id="busy" aria-live="polite"></div><div id="floors" role="group" aria-label="Afdelingen"></div><div class="layout">${mapMarkup}
  <aside id="inspect"><div class="line"><b id="name"></b><span class="status"></span></div>
  <div id="desc"></div><div id="runtime"></div><div id="task" aria-live="polite"></div><div id="error"></div><div id="schedule"></div><div id="report"></div>
@@ -69,15 +71,8 @@ export function showOffice(page,client,owner,refresh){
  let state={jobs:[]},chosen=null,floor=3,extraSeq=0,channel,live=false,timer,disposed=false,syncAt=0,jobSeq=0;
  const queue=actionQueue(shadow,client,owner,extra);
  let watchTimer;
- let local=prepareWork(window.DATA);
- function arrange(){
-  const localIds=local.agents.filter(a=>!state.extra?.some(x=>x.id===a.id&&x.status!=='waiting')).map(a=>a.id);
-  const localItems=local.actions.filter(a=>localIds.includes(a.agent)).map(a=>{
-   try{return {...a,resolved:localStorage.getItem('hq-done-'+owner+a.id)==='1'}}catch{return a}
-  });
-  return {...state,extra:[...local.agents.filter(a=>localIds.includes(a.id)),...(state.extra||[])],
-   actions:[...(state.actions||[]),...localItems].sort((a,b)=>a.priority-b.priority)};
- }
+ // Only signed-in cloud records can attest to an execution. Local tasks
+ // and invoices remain available in the handover and action list.
  let motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
  function showMotion(){ $('.shell').classList.toggle('still',!motion);txt($('#motion'),motion?'Animatie uit':'Animatie aan') }
  const map=mountMap(shadow,choose,()=>{floor=3;paint()});
@@ -94,7 +89,7 @@ export function showOffice(page,client,owner,refresh){
   if(enter.disabled||!currentRows)return;
   enter.disabled=true;enter.textContent='Kantoor openen…';
   try{
-   const {walk}=await import('./office-walk.mjs?v=20261222-h10');
+   const {walk}=await import('./office-walk.mjs?v=20261228-live3-d186a087cb');
    if(disposed||!host.isConnected)return;
    walkHost=document.createElement('div');
    walkHost.style.cssText='position:fixed;inset:0;z-index:2147483640;background:#0b1528';
@@ -102,7 +97,7 @@ export function showOffice(page,client,owner,refresh){
    walkHost.setAttribute('aria-label','Door Marleo HQ wandelen');
    document.body.append(walkHost);
    if(!new URL(location.href).searchParams.has("walk"))map.paint(currentRows,selectedRow.id,floor,false);
-   roaming=walk(walkHost,currentRows,'Marleo HQ · Agenten',leaveWalk,choose,state.extra);
+   roaming=walk(walkHost,currentRows,'Marleo HQ · Agenten',leaveWalk,choose,state.extra||[]);
    enter.textContent='Wandelen';
    const currentUrl=new URL(location.href);
    if(currentUrl.searchParams.has('walk')){
@@ -171,9 +166,46 @@ export function showOffice(page,client,owner,refresh){
   if(box){box.hidden=false;box.open=true}
   (box||legacyQueue).scrollIntoView({block:'center'});
  };
+ // All registered checks are visible without loading the 3D walk.
+ const register=document.createElement('details');
+ register.id='ac-register';register.className='ac-card';
+ register.innerHTML='<summary>Agentstatus ophalen…</summary><div class="ac-live-list"></div>';
+ host.after(register);
+ function registry(rows,watches){
+  const checks=watches.map(a=>{
+   const due=a.next_run&&Date.now()-Date.parse(a.next_run)>300000;
+   const running=a.status==='running',stuck=running&&!(Date.now()-Date.parse(a.last_started)<1800000);
+   const stale=state.offline||state.extraError||stuck||(a.status==='done'&&due);
+   return {id:a.id,name:specialists.find(x=>x[0]===a.id)?.slice(1,3).join(' · ')||a.id,detail:a.step,last:a.last_finished,next:a.next_run,
+    state:stale?'stale':a.status==='done'&&!Date.parse(a.last_finished)?'unknown':a.status};
+  });
+  const items=[...rows,...checks],list=register.lastChild;
+  const key=JSON.stringify(items.map(r=>[r.id,r.detail,r.state,r.last,r.next]));
+  if(key===register.dataset.key)return;
+  register.dataset.key=key;
+  const trouble=items.filter(r=>['error','stale'].includes(r.state)).length;
+  register.firstChild.textContent='Alle agents en controles ('+items.length+')'+(trouble?' · '+trouble+' na te kijken':'');
+  const opened=new Set([...list.children].filter(x=>x.open).map(x=>x.dataset.watch));
+  list.replaceChildren();
+  const rank={running:1,error:2,stale:3,queued:4};
+  for(const item of items.sort((a,b)=>(rank[a.state]||5)-(rank[b.state]||5))){
+   const entry=document.createElement('details'),head=document.createElement('summary');
+   const name=document.createElement('b'),status=document.createElement('span'),when=document.createElement('small');
+   name.textContent=item.name;status.textContent=names[item.state]||names.unknown;
+   when.textContent=stamp(item.last);head.append(name,status,when);
+   const detail=document.createElement('p');
+   detail.textContent=[item.detail,item.last?'Laatste uitvoering '+stamp(item.last):'',item.next?'Volgende uitvoering '+stamp(item.next):''].filter(Boolean).join(' · ');
+   entry.dataset.watch=item.id;entry.open=opened.has(item.id);entry.append(head,detail);
+   if(item.index!==undefined){
+    const show=document.createElement('button');show.className='btn subtle';show.textContent='Open agent';
+    show.onclick=()=>choose(item.id);entry.append(show);
+   }
+   list.append(entry);
+  }
+ }
  function paint(){
   if(disposed||!page.isConnected)return;
-  const combined=arrange();
+  const combined=state;
   const rows=statusRows(combined);
   for(const row of rows){
    const work=row.index>=7?(combined.actions||[]).filter(a=>!a.resolved&&a.agent===row.id)
@@ -184,7 +216,7 @@ export function showOffice(page,client,owner,refresh){
   const busy=rows.filter(r=>r.state==='running');
   const current=rows.find(r=>r.id===chosen)||rows[12];
   typeset(floor,rows,shadow,choose,i=>{floor=i;chosen=stations[floors[i]?.rooms[0]??12][0];paint();map.focusFloor()});
-  currentRows=rows;roaming?.update(rows,state.extra);
+  currentRows=rows;roaming?.update(rows,state.extra||[]);
   if(!roaming)map.paint(rows,current.id,floor,motion);
   queue.render(combined);
   const bar=$('#busy');
@@ -211,7 +243,10 @@ export function showOffice(page,client,owner,refresh){
   $('#detail').hidden=current.index>=7;
   $('#detail').onclick=()=>{const el=page.querySelectorAll('.ac-station')[current.index];if(el){el.open=true;el.scrollIntoView({block:'center'});el.querySelector('summary').focus({preventScroll:true})}};
   $('#work').dataset.agent=current.id;
-  txt($('#counts'),rows.length+' op de kaart · '+(rows.length+(combined.extra||[]).filter(a=>a.id.startsWith('watch-')).length)+' in 3D · '+busy.length+' bezig');
+  const watches=(combined.extra||[]).filter(a=>a.id.startsWith('watch-'));
+  registry(rows,watches);
+  const activeWatches=watches.filter(a=>a.status==='running'&&Date.now()-Date.parse(a.last_started)<1800000&&!state.offline&&!state.extraError);
+  txt($('#counts'),rows.length+' op de kaart · '+watches.length+' controles · '+(busy.length+activeWatches.length)+' bezig');
   const connection=$('#connection'),ok=live&&!state.offline&&!state.teamError&&!state.contactError&&!state.jobError&&!state.extraError&&!!syncAt;
   connection.dataset.ok=ok;
   txt(connection,state.offline?'Offline':!syncAt?'Verbinden…':state.teamError||state.contactError||state.jobError||state.extraError?'Deels beschikbaar':ok?'Live':'Elke 30 sec.');
@@ -224,7 +259,7 @@ export function showOffice(page,client,owner,refresh){
   txt($('#error'),current.error);
   const report=$('#report'),copy=$('#copy'),link=$('#link');
   report.hidden=!current.report;txt(report,current.report||'');
-  txt($('#schedule'),current.cadence?('Elke '+(current.cadence===1?'minuut':current.cadence%60===0?current.cadence/60+' uur':current.cadence+' minuten')+' · '+current.checks+' controles'):['reply','inbox'].includes(current.id)?'Elk uur via Gmail':'');
+  txt($('#schedule'),current.cadence?('Elke '+(current.cadence===1?'minuut':current.cadence%60===0?current.cadence/60+' uur':current.cadence+' minuten')+' · '+Number(current.checks||0)+' controles'):['reply','inbox'].includes(current.id)?'Via de gekoppelde automatisering':'');
   $('#google').hidden=current.id!=='calendar';
   $('#review').hidden=current.id!=='ceo';
   $('#review').onclick=()=>{const q=page.querySelector('#ac-team-queue');if(q){q.open=true;q.scrollIntoView({block:'start'});q.querySelector('[data-filter=todo]')?.click()}};
@@ -250,27 +285,33 @@ export function showOffice(page,client,owner,refresh){
  }
  function update(data){
   if(disposed)return;
-  Object.assign(state,data);syncAt=Date.now();paint();
+  Object.assign(state,data);
+  if(data.extra||data.team||data.runs||data.jobs)syncAt=Date.now();
+  if(data.extra||data.actions||data.extraError)window.MarleoAlerts?.officeUpdate(data);
+  paint();page.tryTarget?.();
  }
  async function extra(){
   const seq=++extraSeq;
   try{
-   const [agents,actions]=await Promise.all([
+   const [agents,actions]=await window.MarleoAlerts.timeout(Promise.all([
     client.from('hq_office_agents').select('id,status,step,last_started,last_finished,next_run,report,cadence_minutes,checks').eq('user_id',owner),
     client.from('hq_office_actions').select('id,agent,title,body,priority,gmail_id,resolved,created_at').eq('user_id',owner).order('resolved').order('priority').order('created_at',{ascending:false}).limit(1000)
-   ]);
-   if(agents.error||actions.error)throw Error();
-   if(seq===extraSeq)update({extra:agents.data,actions:actions.data,extraError:false})
+   ]));
+   if(seq!==extraSeq)return;
+   const data={extraError:!!(agents.error||actions.error)};
+   if(!agents.error&&agents.data)data.extra=agents.data.filter(window.MarleoAlerts.real);
+   if(!actions.error&&actions.data)data.actions=actions.data.filter(window.MarleoAlerts.real);
+   update(data);
   }catch{if(seq===extraSeq)update({extraError:true})}
  }
  async function jobs(){
-  local=prepareWork(window.DATA);
+
   extra();
   const seq=++jobSeq;
   try{
-   const r=await client.from('hq_agent_jobs').select('id,kind,status,step,started_at,updated_at,finished_at,error').eq('user_id',owner).order('updated_at',{ascending:false}).limit(30);
+   const r=await window.MarleoAlerts.timeout(client.from('hq_agent_jobs').select('id,kind,status,step,started_at,updated_at,finished_at,error').eq('user_id',owner).order('updated_at',{ascending:false}).limit(30));
    if(r.error)throw r.error;
-   if(seq===jobSeq)update({jobs:r.data,jobError:false});
+   if(seq===jobSeq)update({jobs:r.data.filter(window.MarleoAlerts.real),jobError:false});
   }catch{if(seq===jobSeq)update({jobError:true})}
  }
  function reconcile(){
@@ -278,7 +319,7 @@ export function showOffice(page,client,owner,refresh){
   timer=setTimeout(()=>{if(!disposed&&!document.hidden)refresh()},850);
  }
  function change(table,row){
-  if(disposed||row.user_id!==owner)return;
+  if(disposed||row.user_id!==owner||!window.MarleoAlerts.real(row))return;
   if(table==='hq_office_agents'&&row.id?.startsWith('watch-')){
    // One snapshot for all checks in this transaction.
    clearTimeout(watchTimer);watchTimer=setTimeout(()=>{if(!disposed)extra()},350);return
@@ -311,7 +352,7 @@ export function showOffice(page,client,owner,refresh){
  }
  function visibility(){
   state.offline=!navigator.onLine;paint();
-  if(!disposed&&!document.hidden&&!state.offline)refresh();
+
  }
  function dispose(){
   if(disposed)return;disposed=true;roaming?.dispose();clearInterval(ticker);close();clearTimeout(timer);clearTimeout(watchTimer);map.dispose();observer.disconnect();
@@ -324,7 +365,8 @@ export function showOffice(page,client,owner,refresh){
  document.addEventListener('visibilitychange',visibility);
  window.addEventListener('online',visibility);window.addEventListener('offline',visibility);
  state.offline=!navigator.onLine;paint();connect();
- page.office={update,jobs};
+ page.office={update,jobs,choose,openAction:(id,agent)=>state.actions&&queue.open('open',agent,id)};
+ page.tryTarget?.();
  const url=new URL(location.href);
  if(url.searchParams.get('view')==='agentcenter'&&url.searchParams.get('walk')==='1'){
   requestAnimationFrame(()=>{if(!disposed&&host.isConnected)enter.click()});

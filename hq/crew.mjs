@@ -2,7 +2,7 @@ import {annex,specialists,expand} from './specialists.mjs?v=20261222-h10';
 import * as T from './vendor/three.module.min.js';
 import {lifts} from './tower.mjs?v=20261222-h10';
 import {desks} from './office-world.mjs?v=20261222-xl2';
-import {names} from './office-status.mjs?v=20261222-h10';
+import {names} from './office-status.mjs?v=20261228-live3-d186a087cb';
 import {stationFor} from './suites.mjs?v=20261222-h10';
 const assigned=desks.map(stationFor).concat(annex);
 export function crew(root,select){

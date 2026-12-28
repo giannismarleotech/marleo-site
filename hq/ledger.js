@@ -30,6 +30,32 @@
       month, size: n === 1 ? end.getUTCDate() : n};
   }
 
+  // Use the same rule for totals, individual invoice views and customer records.
+  // A sent e-mail never establishes a payment.
+  function issuedState(iv, gross, due, today) {
+    return iv.type === 'creditnota' ? 'creditnota' : iv.status === 'betaald' ? 'betaald'
+      : gross <= 0 ? 'nulsaldo' : due && due < today ? 'vervallen' : 'openstaand';
+  }
+  function paymentState(iv, today = dateBE.format(new Date())) {
+    if (!iv) return 'controle';
+    if (iv.type === 'offerte' || iv.type === 'quote') return 'offerte';
+    if (iv.status === 'concept' || iv.status === 'draft') return 'concept';
+    if (excluded.has(iv.status)) return 'geannuleerd';
+    if (date(iv.date) > today) return 'gepland';
+    if (!Array.isArray(iv.lines) || iv.lines.some(l => !l)) return 'controle';
+    const gross = invTot(iv);
+    if (!Number.isSafeInteger(cents(invSub(iv))) || !Number.isSafeInteger(cents(gross))) return 'controle';
+    return issuedState(iv, gross, date(iv.due), today);
+  }
+  const paymentLabels = {betaald:'Betaald',openstaand:'Onbetaald',vervallen:'Vervallen',
+    concept:'Concept',creditnota:'Creditnota',geannuleerd:'Geannuleerd',gepland:'Gepland',
+    nulsaldo:'Nulsaldo',controle:'Controle',offerte:'Offerte'};
+  function paymentBadge(state) {
+    if (typeof state !== 'string' || !Object.hasOwn(paymentLabels,state)) state = 'controle';
+    const hint = state === 'vervallen' ? ' title="Onbetaald en vervallen" aria-label="Onbetaald en vervallen"' : '';
+    return '<span class="pp-pill pp-payment" data-state="'+state+'"'+hint+'>'+paymentLabels[state]+'</span>';
+  }
+
   // Keep the PDF's exact line, discount and VAT rounding. A final invoice
   // already contains just the remainder in its lines, never add project.total.
   function issued(data = DATA, today = dateBE.format(new Date())) {
@@ -42,8 +68,7 @@
       const sub = invSub(iv), gross = invTot(iv);
       if (!Number.isSafeInteger(cents(sub)) || !Number.isSafeInteger(cents(gross))) continue;
       const credit = iv.type === 'creditnota';
-      const status = credit ? 'creditnota' : iv.status === 'betaald' ? 'betaald'
-        : gross <= 0 ? 'nulsaldo' : due && due < today ? 'vervallen' : 'openstaand';
+      const status = issuedState(iv, gross, due, today);
       rows.push({iv, id: iv.id, ref: iv.ref || '', customer: names.get(iv.customerId) || '—',
         date: day, due, paidDate: date(iv.paidDate), type: iv.type || 'factuur', status,
         net: cents(credit ? -Math.abs(sub) : sub) / 100, total: credit ? -Math.abs(gross) : gross});
@@ -108,6 +133,8 @@
   }
   // Share the same rules across the existing report and customer screens.
   hqLedger.issued = issued;
+  hqLedger.paymentState = paymentState;
+  hqLedger.paymentBadge = paymentBadge;
   hqLedger.summary = summary;
   hqLedger.totals = function (data = DATA) {
     const all = summary(issued(data));
@@ -115,5 +142,91 @@
     return {inv:all.gross, paid:all.paid, open:all.open, overdue:all.overdue,
       cntOpen:all.openCount, cntOverdue:all.overdueCount, exp};
   };
+  // One source of dates and cent-level amounts for overview, chart, reports
+  // and every detail row. Never substitute issue date for a missing payment date.
+  function insights(period='year',offset=0,data=DATA,now=new Date()) {
+    const ledger=hqLedger(period,offset,data,now);
+    const {today,all,start,end,trend}=ledger, prev=bounds(period,offset-1,today);
+    const month=Number(start.slice(5,7))-1, daily=period==='month';
+    const ix=(d,first)=>daily?Number(d.slice(8,10))-1:Number(d.slice(5,7))-1-first;
+    const valid=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&d<=today;
+    const names=new Map((data.customers||[]).filter(Boolean).map(c=>[c.id,c.name]));
+    const out={},invoices=(data.invoices||[]).filter(Boolean);
+    const linked=new Set(invoices.flatMap(i=>[i.quoteId,i.sourceOfferId]).filter(Boolean));
+    const series=(key,label,unit,note)=>{
+      out[key]={key,label,unit,note,current:[],prior:[],total:0,previous:0,trend:trend.map(r=>({...r,value:0,previous:0}))};
+    };
+    series('revenue','Omzet','excl. btw','Op factuurdatum, na aftrek van creditnota’s.');
+    series('billed','Gefactureerd','incl. btw','Facturen min creditnota’s op factuurdatum. Concepten tellen niet mee.');
+    series('received','Ontvangen','incl. btw','Betaalde facturen op betaaldatum, ook als de factuur ouder is.');
+    series('offers','Offertewaarde','excl. btw','Op offertedatum. Concepten, afgewezen, geannuleerde, als vervallen gemarkeerde en omgezette offertes tellen niet mee.');
+    series('cost','Uitgaven','excl. btw','Geregistreerde uitgaven op uitgavedatum.');
+    series('result','Resultaat','excl. btw','Omzet min de geregistreerde uitgaven, vóór belastingen. Alleen ingevoerde kosten tellen mee.');
+    series('vat','Btw op verkoop','btw','Btw op uitgaande facturen min die op creditnota’s. Inkoop-btw is hier nog niet afgetrokken.');
+    series('credits','Creditnota’s','excl. btw','Deze bedragen zijn al van de omzet afgetrokken.');
+    series('open','Openstaand','incl. btw','Nu onbetaald, gegroepeerd op factuurdatum, inclusief vervallen facturen.');
+    series('late','Vervallen','incl. btw','Nog open na de vervaldatum, gegroepeerd op factuurdatum.');
+    series('paid','Betaald','incl. btw','Betaalde facturen gegroepeerd op factuurdatum.');
+    series('customers','Klanten','met factuur','Unieke klanten met een uitgereikte factuur. De bedragen zijn hun omzet in deze periode, exclusief btw.');
+    function add(key,row,amount,day=row.date,kind='invoice'){
+      if(!valid(day)||day<prev.start||day>end||!Number.isSafeInteger(amount))return;
+      const m=out[key], current=day>=start, bucket=ix(day,current?month:prev.month);
+      if(bucket<0||bucket>=(current?trend.length:prev.size))return;
+      const arr=current?m.current:m.prior;
+      arr.push({row,amount:amount/100,day,kind,bucket});
+      m[current?'total':'previous']+=amount;
+      // Months can differ in length. Keep extra dates in the comparison total.
+      if(m.trend[bucket])m.trend[bucket][current?'value':'previous']+=amount;
+    }
+    let missing=0;
+    for(const r of all.rows){
+      const net=cents(r.net),gross=cents(r.total);
+      add('revenue',r,net);add('billed',r,gross);add('result',r,net);
+      add('vat',r,gross-net);
+      if(r.status==='creditnota')add('credits',r,net);
+      else if(r.status==='betaald'){
+        add('paid',r,gross);
+        if(valid(r.paidDate))add('received',r,gross,r.paidDate);
+        else missing++;
+      }else if(gross>0){add('open',r,gross);if(r.status==='vervallen')add('late',r,gross);}
+    }
+    if(missing)out.received.note+=' Zonder geldige betaaldatum over alle jaren: '+missing+'.';
+    for(const iv of invoices){
+      if(iv.type!=='offerte'||!Array.isArray(iv.lines)||iv.lines.some(l=>!l)||iv.convertedInvoiceId||linked.has(iv.id)||excluded.has(iv.status)||
+         ['geweigerd','afgewezen','vervallen','rejected','declined','omgezet'].includes(iv.status))continue;
+      add('offers',{id:iv.id,ref:iv.ref,customer:names.get(iv.customerId)||'—',status:iv.signed?'getekend':iv.status},cents(invSub(iv)),date(iv.date),'quote');
+    }
+    for(const e of data.expenses||[]){
+      if(!e)continue;
+      const amount=cents(Number(e.amount)),row={id:e.id,customer:e.supplier||'Uitgave',ref:e.desc||e.cat||e.category||'Uitgave'};
+      add('cost',row,amount,date(e.date),'expense');add('result',row,-amount,date(e.date),'expense');
+    }
+    for(const m of Object.values(out)){
+      for(const rows of [m.current,m.prior])rows.sort((a,b)=>a.day===b.day?0:a.day>b.day?-1:1);
+      m.total/=100;m.previous/=100;
+      for(const r of m.trend){r.value/=100;r.previous/=100;}
+    }
+    for(const part of ['current','prior']){
+      const groups=new Map(), tag=part==='current'?'value':'previous';
+      for(const entry of out.revenue[part]){
+        const {row,amount,bucket}=entry,id=row.iv.customerId;
+        if(!id||!names.has(id))continue;
+        if(!groups.has(id))groups.set(id,{id,net:0,periods:new Set(),count:0});
+        const g=groups.get(id);g.net+=cents(amount);
+        if(row.status!=='creditnota'){g.periods.add(bucket);g.count++;}
+      }
+      const c=out.customers;
+      for(const {id,count,net,periods} of groups.values()){
+        if(!count)continue;
+        c[part].push({kind:'customer',row:{id,customer:names.get(id),ref:count+(count===1?' factuur':' facturen')},amount:net/100});
+        for(const i of periods)if(c.trend[i])c.trend[i][tag]++;
+      }
+      c[part].sort((a,b)=>b.amount-a.amount);
+      c[part==='current'?'total':'previous']=c[part].length;
+    }
+    return {...ledger,metrics:out};
+  }
+  hqLedger.insights=insights;
+
   globalThis.hqLedger = hqLedger;
 })();

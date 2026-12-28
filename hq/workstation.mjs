@@ -1,4 +1,4 @@
-import {names} from './office-status.mjs?v=20261222-h10';
+import {names} from './office-status.mjs?v=20261228-live3-d186a087cb';
 const fmt=new Intl.DateTimeFormat('nl-BE',{timeZone:'Europe/Brussels',hour:'2-digit',minute:'2-digit'});
 const when=v=>Number.isFinite(Date.parse(v))?fmt.format(Date.parse(v)):'—';
 const tabs=['Overzicht','Verslag','Acties'];

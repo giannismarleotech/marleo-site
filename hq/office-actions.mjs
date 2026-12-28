@@ -4,8 +4,8 @@ export function actionQueue(shadow,client,owner,refresh){
  const tabs=el('div'),items=el('div'),more=el('button','Meer tonen'),note=el('small');
  host.append(el('h3','Jouw actielijst'),tabs,items,more,note);
  let current='open',limit=6,groups={},key='';
- function open(filter='open',agent){
-  current=filter;limit=6;draw();if(agent){const i=groups.open?.findIndex(x=>x.agent===agent);if(i>=0){limit=Math.max(i+1,6);draw();items.children[i].open=true;items.children[i].scrollIntoView({block:"center"});return}}host.scrollIntoView({block:'start'});
+ function open(filter='open',agent,id){
+  current=filter;limit=6;draw();if(agent||id){const i=groups.open?.findIndex(x=>id?x.id===id:x.agent===agent);if(i>=0){limit=Math.max(i+1,6);draw();items.children[i].open=true;items.children[i].querySelector("summary").focus({preventScroll:true});items.children[i].scrollIntoView({block:"center"});return true}}host.scrollIntoView({block:'start'});
  }
  jump.onclick=()=>open();more.onclick=()=>{limit+=12;draw()};
  function draw(){
@@ -15,7 +15,7 @@ export function actionQueue(shadow,client,owner,refresh){
    const btn=el('button',title+' · '+(groups[id]?.length||0));btn.setAttribute('aria-pressed',String(current===id));btn.onclick=()=>open(id);tabs.append(btn)
   }
   for(const a of list.slice(0,limit)){
-   const d=el('details'),s=el('summary');
+   const d=el('details'),s=el('summary');if(a.id)d.dataset.entry=a.id;
    s.append(el('b',a.badge||({1:'Dringend',2:'Actie',3:'Idee'})[a.priority]),document.createTextNode(a.title||'Taak'));
    d.append(s,el('p',a.body||'Open het dossier voor meer informatie.'));
    if(a.show){const b=el('button','Open in HQ');b.onclick=a.show;d.append(b)}
@@ -49,12 +49,12 @@ export function actionQueue(shadow,client,owner,refresh){
   const next=JSON.stringify([data.actions,data.extraError,window.DATA?.tasks?.map(t=>[t.id,t.done,t.title,t.due]),window.DATA?.invoices?.map(i=>[i.id,i.status])]);
   if(next===key)return;key=next;
   const actions=data.actions||[],tasks=(window.DATA?.tasks||[]).filter(t=>!t.done).sort((a,b)=>Number(b.prio==='hoog')-Number(a.prio==='hoog')||String(a.due||'9999').localeCompare(b.due||'9999'));
-  const bills=(window.DATA?.invoices||[]).filter(x=>x.status==='openstaand');
-  const task=t=>({title:t.title,body:t.desc,badge:[t.prio==='hoog'?'Hoog':'',t.due].filter(Boolean).join(' · ')||'Open',show:()=>window.mTaskEdit?.(t.id)});
-  const bill=i=>({title:[i.type,i.ref].filter(Boolean).join(' · '),badge:i.due||'Open',show:()=>window.vInvoice?.(i.id)});
-  groups={open:actions.filter(a=>!a.resolved),done:actions.filter(a=>a.resolved),mine:tasks.filter(t=>!t.auto).map(task),auto:tasks.filter(t=>t.auto).map(task),bills:bills.filter(x=>['factuur','eindfactuur','voorschot'].includes(x.type)).map(bill),quotes:bills.filter(x=>x.type==='offerte').map(bill)};
+  const bills=[...window.hqLedger.issued({invoices:window.DATA?.invoices}).filter(r=>r.status==='vervallen'||r.status==='openstaand').map(r=>r.iv),...(window.DATA?.invoices||[]).filter(x=>x.type==='offerte'&&x.status==='openstaand')];
+  const task=t=>({id:t.id,title:t.title,body:t.desc,badge:[t.prio==='hoog'?'Hoog':'',t.due].filter(Boolean).join(' · ')||'Open',show:()=>window.mTaskEdit?.(t.id)});
+  const bill=i=>({id:i.id,title:[i.type,i.ref].filter(Boolean).join(' · '),badge:i.due||'Open',show:()=>window.vInvoice?.(i.id)});
+  groups={open:actions.filter(a=>!a.resolved),done:actions.filter(a=>a.resolved),mine:tasks.filter(t=>!t.auto).map(task),auto:tasks.filter(t=>t.auto).map(task),bills:bills.filter(x=>x.type!=='offerte').map(bill),quotes:bills.filter(x=>x.type==='offerte').map(bill)};
   jump.textContent=data.extraError?'Acties nakijken':groups.open.length+(groups.open.length===1?' agentactie':' agentacties');
-  const keep=[...items.children].map(c=>c.open);draw();keep.forEach((v,i)=>{if(v&&items.children[i])items.children[i].open=true});
+  const keep=new Set([...items.children].filter(c=>c.open).map(c=>c.dataset.entry).filter(Boolean));draw();for(const box of items.children)if(keep.has(box.dataset.entry))box.open=true;
   if(data.extraError)note.textContent='Acties zijn mogelijk verouderd. Vernieuw het overzicht.';
  }
  return {open,render};
