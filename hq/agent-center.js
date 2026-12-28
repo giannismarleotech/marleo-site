@@ -51,7 +51,7 @@ export async function renderAgentCenter(){
 
  page.querySelector('#ac-message').before(notice);
  try{
-  const {showOffice}=await import('./office-view.mjs?v=20261228-live3-d186a087cb');
+  const {showOffice}=await import('./office-view.mjs?v=20261228-agents5');
   if(!page.isConnected||!allowed())return;
   showOffice(page,window.sb,OWNER,refresh);
   if(page.cloud)page.office.update(page.cloud);

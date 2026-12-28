@@ -2,74 +2,131 @@ import {specialists} from './specialists.mjs?v=20261222-h10';
 import {priorities} from './worklist.mjs?v=20261222-h10';
 import {floors,typeset,floorCss} from './office-floors.mjs?v=20261222-office24';
 
-import {loungeCss} from './office-lounge.mjs?v=20261222-office24';
-import {actionQueue} from './office-actions.mjs?v=20261228-live3-d186a087cb';
+import {actionQueue,queueCss} from './office-actions.mjs?v=20261228-agents5';
 import {mountMap,mapMarkup,mapCss} from './office-map.mjs?v=20261228-live3-d186a087cb';
 import {names,stations,statusRows} from './office-status.mjs?v=20261228-live3-d186a087cb';
 const stamp=t=>Date.parse(t)?new Intl.DateTimeFormat('nl-BE',{timeZone:'Europe/Brussels',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(t)):'—';
 const txt=(n,v)=>{if(n.textContent!==v)n.textContent=v};
 const styles=`
-:host{display:block;container-type:inline-size;margin:0 0 18px;font:14px/1.45 system-ui,sans-serif;letter-spacing:normal;color:#f8f8ff;-webkit-text-fill-color:currentColor;text-align:left;min-width:0}
-*{box-sizing:border-box}button{font:inherit;cursor:pointer;color:inherit;letter-spacing:normal;border:0;background:none;padding:0;text-align:left}button:focus-visible{outline:3px solid #fff;outline-offset:1px}button:hover{color:white}button[hidden]{display:none}
-.shell{background:#0b1021;border-radius:20px;overflow:hidden;border:1px solid #313857}
-.top,.actions,.meta,.line,.tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.top{justify-content:space-between;padding:15px 20px;gap:8px}.top b{font-size:18px}.top span{color:#bbcae7;font-size:13px}
-#connection:before,.status:before{content:'';display:inline-block;width:7px;height:7px;border-radius:99px;background:currentColor;margin:0 7px 1px 0}
-#connection[data-ok=true]{color:#79e6c6}.top button,.actions button{background:#26314d;padding:9px 13px;border-radius:10px;font-weight:600;font-size:13px}
-.top button:hover,.actions button:hover{background:#41486b}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(265px,26%,365px)}
-.status{color:#bfcee7;font-size:12px;font-weight:550;margin-bottom:6px}
-[data-state=running] .status{color:#66f4c1}
-[data-state=error] .status,[data-state=stale] .status{color:#ffb48c}
-[data-state=done] .status{color:#9edbfc}
-@keyframes pulse{50%{box-shadow:0 0 9px 2px #5affa6}}
-.still *,.still *:before,.still *:after{animation-play-state:paused!important}
-aside{background:#161f35;padding:20px;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:10px}
-.line{justify-content:space-between;gap:6px}.line b{font-size:21px}.line .status{margin:0}
-#desc,.meta,#last,#next,#info{font-size:13px;color:#c0cce2}
-#task{font-size:15px;line-height:1.5;margin:2px 0}
-#error{color:#ffc19d;font-size:13px;white-space:pre-wrap}#error:empty{display:none}
-#detail{background:#ffd4b1;color:#291c28}
-.actions{gap:7px}.meta{justify-content:space-between;gap:6px}.meta b{color:#eaf1ff;font-weight:550}
-#history{border-top:1px solid #39425a;margin-top:6px;padding-top:12px}
-#history strong{font-size:13px}
-#events button{display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;border-bottom:1px solid #ffffff0f;color:#e3eaff;min-height:36px;font-size:12px}
-#events button:hover{color:#ffc88c}#events time{font-variant-numeric:tabular-nums;color:#c0cce2;white-space:nowrap}#info{font-size:12px;padding:10px 18px}
-@container(max-width:610px){.top{padding:10px 12px}.top span,.top button{font-size:12px}.top b{font-size:16px}.tabs{gap:8px}#events button{min-height:42px}}
+:host{
+ --ink:#171717;--secondary:#595959;--edge:#e5e5e5;--accent:#ac1d50;
+ --font:var(--pp-font,MarleoInter,system-ui,sans-serif);--brand:var(--pp-brand,linear-gradient(112deg,#ff892b,#ff2a86));
+ display:block!important;container-type:inline-size;margin:0 0 18px!important;min-width:0;
+ color-scheme:light;font:14px/1.48 var(--font);letter-spacing:normal;color:var(--ink);-webkit-text-fill-color:currentColor;text-align:left
+}
+*{box-sizing:border-box}
+button{font:inherit;cursor:pointer;color:inherit;letter-spacing:normal;border:0;background:none;padding:0;text-align:left}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.shell,#tasks{border-radius:18px;border:1px solid var(--edge);background:#fff;color:var(--ink)}
+.shell{margin-bottom:18px;overflow:clip}
+.top,.actions,.meta,.line,.tabs{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top{justify-content:space-between;padding:18px 20px;gap:12px}
+.top b{font-size:19px;letter-spacing:-.03em}.top span{font-size:13px;color:var(--secondary)}
+#connection::before,.status::before{content:'';display:inline-block;width:7px;height:7px;border-radius:99px;background:#888;margin:0 7px 1px 0}
+#connection[data-ok=true]::before,[data-state=running] .status::before{background:#13815d}
+#inspect:is([data-state=error],[data-state=stale]) .status::before,#floors button.working:after{background:var(--brand)}
+#floors button.working:after{content:'';display:inline-block;width:7px;height:7px;border-radius:100%;margin-left:5px}
+.top button,.actions button{padding:9px 13px;font-weight:600;font-size:13px}
+.layout{display:block}.status{font-size:13px;font-weight:550}
+@keyframes pulse{50%{box-shadow:0 0 0 3px #1c865826}}
+.still *,.still *::before,.still *::after{animation-play-state:paused!important}
+.shell :is(.layout,#map,#summary,#inspect,#agent-panel,#panel-top,#floors,#busy,#mapbar,#tools,#maptext,#view-task,#events,.actions,#info){
+ background:white;color:var(--ink);border-color:var(--edge);box-shadow:none
+}
+.shell :is(#mapbar,#floors,.top,#inspect,#panel-top,#busy,#summary) :is(button,a,select){
+ background:white;color:var(--ink);border:1px solid #dcdcdc;box-shadow:none;border-radius:9px;
+ font-family:var(--font);min-width:0;max-width:100%;line-height:1.35;min-height:44px
+}
+.shell :is(#floors,#mapbar,.top,#inspect) :is(button[aria-pressed=true],#detail,#jump){background:var(--ink);border-color:var(--ink);color:#fff}
+.shell :is(#summary,#floors,#mapbar,#info){border-top:1px solid var(--edge)}
+#floors{padding:14px;gap:8px}
+#summary{padding:12px 16px;gap:8px 12px;line-height:1.5;overflow-wrap:anywhere}
+#summary span{flex:1 1 200px;color:#444}
+.shell #summary button{font-weight:620;padding:8px 11px;text-decoration:none}
+#inspect{display:flex;flex-direction:column;overflow-wrap:anywhere;gap:10px}
+.line{justify-content:space-between;gap:6px}.line b{font-size:20px;letter-spacing:-.025em}
+#desc,.meta,#inspect :is(#schedule,#report,#runtime),#info{font-size:13px;line-height:1.55;color:var(--secondary)}
+#inspect #task,#inspect[data-state=running] #task,#inspect[data-state=running] #runtime{color:var(--ink)}
+#inspect #report{font-family:inherit;border-color:var(--edge);white-space:pre-wrap}
+#task{margin:2px 0}
+#error{color:var(--accent);font-size:14px;white-space:pre-wrap}#error:empty,#schedule:empty,#runtime:empty{display:none}
+.actions{gap:7px}.meta{justify-content:space-between;gap:6px}.meta b{color:#222;font-weight:570}
+#history{border-top:1px solid var(--edge);padding-top:12px}
+#history strong{font-size:14px;letter-spacing:-.01em}
+.shell #inspect #events button{display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;border:0;border-bottom:1px solid var(--edge);border-radius:0;font-size:13px}
+#events time{font-variant-numeric:tabular-nums;color:var(--secondary);white-space:nowrap}
+.shell #info{font-size:13px;line-height:1.55;color:var(--secondary);padding:14px 18px}
+#panel-top{border-bottom:1px solid var(--edge);flex-wrap:wrap;gap:8px;font-size:13px}
+#panel-top span{flex:1}
+#agent-panel{max-height:85dvh}#agent-panel::backdrop{background:#0005}
+#mapbar{padding:10px 12px}
+#zoomLevel{width:5ch;white-space:nowrap;color:#444}
+#tools button{min-width:36px}
+.shell #mapbar #busy{background:#fff;color:var(--ink);font-weight:560;padding:8px 0 0;gap:8px;align-items:center;border-radius:0}
+#mapbar #busy b{border:0;font-size:12px;letter-spacing:0;padding:0}
+.shell #mapbar #busy button{background:white;border-color:var(--edge);text-align:left;color:#252525;padding:8px;font-size:13px;font-weight:520}
+#mapbar #busy button time,#mapbar .key,#mapbar .key span{color:#505050!important}
+#mapbar #busy:not(.active) button{flex:1}
+#mapbar #busy.active button{flex:1 0 min(78%,260px)}
+#mapbar #busy.active button:only-of-type{min-width:0;flex:1}
+#mapbar #busy:has(b:only-child){border:0;padding:3px 0 0}
+.shell #maptext,.shell #view-task{font-size:13px;line-height:1.5;border-bottom:1px solid var(--edge);color:#444}
+#scene{background:#fafafa}
+#pins .pin .badge,#pins .visitor span{color:var(--ink);background:#fff;border-color:#c4c4c4;box-shadow:0 1px 4px #0002;font-family:var(--font)}
+#pins .pin .badge small,#pins .pin .badge time{color:#444}
+#pins .pin .badge b::before,#mapbar .key i{background:#757575}
+#pins .pin[data-state=running] .badge b::before,#mapbar .key span:first-child i{background:#13815d}
+#pins .pin[data-state=running] .badge::after{background:#13815d}
+#pins .pin:is([data-state=error],[data-state=stale]) .badge b::before,#mapbar .key span:nth-child(2) i{background:var(--accent)}
+#pins .pin[data-state=paused] .badge b::before,#mapbar .key span:nth-child(4) i{background:#b35b11}
+#pins .pin[data-away] .badge b::before{background:none;border-color:#934813}
+#pins .pin:is([aria-pressed=true],:hover,:focus-visible) .badge{box-shadow:0 0 0 2px var(--accent),0 1px 5px #0003}
+@media(hover:hover){
+ .shell :is(#mapbar,#floors,.top,#inspect,#panel-top,#busy,#summary) :is(button,a):hover{border-color:var(--ink)}
+ #events button:hover{text-decoration:underline}
+}
+@container(min-width:730px){.layout>#inspect{display:grid;grid-template-columns:minmax(0,1fr) 32%;gap:8px 24px}}
+@container(max-width:680px){
+ .top{padding:14px;gap:10px}
+ .top .tabs{gap:6px}
+ .top .tabs:first-child{width:100%;justify-content:space-between}
+ #connection{margin-left:auto}
+ .top .tabs:last-child{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .top .tabs:last-child button{padding:6px 3px;text-align:center;font-size:12px}
+ #counts{font-size:12px;font-weight:500;order:2;width:100%}
+ #floors{padding:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #summary{padding:10px 14px;font-size:13px}
+ #tools{display:flex!important;flex-wrap:wrap!important;gap:6px}
+ .shell #tools>button{flex:auto;font-size:12px;padding:5px 7px}
+ .shell #tools [data-act=full]{font-size:0;min-width:38px}
+ .shell #tools :is([data-act=plus],[data-act=minus]){font-size:19px;min-width:38px}
+ #mapbar{padding:10px}
+ .shell #mapbar #busy{flex-wrap:wrap}
+ #mapbar #busy b{font-size:13px}
+ .shell #mapbar #busy button{flex:1 0 100%;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere}
+ .shell #mapbar #busy.active button{flex:1 0 100%}
+ #panel-top:has(#portrait:not([hidden])) span{flex-basis:100%}
+ .shell #info{padding:12px 15px}
+}
 `;
+
 export function showOffice(page,client,owner,refresh){
  const host=document.createElement('div');host.id='agent-office';
  page.querySelector('#ac-message').before(host);
  const shadow=host.attachShadow({mode:'open'});
- shadow.innerHTML=`<style>${styles}${loungeCss}${floorCss}${mapCss}/* White workspace chrome. The underlying map, interactive labels and cameras keep their artwork. */
-:host{color:#161616;font-family:MarleoInter,system-ui,sans-serif}
-.shell, .shell :is(.top,.layout,#map,#summary,#inspect,#agent-panel,#panel-top,#floors,#busy,#mapbar,#tools,#maptext,#view-task,#events,.actions){
- background:white!important;color:#181818!important;border-color:#e4e4e4!important;box-shadow:none!important
-}
-.shell :is(#summary,#busy,#maptext,#view-task){background:#f7f7f7!important}
-.shell :is(#mapbar,#floors,.top,#inspect,#panel-top,#busy,#summary) :is(span,b,small,div,strong,time,output,li,p){border-color:#e3e3e3!important;color:#292929!important;background-color:transparent!important}
-.shell :is(#mapbar,#floors,.top,#inspect,#panel-top,#busy,#summary) :is(button,a,select){
- background:white!important;color:#181818!important;border:1px solid #ddd!important;box-shadow:none!important;border-radius:8px!important
-}
-.shell :is(#mapbar,#floors,.top,#inspect,#panel-top,#busy,#summary) :is(button:hover,button[aria-pressed=true],#detail,#walk-in){background:#161616!important;border-color:#161616!important;color:white!important}
-.shell :is(#mapbar,#floors,.top,#inspect,#busy,#summary) button:is(:hover,[aria-pressed=true]) :is(b,span,small,time){color:white!important}
-.shell button:focus-visible{outline:2px solid #fb4175;outline-offset:1px}
-.shell #floors button.working:after,.shell #connection::before{color:#f65b49!important}
-.shell #scene{background:#f4f4f4}
-@container(max-width:480px){#tools{display:flex!important;flex-wrap:wrap!important}}
-
-</style><section class="shell" aria-label="Marleo-kantoor">
- <div class="top"><div class="tabs"><b>Agentoverzicht</b><span id="counts"></span></div><div class="tabs"><span id="connection"></span><button id="walk-in" style="background:#ff986e;color:#201727">Wandelen</button><button id="jump">Acties</button><button id="motion"></button></div></div>
+ shadow.innerHTML=`<style>${floorCss}${mapCss}${styles}${queueCss}</style><section class="shell" aria-label="Marleo-kantoor">
+ <div class="top"><div class="tabs"><b>Agentoverzicht</b><span id="counts"></span><span id="connection"></span></div><div class="tabs"><button id="jump">Actielijst</button><button id="walk-in">Wandelen</button><button id="motion"></button></div></div>
  <div id="summary"></div><div id="busy" aria-live="polite"></div><div id="floors" role="group" aria-label="Afdelingen"></div><div class="layout">${mapMarkup}
  <aside id="inspect"><div class="line"><b id="name"></b><span class="status"></span></div>
  <div id="desc"></div><div id="runtime"></div><div id="task" aria-live="polite"></div><div id="error"></div><div id="schedule"></div><div id="report"></div>
  <div class="meta">Laatste uitvoering <b id="last"></b></div><div class="meta">Volgende uitvoering <b id="next"></b></div>
  <div class="actions"><button id="review" hidden>Goedkeuringen</button><button id="copy" hidden>Tekst kopiëren</button><button id="link" hidden></button><a id="google" hidden target="_blank" rel="noopener noreferrer" href="https://calendar.google.com/calendar/u/?authuser=giannismarleotech%40gmail.com">Google Agenda</a><button id="detail">Details en bediening</button><button id="work"></button></div>
  <div id="history"><strong>Recente activiteit</strong><div id="events"></div></div></aside></div>
- <dialog id="agent-panel" aria-labelledby="name"><div id="panel-top"><span>Marleo HQ · Agent</span><button id="portrait" hidden>Van dichtbij</button><button id="panel-close">Sluiten ×</button></div></dialog><div id="info"></div><section id="tasks"></section></section>`;
+ <dialog id="agent-panel" aria-labelledby="name"><div id="panel-top"><span>Marleo HQ · Agent</span><button id="portrait" hidden>Van dichtbij</button><button id="panel-close">Sluiten ×</button></div></dialog><div id="info"></div></section><section id="tasks"></section>`;
  const $=s=>shadow.querySelector(s);
  let state={jobs:[]},chosen=null,floor=3,extraSeq=0,channel,live=false,timer,disposed=false,syncAt=0,jobSeq=0;
- const queue=actionQueue(shadow,client,owner,extra);
+ const queue=actionQueue(shadow,client,owner,extra,new Map(stations.map(([id,,,label])=>[id,label])));
  let watchTimer;
  // Only signed-in cloud records can attest to an execution. Local tasks
  // and invoices remain available in the handover and action list.
@@ -270,7 +327,7 @@ export function showOffice(page,client,owner,refresh){
   
   txt($('#last'),stamp(current.last));txt($('#next'),stamp(current.next));
   $('#work').hidden=!current.review;txt($('#work'),current.review+' te bekijken');
-  txt($('#info'),(syncAt?'Bijgewerkt om '+new Date(syncAt).toLocaleTimeString('nl-BE',{timeZone:'Europe/Brussels'})+' · ':'')+'Tijden in Brussel. Pauzes zijn animaties. De tijd bij elk bureau is de laatste controle. Gele cijfers tonen wat je nog moet bekijken. Contacten en Websites melden het resultaat na afloop.'+(state.jobError?' Opdrachtenlog niet bereikbaar.':''));
+  txt($('#info'),(syncAt?'Bijgewerkt om '+new Date(syncAt).toLocaleTimeString('nl-BE',{timeZone:'Europe/Brussels'})+' · ':'')+'Brusselse tijd. De tijden bij de bureaus tonen de laatste controle. Gele cijfers geven open acties aan. Pauzes zijn animaties.'+(state.jobError?' Opdrachtenlog niet bereikbaar.':''));
   const history=rows.filter(r=>r.last||r.state==='running').map(r=>({...r,at:r.state==='running'?r.start:r.last})).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,4);
   const events=$('#events'),key=JSON.stringify(history.map(r=>[r.id,r.state,r.at]));
   if(key!==events.dataset.key){
