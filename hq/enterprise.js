@@ -91,7 +91,8 @@ if(admin()&&document.getElementById('navmenu').children.length)window.buildMenu(
 // Load shared workspace improvements for the existing HQ shell.
 import("./workspace.js?v=20261218-pocket");
 
-import("./sync-dashboard.js?v=storage-quota-20261123");
+// Do not run the legacy write path while optimistic locking is loading.
+window.hqSyncReady=import("./sync-dashboard.js?v=20261228-paper1").then(()=>true,()=>false);
 
 import("./campaign-audiences.js?v=20261211-price15").then(()=>import("./campaign-tracking.js?v=20261211-campaign11"));
 var campaignStyles=document.createElement("link");campaignStyles.rel="stylesheet";campaignStyles.href="campaign-tracking.css?v=20261211-campaign11";document.head.append(campaignStyles);
@@ -101,7 +102,7 @@ import("./hosting.js?v=vimexx-20261123");
 import("./portal-admin.js?v=20261123-language1");
 
 // Cloud sales assistants; no local model or automatic outbound messages.
-window.hqModulesReady=import("./agents.js?v=20261211-price15").then(()=>import("./control-center.js?v=20261211-price15")).then(()=>import("./websites.js?v=20261123-sites")).then(()=>import("./agent-mail.js?v=20261125-research")).then(()=>import("./navigation.js?v=20261211-clarity9")).then(()=>import("./n8n-imports.js?v=20261211-regions13")).catch(()=>{window.MarleoWorkspaceFailed=true;if(window.SESSION&&window.VIEW==='dashboard')window.go('dashboard');});
+window.hqModulesReady=import("./agents.js?v=20261211-price15").then(()=>import("./control-center.js?v=20261211-price15")).then(()=>import("./websites.js?v=20261123-sites")).then(()=>import("./agent-mail.js?v=20261125-research")).then(()=>import("./navigation.js?v=20261211-clarity9")).then(()=>import("./n8n-imports.js?v=20261228-paper1")).catch(()=>{window.MarleoWorkspaceFailed=true;if(window.SESSION&&window.VIEW==='dashboard')window.go('dashboard');});
 var agentsStyles=document.createElement("link");agentsStyles.rel="stylesheet";agentsStyles.href="agents.css?v=20261125-research";document.head.append(agentsStyles);
 
 var controlStyles=document.createElement("link");controlStyles.rel="stylesheet";controlStyles.href="control-center.css?v=20261123-selection";document.head.append(controlStyles);
@@ -109,4 +110,4 @@ var controlStyles=document.createElement("link");controlStyles.rel="stylesheet";
 var websiteStyles=document.createElement("link");websiteStyles.rel="stylesheet";websiteStyles.href="websites.css?v=20261123-sites";document.head.append(websiteStyles);
 
 // Refresh the shared theme after all legacy workspace styles are registered.
-function refreshMarleoTheme(){const marleoTheme=document.querySelector('link[href*="workspace-clarity.css"]');if(marleoTheme)marleoTheme.href='workspace-clarity.css?v=20261215-contrast3';}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refreshMarleoTheme,{once:true});else refreshMarleoTheme();
+

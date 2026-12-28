@@ -1,22 +1,6 @@
 const round = n => Math.round((Number(n) || 0) * 100) / 100;
-const posted = invoice => invoice.type !== 'offerte' && invoice.status !== 'concept';
-const net = invoice => invoice.type === 'creditnota' ? -Math.abs(invSub(invoice)) : invSub(invoice);
-const gross = invoice => invoice.type === 'creditnota' ? -Math.abs(invTot(invoice)) : invTot(invoice);
-// Shared totals feed the invoice page and dashboard as well.
-window.totals = function () {
-  const value={inv:0,paid:0,open:0,overdue:0,cntOpen:0,cntOverdue:0,exp:0};
-  for (const invoice of DATA.invoices.filter(posted)) {
-    const amount=gross(invoice),status=invStatus(invoice);
-    value.inv+=amount;
-    if(status==='betaald')value.paid+=amount;
-    else {
-      value.open+=amount;value.cntOpen++;
-      if(status==='vervallen'){value.overdue+=amount;value.cntOverdue++;}
-    }
-  }
-  value.exp=DATA.expenses.reduce((sum,expense)=>sum+Number(expense.amount||0),0);
-  return value;
-};
+// Use the same signed and rounded figures as the overview.
+window.totals = () => hqLedger.totals();
 const convertQuote=window.quoteToInvoice;
 window.quoteToInvoice=function(id){
   const before=new Set(DATA.invoices.map(invoice=>invoice.id));
@@ -168,19 +152,23 @@ document.addEventListener('click',event=>{
   }
 });
 
-export function periodFigures(invoices,expenses,year,month='') {
+// Prepare once per render for the selected period, monthly rows and details.
+function reportData(invoices) {
+  const linked=new Set(invoices.filter(i=>i.quoteId).map(i=>i.quoteId));
+  const quotes=invoices.filter(i=>i.type==='offerte' && Array.isArray(i.lines) &&
+    !['geweigerd','afgewezen','vervallen','geannuleerd'].includes(i.status) &&
+    !i.convertedInvoiceId && !linked.has(i.id));
+  return {rows:hqLedger.issued({invoices}),quotes};
+}
+export function periodFigures(invoices,expenses,year,month='',report=reportData(invoices)) {
   const prefix=String(year)+(month?'-'+month:'');
-  const list=invoices.filter(invoice=>posted(invoice)&&invoice.date?.startsWith(prefix));
-  const quotes=invoices.filter(invoice=>invoice.type==='offerte'&&invoice.date?.startsWith(prefix)&&
-    !['geweigerd','afgewezen','vervallen','geannuleerd'].includes(invoice.status)&&!invoice.convertedInvoiceId&&
-    !invoices.some(item=>item.quoteId===invoice.id));
-  const potential=round(quotes.reduce((sum,invoice)=>sum+invSub(invoice),0));
-  const costs=expenses.filter(expense=>expense.date?.startsWith(prefix));
-  const turnover=round(list.reduce((sum,invoice)=>sum+net(invoice),0));
-  const cost=round(costs.reduce((sum,expense)=>sum+Number(expense.amount||0),0));
-  return {potential,turnover,cost,result:round(turnover-cost),count:list.length,
-    paid:round(list.filter(invoice=>invStatus(invoice)==='betaald').reduce((sum,invoice)=>sum+gross(invoice),0)),
-    open:round(list.filter(invoice=>invStatus(invoice)!=='betaald').reduce((sum,invoice)=>sum+gross(invoice),0))};
+  const figures=hqLedger.summary(report.rows.filter(r=>r.date.startsWith(prefix)));
+  const quotes=report.quotes.filter(i=>i.date?.startsWith(prefix));
+  const potential=round(quotes.reduce((sum,i)=>sum+invSub(i),0));
+  const costs=expenses.filter(e=>e.date?.startsWith(prefix));
+  const cost=round(costs.reduce((sum,e)=>sum+Number(e.amount||0),0));
+  return {potential,turnover:figures.revenue,cost,result:round(figures.revenue-cost),
+    count:figures.invoiceCount,creditCount:figures.creditCount,paid:figures.paid,open:figures.open};
 }
 let year=new Date().getFullYear(), month='';
 function metric(label,value,note) {
@@ -195,7 +183,8 @@ window.renderFinance = function () {
   // Replace the legacy revenue cards on the start screen.
   if(VIEW==='dashboard') main().querySelector('.stats')?.remove();
   const years=[...new Set([new Date().getFullYear(),year,...DATA.invoices.map(i=>Number(i.date?.slice(0,4))),...DATA.expenses.map(e=>Number(e.date?.slice(0,4)))].filter(Boolean))].sort((a,b)=>b-a);
-  const f=periodFigures(DATA.invoices,DATA.expenses,year,month);
+  const report=reportData(DATA.invoices);
+  const f=periodFigures(DATA.invoices,DATA.expenses,year,month,report);
   const node=document.createElement('section');node.id='financeOverview';
   node.innerHTML='<div class="topbar"><div><h3>Financieel overzicht</h3><p class="hint">Op basis van factuurdatum en geregistreerde uitgaven.</p></div><div style="display:flex;gap:10px;flex-wrap:wrap"><label>Jaar<select id="finance-year">'+years.map(y=>'<option'+(y===year?' selected':'')+'>'+y+'</option>').join('')+'</select></label><label>Periode<select id="finance-month"><option value="">Heel jaar</option>'+
     Array.from({length:12},(_,i)=>{const m=String(i+1).padStart(2,'0');return '<option value="'+m+'"'+(m===month?' selected':'')+'>'+new Date(2000,i,1).toLocaleDateString('nl-BE',{month:'long'})+'</option>';}).join('')+'</select></label></div></div>'+
@@ -207,8 +196,8 @@ window.renderFinance = function () {
     '<p class="hint">Resultaat is een indicatie op basis van de ingevoerde gegevens. Ontbrekende kosten en boekhoudkundige correcties zijn niet verwerkt. Ontvangen bedragen worden hier op factuurmaand gegroepeerd.</p>'+
     '<div class="panelbox" style="margin-top:18px"><h3>Omzet, kosten en resultaat per maand</h3><div style="overflow-x:auto"><table><thead><tr><th>Maand</th><th>Facturen</th><th>Omzet excl.</th><th>Kosten excl.</th><th>Resultaat</th><th>Betaald incl.</th><th>Open incl.</th><th>Details</th></tr></thead><tbody>'+
     Array.from({length:12},(_,i)=>{
-      const m=String(i+1).padStart(2,'0'),f=periodFigures(DATA.invoices,DATA.expenses,year,m);
-      return '<tr><td>'+new Date(year,i,1).toLocaleDateString('nl-BE',{month:'long'})+'</td><td>'+f.count+'</td><td>'+eur(f.turnover)+'</td><td>'+eur(f.cost)+'</td><td>'+eur(f.result)+'</td><td>'+eur(f.paid)+'</td><td>'+eur(f.open)+'</td><td><button class="btn sm subtle" data-finance-month="'+m+'">Bekijken</button></td></tr>';
+      const m=String(i+1).padStart(2,'0'),f=periodFigures(DATA.invoices,DATA.expenses,year,m,report);
+      return '<tr><td>'+new Date(year,i,1).toLocaleDateString('nl-BE',{month:'long'})+'</td><td>'+f.count+(f.creditCount?' + '+f.creditCount+' creditnota'+(f.creditCount>1?'’s':''):'')+'</td><td>'+eur(f.turnover)+'</td><td>'+eur(f.cost)+'</td><td>'+eur(f.result)+'</td><td>'+eur(f.paid)+'</td><td>'+eur(f.open)+'</td><td><button class="btn sm subtle" data-finance-month="'+m+'">Bekijken</button></td></tr>';
     }).join('')+'</tbody></table></div></div>'+plannedPanel();
   const bar=main().querySelector('.topbar');
   if(bar)bar.after(node);else main().prepend(node);
@@ -218,7 +207,7 @@ window.renderFinance = function () {
     const m=event.target.closest('[data-finance-month]')?.dataset.financeMonth;
     if(!m)return;
     const prefix=year+'-'+m;
-    const invoices=DATA.invoices.filter(i=>posted(i)&&i.date?.startsWith(prefix));
+    const invoices=report.rows.filter(r=>r.date.startsWith(prefix)).map(r=>r.iv);
     const expenses=DATA.expenses.filter(e=>e.date?.startsWith(prefix));
     openM('Financiële details · '+prefix,'<h3>Facturen</h3>'+invTable(invoices)+
       '<h3 style="margin-top:20px">Uitgaven excl. btw</h3>'+expenses.map(e=>'<p>'+esc(e.date)+' · '+esc(e.supplier)+' · '+eur(e.amount)+'</p>').join(''),'',true);

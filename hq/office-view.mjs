@@ -40,7 +40,23 @@ export function showOffice(page,client,owner,refresh){
  const host=document.createElement('div');host.id='agent-office';
  page.querySelector('#ac-message').before(host);
  const shadow=host.attachShadow({mode:'open'});
- shadow.innerHTML=`<style>${styles}${loungeCss}${floorCss}${mapCss}</style><section class="shell" aria-label="Marleo-kantoor">
+ shadow.innerHTML=`<style>${styles}${loungeCss}${floorCss}${mapCss}/* White workspace chrome. The underlying map, interactive labels and cameras keep their artwork. */
+:host{color:#161616;font-family:MarleoInter,system-ui,sans-serif}
+.shell, .shell :is(.top,.layout,#map,#summary,#inspect,#agent-panel,#panel-top,#floors,#busy,#mapbar,#tools,#maptext,#view-task,#events,.actions){
+ background:white!important;color:#181818!important;border-color:#e4e4e4!important;box-shadow:none!important
+}
+.shell :is(#summary,#busy,#maptext,#view-task){background:#f7f7f7!important}
+.shell :is(#mapbar,#floors,.top,#inspect,#panel-top,#busy,#summary) :is(span,b,small,div,strong,time,output,li,p){border-color:#e3e3e3!important;color:#292929!important;background-color:transparent!important}
+.shell :is(#mapbar,#floors,.top,#inspect,#panel-top,#busy,#summary) :is(button,a,select){
+ background:white!important;color:#181818!important;border:1px solid #ddd!important;box-shadow:none!important;border-radius:8px!important
+}
+.shell :is(#mapbar,#floors,.top,#inspect,#panel-top,#busy,#summary) :is(button:hover,button[aria-pressed=true],#detail,#walk-in){background:#161616!important;border-color:#161616!important;color:white!important}
+.shell :is(#mapbar,#floors,.top,#inspect,#busy,#summary) button:is(:hover,[aria-pressed=true]) :is(b,span,small,time){color:white!important}
+.shell button:focus-visible{outline:2px solid #fb4175;outline-offset:1px}
+.shell #floors button.working:after,.shell #connection::before{color:#f65b49!important}
+.shell #scene{background:#f4f4f4}
+
+</style><section class="shell" aria-label="Marleo-kantoor">
  <div class="top"><div class="tabs"><b>Marleo HQ · 3D</b><span id="counts"></span></div><div class="tabs"><span id="connection"></span><button id="walk-in" style="background:#ff986e;color:#201727">Wandelen</button><button id="jump">Acties</button><button id="motion"></button></div></div>
  <div id="summary"></div><div id="busy" aria-live="polite"></div><div id="floors" role="group" aria-label="Afdelingen"></div><div class="layout">${mapMarkup}
  <aside id="inspect"><div class="line"><b id="name"></b><span class="status"></span></div>

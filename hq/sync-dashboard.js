@@ -1,4 +1,4 @@
-import './finance.js?v=planning-remove-20261121';
+import './finance.js?v=20261228-paper1';
 /* Cloud snapshots are authoritative on sign-in. Writes use optimistic locking. */
 const copy = value => JSON.parse(JSON.stringify(value));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -76,11 +76,14 @@ async function push() {
   }
 }
 window.cloudPushChanged = () => serial(push);
-window.cloudPull = initial => serial(async () => {
+window.cloudPull = (initial, prepared, hasBackup) => serial(async () => {
   if (!sb || !CLOUD.uid) return;
   try {
     if (!initial) await push();
-    const result = await sb.from('crm_state').select('collection,data,updated_at').eq('user_id', CLOUD.uid);
+    // A prepared snapshot is valid only on initial restore for this account.
+    if(initial && navigator.onLine===false) throw Error('Offline');
+    const ready = initial && prepared?.uid === CLOUD.uid ? await prepared.read : null;
+    const result = ready || await sb.from('crm_state').select('collection,data,updated_at').eq('user_id', CLOUD.uid);
     if (result.error) throw result.error;
     if (initial && !result.data.length) {
       await push();
@@ -101,7 +104,16 @@ window.cloudPull = initial => serial(async () => {
     if (changed && !initial) redraw();
     cloudSetStatus('Gesynchroniseerd ' + new Date().toLocaleTimeString('nl-BE', {hour:'2-digit',minute:'2-digit'}));
   } catch (error) {
-    cloudSetStatus('Synchroniseren mislukt: ' + error.message, true);
+    if (initial) {
+      // On reconnect, merge only actual edits against this user's snapshot.
+      // Never publish empty seed data after an unsuccessful cloud read.
+      if (!hasBackup) return false;
+      for (const key of cloudCollections()) {
+        baseline[key] = copy(DATA[key]);
+        CLOUD.hashes[key] = cloudHash(DATA[key]);
+      }
+      cloudSetStatus('Offline · lokale kopie. Controleer de cijfers na synchronisatie.', true);
+    } else cloudSetStatus('Synchroniseren mislukt: ' + error.message, true);
   }
 });
 

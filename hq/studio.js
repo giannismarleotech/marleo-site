@@ -128,22 +128,275 @@ const allowed=()=>window.SESSION?.role==='admin'&&window.CLOUD?.uid===OWNER;
 const root=()=>document.getElementById('mainArea');
 const glyphs={home:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',pipe:'<path d="M4 5h16M6 12h12M9 19h6"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',users:'<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 6"/>',task:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 11 3 3 5-6"/>',agent:'<rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M8 12v2M16 12v2M9 17h6"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18"/>',settings:'<path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/>',doc:'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/>'};
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(glyphs[k]||glyphs.doc)+'</svg>';
-const style=document.getElementById('hq-studio-style')||document.createElement('link');style.rel='stylesheet';style.href=new URL('./studio.css?v=20261211-1',import.meta.url).href;if(!style.isConnected)document.head.append(style);
-const attioStyle=document.getElementById('hq-attio-style')||document.createElement('link');attioStyle.rel='stylesheet';attioStyle.href=new URL('./attio-workspace.css?v=20261211-clarity9',import.meta.url).href;if(!attioStyle.isConnected)document.head.append(attioStyle);
+const style=document.getElementById('hq-studio-style')||document.createElement('link');if(!style.isConnected){style.rel='stylesheet';style.href=new URL('./studio.css?v=20261211-1',import.meta.url).href;document.head.append(style);}
+const attioStyle=document.getElementById('hq-attio-style')||document.createElement('link');if(!attioStyle.isConnected){attioStyle.rel='stylesheet';attioStyle.href=new URL('./attio-workspace.css?v=20261211-clarity9',import.meta.url).href;document.head.append(attioStyle);}
 const primary=[['studio','Dashboard','home'],['monitor','Websitecontrole','doc'],['websites','Mijn portfolio','doc'],['agentcenter','Mijn agents','agent'],['communication','E-mail & campagnes','mail'],['webhub','Websiteklanten','users'],['pipeline','Pipeline','pipe'],['agents','Bedrijven','users'],['customers','Klanten','users'],['tasks','Taken & opvolging','task'],['agenda','Agenda','calendar']];
 const growth=[['websiteleads','Websiteklanten zoeken','search'],['leadfinder','Grote bedrijven zoeken','search'],['n8nimports','Leadimport','doc']];
 let navKey='',team=null,teamError='',lastTeam=0,teamPending=null;
 // The approved board workspace is light. Old cloud preferences must not restore dark component styles.
-function nav(){if(!allowed())return;document.body.classList.add('hq-studio','hq-attio','hq-monday');const el=document.getElementById('navmenu');if(!el)return;const used=new Set([...primary,...growth].map(x=>x[0]));const rest=(window.MENU_ADMIN||[]).filter(x=>x[0]!=='SEC'&&!used.has(x[0])&&!['controlcenter','dashboard','dagstart','campagnes'].includes(x[0]));const key=JSON.stringify(rest.map(x=>[x[0],x[1]]));
- if(navKey!==key||!el.querySelector('[data-st-nav]')||el.firstElementChild?.className!=='st-nav-group'){navKey=key;const button=([id,label,k])=>`<button data-st-nav data-v="${esc(id)}">${icon(k)}<span>${esc(label)}</span></button>`;el.innerHTML='<div class="st-nav-group">MARLEO WERKRUIMTE</div>'+primary.map(button).join('')+'<div class="st-nav-group">GROEI</div>'+growth.map(button).join('')+'<details id="st-nav-more"><summary>Bedrijfsvoering & meer</summary>'+rest.map(x=>button([x[0],x[1],'doc'])).join('')+'</details>';for(const b of el.querySelectorAll('[data-st-nav]'))b.onclick=()=>{if(window.VIEW!==b.dataset.v)window.go(b.dataset.v);document.getElementById('sidebar')?.classList.remove('open');document.getElementById('brand-more')?.setAttribute('aria-expanded','false');};}
- for(const b of el.querySelectorAll('[data-st-nav]')){const active=b.dataset.v===window.VIEW||(b.dataset.v==='communication'&&window.VIEW==='campagnes');b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');if(active&&b.closest('details'))b.closest('details').open=true;}
- document.getElementById('brand-more')?.setAttribute('aria-expanded',String(document.getElementById('sidebar')?.classList.contains('open')));
- document.body.classList.toggle('st-home',['studio','communication'].includes(window.VIEW));document.body.dataset.stView=window.VIEW;syncCommunicationNav();
- const bar=document.getElementById('st-workspacebar')||document.createElement('header');if(!bar.id){bar.id='st-workspacebar';bar.innerHTML=`<button class="brand-home" data-st-short="studio" aria-label="Marleo start"><svg viewBox="0 0 28 32" fill="none" aria-hidden="true"><defs><linearGradient id="crm-logo-gradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a2b"/><stop offset="1" stop-color="#ff2a86"/></linearGradient></defs><path d="M14 1.5 26 8.25v15.5L14 30.5 2 23.75V8.25z" stroke="url(#crm-logo-gradient)" stroke-width="2"/><path d="M11 12l-3 4 3 4M17 12l3 4-3 4M15.5 11l-3 10" stroke="url(#crm-logo-gradient)" stroke-width="1.8" stroke-linecap="round"/></svg><span class="crm-wordmark">marleo<em>.tech</em></span></button><span class="board-workspace-label">CRM <span>Mijn werkruimte</span></span><nav aria-label="Hoofdnavigatie">${[['studio','Start'],['customers','Klanten'],['communication','E-mail'],['agentcenter','Agents'],['campagnes','Campagnes'],['pipeline','Deals']].map(([v,t])=>`<button data-st-short="${v}">${t}</button>`).join('')}</nav><button id="brand-more" aria-expanded="false" aria-controls="sidebar">Menu <span aria-hidden="true">☰</span></button>`;document.getElementById('appView')?.append(bar);bar.querySelectorAll('[data-st-short]').forEach(b=>b.onclick=()=>window.go(b.dataset.stShort));document.getElementById('brand-more').onclick=()=>{const side=document.getElementById('sidebar');const open=side.classList.toggle('open');document.getElementById('brand-more').setAttribute('aria-expanded',String(open));};}
- bar.querySelectorAll('[data-st-short]').forEach(b=>{const active=b.dataset.stShort===window.VIEW;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
- const side=document.getElementById('sidebar');if(side&&!document.getElementById('brand-close')){const close=document.createElement('button');close.id='brand-close';close.textContent='Menu sluiten ×';close.onclick=()=>{side.classList.remove('open');document.getElementById('brand-more')?.setAttribute('aria-expanded','false');};side.prepend(close);}
-
+// Marleo HQ · workspace navigation. Additional installed modules remain discoverable.
+const ppById=id=>document.getElementById(id);
+const ppMark=key=>`<svg viewBox="0 0 28 32" width="27" height="31" fill="none" aria-hidden="true"><defs><linearGradient id="${key}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff8a2b"/><stop offset="1" stop-color="#ff2a86"/></linearGradient></defs><path d="M14 1.5 26 8.25v15.5L14 30.5 2 23.75V8.25z" stroke="url(#${key})" stroke-width="2"/><path d="M11 12l-3 4 3 4M17 12l3 4-3 4M15.5 11l-3 10" stroke="url(#${key})" stroke-width="1.8" stroke-linecap="round"/></svg><strong>marleo<span>.tech</span></strong>`;
+const ppIcons={
+ invoice:'M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21z M9 8h6M9 12h5',
+ quote:'M12 4H5v16h14v-7M10 14l1-4 8-8 3 3-8 8-4 1Z',
+ stats:'M4 20V12M12 20V4M20 20V9', card:'M3 5h18v14H3z M3 10h18M7 15h3',
+ globe:'M21 12A9 9 0 1 1 3 12a9 9 0 1 1 18 0ZM3 12h18 M12 3q8 9 0 18-8-9 0-18Z',
+ bank:'m3 9 9-6 9 6zM6 12v5m6-5v5m6-5v5M3 21h18',
+ activity:'M2 12h5l4-9 4 18 3-9h4', arrow:'M4 12h16m-6-6 6 6-6 6', right:'m9 6 6 6-6 6',left:'m15 6-6 6 6 6',plus:'M5 12h14M12 5v14',down:'m6 9 6 6 6-6',
+ desk:'M3 7h18v13H3zM8 7V4h8v3M3 12q9 3 18 0M12 12v3',
+ list:'M9 6h12M9 12h12M9 18h12M3 6h1m-1 6h1m-1 6h1',
+ menu:'M3 5h18M3 12h18M3 19h18',x:'M5 5l14 14M19 5 5 19',
+ focus:'M20 9a9 9 0 1 1-5-5M16 12a4 4 0 1 1-4-4M12 12l9-9m-4 0v4h4',
+ clock:'M21 12A9 9 0 1 1 3 12a9 9 0 0 1 18 0ZM12 7v5l3 2',
+ file:'M6 3h8l5 5v13H6zM14 3v6h5M9 13h7M9 17h4',check:'m4 13 5 5L20 6',
+ trash:'M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3m-5 4v7m4-7v7',
+ download:'M4 16v5h16v-5M12 3v12m-5-5 5 5 5-5'
+};
+const pi=k=>ppIcons[k] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ppIcons[k]}"/></svg>`:icon(k);
+const ppGroups=[
+ ['Werkruimte',[['studio','Overzicht','home'],['tasks','Taken','task'],['agenda','Agenda','calendar'],['communication','E-mail','mail']]],
+ ['Financiën',[['invoices','Facturen','invoice'],['quotes','Offertes','quote'],['expenses','Uitgaven','card'],['reports','Rapporten','stats'],['goals','Maanddoel','focus']]],
+ ['Relaties',[['customers','Klanten','users'],['pipeline','Pipeline','pipe'],['websites','Websites','globe'],['monitor','Websitecontrole','activity']]],
+ ['Automatisering',[['workbench','Werkbank','desk'],['agentcenter','Agents','agent']]],
+ ['Meer financiën',[['bank','Bank','bank'],['vat','Btw-overzicht','file'],['catalog','Catalogus','list']]],
+ ['Verkoop',[['webhub','Websiteklanten','globe'],['agents','Bedrijven','users'],...growth]]
+];
+function ppDrawer(open){
+ const side=ppById('sidebar');
+ side.classList.toggle('open',open);
+ ppById('brand-more')?.setAttribute('aria-expanded',String(open));
+ if(open)requestAnimationFrame(()=>ppById('brand-close')?.focus());
 }
+function nav(){
+ if(!allowed())return;
+ document.body.classList.add('hq-studio','hq-attio','hq-monday','pp-ready');
+ const el=ppById('navmenu'),side=ppById('sidebar');if(!el||!side)return;
+ const used=new Set(ppGroups.flatMap(([,items])=>items.map(x=>x[0])));
+ const rest=(window.MENU_ADMIN||[]).filter(([id])=>id!=='SEC'&&!used.has(id)&&!['dashboard','controlcenter','dagstart','campagnes','settings'].includes(id)&&used.add(id));
+ const key=JSON.stringify(rest.map(([id,label])=>[id,label]));
+ const button=([id,label,k])=>`<button data-st-nav data-v="${esc(id)}">${pi(k||'file')}<span>${esc(label)}</span></button>`;
+ if(navKey!==key||!el.querySelector('[data-st-nav]')||el.firstElementChild?.className!=='st-nav-group'){
+  navKey=key; el.setAttribute('role','navigation');el.setAttribute('aria-label','Marleo HQ');
+  el.innerHTML=[...ppGroups,['Overige modules',rest.map(x=>[x[0],x[1],'file'])]].map(([label,list],i)=>i<4?
+    `<div class="st-nav-group">${label}</div>${list.map(button).join('')}`:
+    `<details class="pp-more"><summary>${label}${pi('down')}</summary>${list.map(button).join('')}</details>`).join('')+button(['settings','Instellingen','settings']);
+  el.onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;ppDrawer(false);if(b.dataset.v==='tasks')window.TASKTAB='todo';if(b.dataset.v==='invoices'){window.INVFILTER='alle';window.INVQ='';ppPage=0;}if(window.VIEW!==b.dataset.v||b.dataset.v==='invoices')window.go(b.dataset.v);};
+ }
+ for(const b of el.querySelectorAll('[data-st-nav]')){
+  const active=b.dataset.v===window.VIEW||(b.dataset.v==='communication'&&window.VIEW==='campagnes')||(b.dataset.v==='customers'&&window.VIEW==='custpage');
+  b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');if(active&&b.closest('details'))b.closest('details').open=true;
+ }
+ document.body.classList.toggle('st-home',['studio','workbench','communication'].includes(window.VIEW));document.body.dataset.stView=window.VIEW;syncCommunicationNav();
+ if(!ppById('st-workspacebar')){
+  const bar=document.createElement('header');bar.id='st-workspacebar';
+  bar.innerHTML=`<button id="brand-more" aria-label="Menu openen" aria-controls="sidebar" aria-expanded="false">${pi('menu')}</button><button class="pp-word" aria-label="Marleo overzicht">${ppMark('ppMobile')}</button><button class="pp-search" aria-label="Zoeken">${pi('search')}</button>`;
+  ppById('appView').prepend(bar);
+  bar.querySelector('.pp-search').onclick=()=>window.gSearchOpen();
+  bar.querySelector('.pp-word').onclick=()=>window.go('studio');
+  ppById('brand-more').onclick=()=>ppDrawer(!side.classList.contains('open'));
+  side.querySelector('.brand').innerHTML=`<button class="pp-word" aria-label="Marleo overzicht">${ppMark('ppLogo')}</button><button id="brand-close" aria-label="Menu sluiten">${pi('x')}</button>`;
+  side.querySelector('.pp-word').onclick=()=>{ppDrawer(false);window.go('studio');};
+  ppById('brand-close').onclick=()=>{ppDrawer(false);ppById('brand-more').focus();};
+  const h=document.createElement('button');h.className='pp-health';h.innerHTML=pi('activity')+'<span id="st-system-health">Systeemstatus</span>';
+  h.onclick=()=>{ppDrawer(false);ppById('hq-health-strip')?.click()};side.insertBefore(h,ppById('cloudStatus'));
+ }
+ window.mountGSearch?.();const search=ppById('gsearchBar');
+ if(search&&!search.hasAttribute('tabindex')){
+  search.setAttribute('tabindex',0);search.setAttribute('role','button');search.setAttribute('aria-label','Zoeken');
+  search.innerHTML=pi('search')+'<span>Zoeken</span><kbd>'+(/Mac|iPhone|iPad/.test(navigator.platform)?'⌘ K':'Ctrl K')+'</kbd>';
+  search.onclick=()=>{ppDrawer(false);window.gSearchOpen();};
+  search.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();search.click();}};
+ }
+ const dock=ppById('hqDock')?.querySelector('[data-route=analytics]');
+ if(dock){dock.dataset.route='invoices';dock.innerHTML=pi('invoice')+'Facturen';dock.onclick=()=>window.go('invoices');}
+ ppById('brand-more')?.setAttribute('aria-expanded',String(side.classList.contains('open')));
+}
+
+
+let ppPeriod='year',ppOffset=0,ppTab='recent',ppPage=0;
+const ppMoney=new Intl.NumberFormat('nl-BE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const euros=n=>'€ '+ppMoney.format(n);
+const ppDates=new Intl.DateTimeFormat('nl-BE',{day:'numeric',month:'short',timeZone:'Europe/Brussels'});
+const ppDay=d=>/^\d{4}-\d\d-\d\d$/.test(d||'')?ppDates.format(new Date(d+'T12:00Z')).replace('.',''):'—';
+const ppFull=d=>/^\d{4}-\d\d-\d\d$/.test(d||'')?d.split('-').reverse().join('/'):'—';
+const ppNames={betaald:'Betaald',openstaand:'Open',vervallen:'Vervallen',creditnota:'Creditnota',concept:'Concept',alle:'Alle',nulsaldo:'Nulsaldo',gepland:'Gepland',geannuleerd:'Geannuleerd'};
+const ppStatus=r=>`<span class="pp-pill" data-state="${esc(r.status)}">${esc(ppNames[r.status]||r.status)}</span>`;
+function ppPlot(l){
+ const rows=l.trend,values=rows.flatMap(r=>[r.value,r.previous]);
+ const high=Math.max(...values,0),low=Math.min(...values,0);
+ if(!high&&!low)return '<div class="pp-zero">Geen omzet in deze periode of de vorige.</div>';
+ const raw=(high-low)/4,scale=10**Math.floor(Math.log10(raw)),step=scale*[1,1.5,2,2.5,3,4,5,6,8,10].find(n=>n*scale>=raw);
+ const hi=Math.ceil(high/step),lo=Math.floor(low/step),ny=hi-lo;
+ const yy=v=>(hi-v/step)*100/ny,xx=i=>i/(rows.length-1)*100;
+ const label=v=>'€ '+(Math.abs(v)>=1000?(v/1000).toLocaleString('nl-BE')+'k':v.toLocaleString('nl-BE'));
+ const path=key=>rows.map((r,i)=>key==='value'&&r.future?'':(i?' L':'M')+xx(i)+' '+yy(r[key])).join('');
+ const last=rows.findLastIndex(r=>!r.future),grid=Array.from({length:ny+1},(_,i)=>`<span style="top:${100*i/ny}%"><em>${label((hi-i)*step)}</em></span>`).join('');
+ const prev=rows.some(r=>r.previous);
+ return `<div class="pp-chart"><div class="pp-plot">
+   ${grid}<svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+   <defs><linearGradient id="ppWash" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#181818" stop-opacity=".10"/><stop offset="1" stop-color="#181818" stop-opacity="0"/></linearGradient></defs>
+   <path d="${path('value')} L${xx(last)} ${yy(0)} H0Z" fill="url(#ppWash)"/>
+   ${prev?`<path d="${path('previous')}" fill="none" stroke="#bdbdbd" stroke-width="1.5" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/>`:''}
+   <path d="${path('value')}" fill="none" stroke="#161616" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+   ${rows.map((r,i)=>`<button class="pp-point ${last===i?'pp-end':''}" style="left:${xx(i)}%;width:${100/(rows.length-1)}%;--y:${yy(r.value)}%" aria-label="${r.label} · ${r.future?'Nog te komen':euros(r.value)}, ${l.prevLabel} · ${euros(r.previous)}">
+    ${!r.future?'<i></i>':''}<em class="${rows.length>15?(i%5?'pp-skip':''):rows.length===12&&i%2?'pp-alt':''}">${r.label}</em>
+    <span class="pp-tip" style="${xx(i)<26?'left:0':xx(i)>73?'right:0':'left:50%;transform:translateX(-50%)'}">${r.label} · ${l.label}<b>${r.future?'Nog te komen':euros(r.value)}</b>${l.prevLabel} · ${euros(r.previous)}</span></button>`).join('')}
+ </div></div>`;
+}
+const ppHeading=(title,sub)=>`<div><h1>${title}</h1><p>${esc(sub)}</p></div>`;
+function ppRows(rows){
+ return rows.map(r=>`<button class="pp-row" data-iv="${esc(r.id)}">
+ <span><b>${esc(r.customer)}</b><small>${esc(r.ref)} · ${ppDay(r.date)}</small></span>
+ ${ppStatus(r)}<strong>${euros(r.total)}</strong>${pi('right')}</button>`).join('')||'<div class="pp-empty">Geen facturen in deze selectie.</div>';
+}
+function ppRecent(l){
+ const filter=[['recent','Recent'],['openstaand','Open'],['vervallen','Vervallen'],['betaald','Betaald']];
+ const current={recent:l.rows,openstaand:l.openRows,vervallen:l.overdueRows,betaald:l.paidRows}[ppTab];
+ return `<div class="pp-line"><h2>Facturen</h2><button class="pp-link" data-jump="${ppTab==='recent'?'alle':ppTab}">Alles bekijken ${pi('arrow')}</button></div><div class="pp-filters">${filter.map(([id,text])=>`<button data-tab="${id}" aria-pressed="${ppTab===id}">${text}</button>`).join('')}</div>
+ <div class="pp-rows">${ppRows(current.slice(0,5))}</div>`;
+}
+function ppPulse(l){
+ const s=dashboardData(window.DATA||{},team?.items||[]);
+ const pulse=(route,k,name,n)=>`<button class="pp-action" data-go="${route}"><i>${pi(k)}</i><span>${name}</span><b>${n}</b>${pi('right')}</button>`;
+ const tasks=s.tasks,today=tasks.filter(t=>t.due&&t.due<=l.today);
+ return `<div class="pp-line"><h2>Op te volgen</h2><button class="pp-link" data-go="workbench">Werkbank ${pi('arrow')}</button></div>
+ ${pulse('tasks','task','Taken t/m vandaag',today.length)}
+ ${pulse('pipeline','pipe','Deals opvolgen',s.due.length)}
+ ${pulse('agentcenter','agent','Te beoordelen',team?s.review.length:teamError?'Onbekend':'…')}
+ ${pulse('agenda','calendar','Afspraken vandaag',(window.DATA.appointments||[]).filter(a=>a.date===l.today).length)}
+ <button class="pp-action" data-go="goals"><i>${pi('focus')}</i><span>Maanddoel</span>${pi('right')}</button>`;
+}
+function ppHome(){
+ const l=window.hqLedger(ppPeriod,ppOffset),a=l.all;
+ const date=new Intl.DateTimeFormat('nl-BE',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Brussels'}).format(new Date());
+ const pulse=ppPulse(l),signature=JSON.stringify([l.today,l.label,l.trend,l.previous,l.creditCount,l.invoiceCount,a.paid,a.open,a.overdue,a.paidCount,a.openCount,a.overdueCount,ppTab,[a.rows,a.paidRows,a.openRows,a.overdueRows].map(rows=>rows.slice(0,5).map(({iv,...r})=>r))]);
+ let host=ppById('paper');
+ if(host&&host._signature===signature){const panel=ppById('pp-pulse');if(panel._pulse!==pulse){panel.innerHTML=pulse;panel._pulse=pulse;}return;}
+ if(!host){root().innerHTML='<div id="paper" class="pp-core"></div>';host=ppById('paper');}
+ host._signature=signature;
+ const ratio=a.paid+a.open?a.paid/(a.paid+a.open)*100:0;
+ const diff=l.previous>0?(l.revenue-l.previous)/l.previous*100:null;
+ const pay=(id,title,amount,count)=>`<button class="pp-pay" data-jump="${id}"><span>${title}<em>${count}</em></span><b>${euros(amount)}</b>${pi('right')}</button>`;
+ host.innerHTML=`<div class="pp-title">${ppHeading('Overzicht',date[0].toUpperCase()+date.slice(1))}
+   <button class="pp-primary" data-new>${pi('plus')} Nieuwe factuur</button></div>
+ <div class="pp-grid"><section class="pp-card pp-sales">
+ <div class="pp-line"><div class="pp-revenue-title"><h2>Omzet</h2><span>excl. btw</span></div>
+ <div class="pp-switch">${[['month','Maand'],['quarter','Kwartaal'],['year','Jaar']].map(([id,t])=>`<button data-period="${id}" aria-pressed="${ppPeriod===id}">${t}</button>`).join('')}</div></div>
+ <div class="pp-line pp-amount"><strong>${euros(l.revenue)}</strong><div class="pp-pager">
+ <button data-step="-1" aria-label="Vorige periode">${pi('left')}</button><span>${l.label}</span><button data-step="1" aria-label="Volgende periode" ${!ppOffset?'disabled':''}>${pi('right')}</button></div></div>
+ <div class="pp-comp">${diff===null?'':`<b>${diff>0?'+':''}${diff.toLocaleString('nl-BE',{maximumFractionDigits:1})}%</b>`}<span>${l.prevLabel} · ${euros(l.previous)}</span></div>
+ ${ppPlot(l)}<div class="pp-foot"><span>${l.invoiceCount} ${l.invoiceCount===1?'factuur':'facturen'}${l.creditCount?' · '+l.creditCount+' '+(l.creditCount===1?'creditnota':'creditnota’s'):''} op factuurdatum</span><button class="pp-link" data-go="reports">Rapporten ${pi('arrow')}</button></div>
+ </section><section class="pp-card pp-balance">
+ <div class="pp-line"><h2>Betalingen</h2><span>Alle jaren · incl. btw</span></div>
+ <div class="pp-number">${euros(a.open)}</div><p>Nog te ontvangen</p>
+ <div class="pp-bar" aria-hidden="true"><i style="width:${ratio}%"></i>${a.open?`<b style="width:${100-ratio}%"></b>`:''}</div>
+ <div class="pp-legend">${a.paid+a.open?ratio.toLocaleString('nl-BE',{maximumFractionDigits:1})+'% van het factuurbedrag betaald':'Nog geen factuurbedragen'}</div>
+ <div class="pp-payments">${pay('betaald','Betaald',a.paid,a.paidCount)}${pay('openstaand','Openstaand',a.open,a.openCount)}${pay('vervallen','Waarvan vervallen',a.overdue,a.overdueCount)}</div>
+ </section>
+ <section class="pp-card pp-latest">${ppRecent(a)}</section>
+ <section class="pp-card pp-pulse" id="pp-pulse">${pulse}</section></div>`;
+ ppById('pp-pulse')._pulse=pulse;
+ host.onclick=e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  const d=b.dataset;
+  if('new' in d)return window.mInvoice();
+  if(d.iv)return window.vInvoice(d.iv);
+  if(d.go){if(d.go==='tasks')window.TASKTAB='today';return window.go(d.go);}
+  if(d.jump){window.INVFILTER=d.jump;window.INVQ='';ppPage=0;return window.go('invoices');}
+  if(d.step)ppOffset=Math.min(0,ppOffset+Number(d.step));
+  else if(d.period){ppPeriod=d.period;ppOffset=0;}
+  else if(d.tab)ppTab=d.tab;
+  else return;
+  ppHome();
+  if(e.detail===0)host.querySelector(d.tab?'[data-tab="'+ppTab+'"]':d.period?'[data-period="'+ppPeriod+'"]':'[data-step="'+d.step+'"]')?.focus({preventScroll:true});
+ };
+}
+
+
+// Keep invoice actions bound to the existing document editor and PDF flow.
+function ppBook(){
+ if(!allowed())return false;
+ const a=window.hqLedger().all,rows=[...a.rows],seen=new Set(rows.map(r=>r.id));
+ const names=new Map((window.DATA.customers||[]).map(c=>[c.id,c.name]));
+ for(const iv of window.DATA.invoices||[]){
+  if(!iv||seen.has(iv.id)||['offerte','quote'].includes(iv.type))continue;
+  const status=['concept','draft'].includes(iv.status)?'concept':['geannuleerd','void','canceled','cancelled'].includes(iv.status)?'geannuleerd':'gepland';
+  rows.push({iv,id:iv.id,ref:iv.ref||'',customer:names.get(iv.customerId)||'—',date:iv.date||'',due:iv.due,status,total:window.invTot(iv),type:iv.type||'factuur'});
+ }
+ rows.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ const plan=window.plannedPanel?.()||'';
+ const advances=new Set((window.openAdvances?.()||[]).map(v=>v.id));
+ const card=(id,label,amount,n)=>`<button data-filter="${id}"><span>${label}<em>${n}</em></span><b>${euros(amount)}</b></button>`;
+ root().innerHTML=`<div id="pp-book" class="pp-core">
+ <div class="topbar pp-title">${ppHeading('Facturen','Alle jaren · bedragen inclusief btw')}<div class="pp-actions">
+ <button class="btn subtle" data-offer>${pi('plus')} Offerte</button>
+ <button class="btn" data-new onclick="mInvoice()">${pi('plus')} Nieuwe factuur</button></div></div>
+ <div class="pp-totals">${card('openstaand','Openstaand',a.open,a.openCount)}${card('vervallen','Waarvan vervallen',a.overdue,a.overdueCount)}${card('betaald','Betaald',a.paid,a.paidCount)}</div>
+ ${plan?`<details class="pp-plan"><summary>Facturatieplanning ${pi('down')}</summary>${plan}</details>`:''}
+ <section class="pp-card pp-list"><div class="pp-bookbar">
+ <label class="pp-find">${pi('search')}<input type="search" aria-label="Zoek op nummer of klant" placeholder="Zoek op nummer of klant" id="invSearch" value="${esc(window.INVQ)}"></label>
+ <select aria-label="Facturen sorteren" id="pp-sort"><option value="date">Nieuwste eerst</option><option value="due">Eerst vervallend</option><option value="sum">Hoogste bedrag</option><option value="name">Klant A–Z</option></select></div>
+ <div class="tabs pp-filters" id="pp-tabs"></div>
+ <div id="pp-results"></div></section></div>`;
+ const host=ppById('pp-book'),size=25,results=ppById('pp-results'),tabs=ppById('pp-tabs'),sort=ppById('pp-sort');
+ const filters=['alle','openstaand','vervallen','betaald','concept','creditnota','gepland','geannuleerd','nulsaldo'].filter((id,i)=>i<4||rows.some(r=>r.status===id));
+ if(!filters.includes(window.INVFILTER))window.INVFILTER='alle';
+ if(window.INVFILTER==='openstaand'||window.INVFILTER==='vervallen')sort.value='due';
+ const match=(r,f)=>f==='alle'||r.status===f||(f==='openstaand'&&r.status==='vervallen');
+ const title=r=>({factuur:'Factuur',voorschot:'Voorschot',creditnota:'Creditnota',eindfactuur:'Eindfactuur'}[r.type]||'Factuur');
+ function render(){
+  const q=(window.INVQ||'').trim().toLocaleLowerCase('nl-BE');
+  const found=q?rows.filter(r=>(r.ref+' '+r.customer+' '+title(r)).toLocaleLowerCase('nl-BE').includes(q)):rows;
+  const list=found.filter(r=>match(r,window.INVFILTER));
+  const order=sort.value;
+  if(order==='due')list.sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+  if(order==='sum')list.sort((a,b)=>b.total-a.total);
+  if(order==='name')list.sort((a,b)=>a.customer.localeCompare(b.customer,'nl-BE'));
+  tabs.innerHTML=filters.map(id=>`<button data-f="${id}" aria-pressed="${id===window.INVFILTER}">${id==='openstaand'?'Openstaand':ppNames[id]} <em>${found.filter(r=>match(r,id)).length}</em></button>`).join('');
+  host.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===window.INVFILTER)));
+  ppPage=Math.max(0,Math.min(ppPage,Math.ceil(list.length/size)-1));
+  const begin=ppPage*size,end=Math.min(list.length,begin+size);
+  results.innerHTML=list.length?`<div class="pp-columns"><span>Klant / nummer</span><span>Datum</span><span>Vervalt</span><span>Status</span><span>Totaal</span><span></span></div>
+   ${list.slice(begin,end).map((r,i)=>`<div class="pp-record">
+   <button class="pp-entry" data-iv="${esc(r.id)}">
+   <span><b>${esc(r.customer)}</b><small>${title(r)} · ${esc(r.ref)}</small></span>
+   <span>${ppFull(r.date)}</span><span>${ppFull(r.due)}</span>${ppStatus(r)}
+   <strong>${euros(r.total)}</strong></button>
+   <button data-more="${i+begin}" aria-label="Acties voor ${esc(r.ref)}">•••</button></div>`).join('')}
+   <div class="pp-foot"><span aria-live="polite">${begin+1}–${end} van ${list.length}</span><div class="pp-pager">
+   <button data-pg="-1" aria-label="Vorige pagina" ${!begin?'disabled':''}>${pi('left')}</button>
+   <button data-pg="1" aria-label="Volgende pagina" ${end===list.length?'disabled':''}>${pi('right')}</button></div></div>`:'<div class="pp-empty" role="status">Geen facturen gevonden. <button class="pp-link" data-filter="alle">Filters wissen</button></div>';
+  results.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>{
+   const r=list[Number(b.dataset.more)];
+   const actions=[['Bekijken',()=>window.vInvoice(r.id)],['Download PDF',()=>window.invPdf(r.id)],['Bewerken',()=>window.mInvoice(r.id)]];
+   if(advances.has(r.id))actions.push(['Eindfactuur maken',()=>window.mFinal(r.iv.customerId,r.id)]);
+   if(['betaald','openstaand','vervallen'].includes(r.status))actions.push(r.status==='betaald'?['Zet terug op openstaand',()=>window.unpayInv(r.id)]:['Markeer als betaald',()=>window.payInv(r.id)]);
+   actions.push(['Verwijderen…',()=>window.delInv(r.id)]);
+   window.openM('Acties · '+esc(r.ref),'<div class="pp-options">'+actions.map(([label],i)=>`<button class="btn subtle" data-option="${i}">${label}</button>`).join('')+'</div>','');
+   ppById('mBody').querySelectorAll('[data-option]').forEach(o=>o.onclick=()=>{window.closeM();actions[Number(o.dataset.option)][1]();});
+  });
+ }
+ ppById('invSearch').oninput=e=>{window.INVQ=e.target.value;ppPage=0;render();};
+ sort.onchange=()=>{ppPage=0;render();};
+ host.onclick=e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  const d=b.dataset;
+  if(d.iv)return window.vInvoice(d.iv);
+  if('offer' in d){window.mInvoice();const sel=ppById('i_type');if(sel){sel.value='offerte';sel.onchange?.();}return;}
+  if(d.f||d.filter){
+   window.INVFILTER=d.f||d.filter;
+   if(d.filter){window.INVQ='';ppById('invSearch').value='';}
+   sort.value=['openstaand','vervallen'].includes(window.INVFILTER)?'due':'date';
+   ppPage=0;render();
+  }
+  if(d.pg){ppPage+=Number(d.pg);render();tabs.scrollIntoView({block:'start'});}
+ };
+ render();return true;
+}
+window.marleoInvoiceBook=ppBook;
+
+
 function communicationNav(active){return `<nav id="st-communication-nav" class="st-section-nav" aria-label="E-mail en campagnes">${[['communication','Berichten'],['campagnes','Campagnes']].map(([route,label])=>`<button data-go="${route}" ${route===active?'aria-current="page"':''}>${label}</button>`).join('')}</nav>`;}
 function syncCommunicationNav(){if(!allowed()||window.VIEW!=='campagnes'||document.getElementById('st-communication-nav'))return;const area=root();area.insertAdjacentHTML('afterbegin',communicationNav('campagnes'));bindRoutes(document.getElementById('st-communication-nav'));}
 new MutationObserver(syncCommunicationNav).observe(root(),{childList:true});
@@ -172,7 +425,7 @@ function opsDesk(){
  <p role="status" id="op-msg"></p></details>
  <details><summary>Scanner · status en rapporten</summary><label>Website<select id="op-site">${opts(sites,x=>x.name||x.url)}</select></label><div id="op-links"></div><button id="op-report">Meetrapport afgelopen 30 dagen maken</button><p style="white-space:pre-line" id="op-out" role="status"></p><a href="/website-audit/" target="_blank" rel="noopener">Andere website scannen ↗</a></details>
  <details><summary>Studio · lokaal websitevoorbeeld</summary><label>Nieuwe lead<select id="op-lead"><option value="">Kies een lead</option>${opts(leads,x=>[x.naam,x.plaats].filter(Boolean).join(' · '))}</select></label><label>Belangrijkste dienst<input id="op-service" maxlength="100" placeholder="Bijv. dakrenovatie"></label><label>Eigen projectfoto<input id="op-img" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="op-make">Voorbeeld maken</button><div id="op-preview"></div></details>
- <details><summary>Connect · digitale contactkaart</summary><div style="background:#100d18;color:white;padding:22px;border-radius:14px;text-align:center"><strong style="font-size:24px;color:#ff916a">marleo.tech</strong><p style="color:white!important">Websites · CRM · AI · IT</p><img width="200" style="max-width:100%;image-rendering:pixelated" alt="QR-code Marleo contactpagina" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJQAAACUCAYAAAB1PADUAAAAAklEQVR4AewaftIAAATOSURBVO3BQY4cSRIEQdNA/f/Lun30UwCJ9GpyuCaCP1K15KRq0UnVopOqRSdVi06qFp1ULTqpWnRSteikatFJ1aKTqkUnVYtOqhadVC06qVr0yUtAfpOaGyC/Sc0E5A01E5DfpOaNk6pFJ1WLTqoWfbJMzSYgT6iZgNyomYA8AeRGzQ2QJ9RsArLppGrRSdWik6pFn3wZkCfUPAHkCTUTkBs1E5BJzQ2QbwLyhJpvOqladFK16KRq0Sf/GDVvqJmAPAFkUjMBmdT8S06qFp1ULTqpWvTJ/zk1N2omIBOQSc0TQCY1/2UnVYtOqhadVC365MvU/ElAnlBzo+YNNROQN9T8TU6qFp1ULTqpWvTJMiB/MzUTkBsgk5oJyKRmAjKpeQPI3+ykatFJ1aKTqkWfvKTmbwLkBsifBGRSc6Pmv+SkatFJ1aKTqkX4Iy8AmdRMQDapeQPIpOYNIDdq3gCySc03nVQtOqladFK16JOX1ExAbtRMQG7U3ADZBOQJNTdAfpOaJ4BMat44qVp0UrXopGrRJy8BmdTcAJnUTEAmIDdqJiCTmhsgbwCZ1NyomYBMap4A8oaaTSdVi06qFp1ULfrkDwMyqbkBcqNmAjKpeULNBGRSc6NmAvIGkEnNBGRSMwGZ1Gw6qVp0UrXopGrRJy+pmYC8AeRGzQTkRs0TaiYgTwCZ1NyoeULNE0AmNd90UrXopGrRSdUi/JFFQG7UTEAmNW8AeULNE0Bu1ExAbtRMQN5Q8wSQSc0bJ1WLTqoWnVQt+uTL1LwB5EbNpGYCMql5Q80NkBs1N2omIJOaGyA3aiY1m06qFp1ULTqpWvTJS0AmNTdAnlBzA2RScwPkRs0EZFIzAZnU/CYgk5obIJOaTSdVi06qFp1ULfrkl6l5Asik5gk1E5BJzY2aJ4BMaiYgk5oJyKRmAjKpmYDcqPmmk6pFJ1WLTqoW4Y+8AGRSMwGZ1HwTkEnNE0CeUPMEkG9SMwGZ1ExAJjVvnFQtOqladFK16JM/DMikZgLyTUDeADKpuVEzAZnUTEC+Sc2mk6pFJ1WLTqoWffJlaiYgN0AmNU8A2aRmAjKpuQFyo2YCcqNmAnKjZgIyqdl0UrXopGrRSdWiT74MyKTmBsgE5EbNDZAn1ExAngByo2YC8gSQJ4DcAJnUvHFSteikatFJ1SL8kf8wIDdqJiA3am6AvKFmAjKpeQLIJjVvnFQtOqladFK16JOXgPwmNZOaCciNmjfU3ACZ1ExAngAyqXlDzTedVC06qVp0UrXok2VqNgG5ATKpeQLIpGYCMqmZgExqNql5Qs0NkEnNppOqRSdVi06qFn3yZUCeUPM3UfMGkEnNBGQCsgnIpGYCMql546Rq0UnVopOqRZ/8Y4BMam7UTECeUDMBuQEyqdkE5Ak1m06qFp1ULTqpWvTJP0bNBOQNNROQCciNmgnIE0A2AZnUbDqpWnRSteikatEnX6bmm9RMQG7UbFIzAZmATGomIJOaSc0E5Ak1E5BvOqladFK16KRq0SfLgPwmIE8AmdRMQN5QcwNkUjMBmdTcqLkBMqn5ppOqRSdVi06qFuGPVC05qVp0UrXopGrRSdWik6pFJ1WLTqoWnVQtOqladFK16KRq0UnVopOqRSdVi06qFv0Pj4IvRts8T2MAAAAASUVORK5CYII="></div><a href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJQAAACUCAYAAAB1PADUAAAAAklEQVR4AewaftIAAATOSURBVO3BQY4cSRIEQdNA/f/Lun30UwCJ9GpyuCaCP1K15KRq0UnVopOqRSdVi06qFp1ULTqpWnRSteikatFJ1aKTqkUnVYtOqhadVC06qVr0yUtAfpOaGyC/Sc0E5A01E5DfpOaNk6pFJ1WLTqoWfbJMzSYgT6iZgNyomYA8AeRGzQ2QJ9RsArLppGrRSdWik6pFn3wZkCfUPAHkCTUTkBs1E5BJzQ2QbwLyhJpvOqladFK16KRq0Sf/GDVvqJmAPAFkUjMBmdT8S06qFp1ULTqpWvTJ/zk1N2omIBOQSc0TQCY1/2UnVYtOqhadVC365MvU/ElAnlBzo+YNNROQN9T8TU6qFp1ULTqpWvTJMiB/MzUTkBsgk5oJyKRmAjKpeQPI3+ykatFJ1aKTqkWfvKTmbwLkBsifBGRSc6Pmv+SkatFJ1aKTqkX4Iy8AmdRMQDapeQPIpOYNIDdq3gCySc03nVQtOqladFK16JOX1ExAbtRMQG7U3ADZBOQJNTdAfpOaJ4BMat44qVp0UrXopGrRJy8BmdTcAJnUTEAmIDdqJiCTmhsgbwCZ1NyomYBMap4A8oaaTSdVi06qFp1ULfrkDwMyqbkBcqNmAjKpeULNBGRSc6NmAvIGkEnNBGRSMwGZ1Gw6qVp0UrXopGrRJy+pmYC8AeRGzQTkRs0TaiYgTwCZ1NyoeULNE0AmNd90UrXopGrRSdUi/JFFQG7UTEAmNW8AeULNE0Bu1ExAbtRMQN5Q8wSQSc0bJ1WLTqoWnVQt+uTL1LwB5EbNpGYCMql5Q80NkBs1N2omIJOaGyA3aiY1m06qFp1ULTqpWvTJS0AmNTdAnlBzA2RScwPkRs0EZFIzAZnU/CYgk5obIJOaTSdVi06qFp1ULfrkl6l5Asik5gk1E5BJzY2aJ4BMaiYgk5oJyKRmAjKpmYDcqPmmk6pFJ1WLTqoW4Y+8AGRSMwGZ1HwTkEnNE0CeUPMEkG9SMwGZ1ExAJjVvnFQtOqladFK16JM/DMikZgLyTUDeADKpuVEzAZnUTEC+Sc2mk6pFJ1WLTqoWffJlaiYgN0AmNU8A2aRmAjKpuQFyo2YCcqNmAnKjZgIyqdl0UrXopGrRSdWiT74MyKTmBsgE5EbNDZAn1ExAngByo2YC8gSQJ4DcAJnUvHFSteikatFJ1SL8kf8wIDdqJiA3am6AvKFmAjKpeQLIJjVvnFQtOqladFK16JOXgPwmNZOaCciNmjfU3ACZ1ExAngAyqXlDzTedVC06qVp0UrXok2VqNgG5ATKpeQLIpGYCMqmZgExqNql5Qs0NkEnNppOqRSdVi06qFn3yZUCeUPM3UfMGkEnNBGQCsgnIpGYCMql546Rq0UnVopOqRZ/8Y4BMam7UTECeUDMBuQEyqdkE5Ak1m06qFp1ULTqpWvTJP0bNBOQNNROQCciNmgnIE0A2AZnUbDqpWnRSteikatEnX6bmm9RMQG7UbFIzAZmATGomIJOaSc0E5Ak1E5BvOqladFK16KRq0SfLgPwmIE8AmdRMQN5QcwNkUjMBmdTcqLkBMqn5ppOqRSdVi06qFuGPVC05qVp0UrXopGrRSdWik6pFJ1WLTqoWnVQtOqladFK16KRq0UnVopOqRSdVi06qFv0Pj4IvRts8T2MAAAAASUVORK5CYII=" download="Marleo-Contact.png">QR-code downloaden</a><a href="/contact/" target="_blank" rel="noopener">Contactpagina ↗</a></details><details><summary>Academy · aan de slag</summary><p>1. Open een lead bij Pipeline. Controleer bron, eerdere contacten en afmeldingen.</p><p>2. Kies die lead bij Studio. Vul een bevestigde dienst in en gebruik een foto waarvoor je toestemming hebt. Het voorbeeld blijft lokaal.</p><p>3. Bekijk de websitecontrole. Deel een rapport pas nadat je het domein en de meetperiode hebt gecontroleerd.</p><p>4. Volg een klantvraag op via Support. Werk de taak bij en vink ze af zodra het probleem is opgelost.</p></details>`
+ <details><summary>Connect · digitale contactkaart</summary><div style="background:#f8f8f8;color:#161616;padding:22px;border-radius:14px;text-align:center"><strong style="font-size:24px;color:#111">marleo.tech</strong><p style="color:#111!important">Websites · CRM · AI · IT</p><img width="200" style="max-width:100%;image-rendering:pixelated" alt="QR-code Marleo contactpagina" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJQAAACUCAYAAAB1PADUAAAAAklEQVR4AewaftIAAATOSURBVO3BQY4cSRIEQdNA/f/Lun30UwCJ9GpyuCaCP1K15KRq0UnVopOqRSdVi06qFp1ULTqpWnRSteikatFJ1aKTqkUnVYtOqhadVC06qVr0yUtAfpOaGyC/Sc0E5A01E5DfpOaNk6pFJ1WLTqoWfbJMzSYgT6iZgNyomYA8AeRGzQ2QJ9RsArLppGrRSdWik6pFn3wZkCfUPAHkCTUTkBs1E5BJzQ2QbwLyhJpvOqladFK16KRq0Sf/GDVvqJmAPAFkUjMBmdT8S06qFp1ULTqpWvTJ/zk1N2omIBOQSc0TQCY1/2UnVYtOqhadVC365MvU/ElAnlBzo+YNNROQN9T8TU6qFp1ULTqpWvTJMiB/MzUTkBsgk5oJyKRmAjKpeQPI3+ykatFJ1aKTqkWfvKTmbwLkBsifBGRSc6Pmv+SkatFJ1aKTqkX4Iy8AmdRMQDapeQPIpOYNIDdq3gCySc03nVQtOqladFK16JOX1ExAbtRMQG7U3ADZBOQJNTdAfpOaJ4BMat44qVp0UrXopGrRJy8BmdTcAJnUTEAmIDdqJiCTmhsgbwCZ1NyomYBMap4A8oaaTSdVi06qFp1ULfrkDwMyqbkBcqNmAjKpeULNBGRSc6NmAvIGkEnNBGRSMwGZ1Gw6qVp0UrXopGrRJy+pmYC8AeRGzQTkRs0TaiYgTwCZ1NyoeULNE0AmNd90UrXopGrRSdUi/JFFQG7UTEAmNW8AeULNE0Bu1ExAbtRMQN5Q8wSQSc0bJ1WLTqoWnVQt+uTL1LwB5EbNpGYCMql5Q80NkBs1N2omIJOaGyA3aiY1m06qFp1ULTqpWvTJS0AmNTdAnlBzA2RScwPkRs0EZFIzAZnU/CYgk5obIJOaTSdVi06qFp1ULfrkl6l5Asik5gk1E5BJzY2aJ4BMaiYgk5oJyKRmAjKpmYDcqPmmk6pFJ1WLTqoW4Y+8AGRSMwGZ1HwTkEnNE0CeUPMEkG9SMwGZ1ExAJjVvnFQtOqladFK16JM/DMikZgLyTUDeADKpuVEzAZnUTEC+Sc2mk6pFJ1WLTqoWffJlaiYgN0AmNU8A2aRmAjKpuQFyo2YCcqNmAnKjZgIyqdl0UrXopGrRSdWiT74MyKTmBsgE5EbNDZAn1ExAngByo2YC8gSQJ4DcAJnUvHFSteikatFJ1SL8kf8wIDdqJiA3am6AvKFmAjKpeQLIJjVvnFQtOqladFK16JOXgPwmNZOaCciNmjfU3ACZ1ExAngAyqXlDzTedVC06qVp0UrXok2VqNgG5ATKpeQLIpGYCMqmZgExqNql5Qs0NkEnNppOqRSdVi06qFn3yZUCeUPM3UfMGkEnNBGQCsgnIpGYCMql546Rq0UnVopOqRZ/8Y4BMam7UTECeUDMBuQEyqdkE5Ak1m06qFp1ULTqpWvTJP0bNBOQNNROQCciNmgnIE0A2AZnUbDqpWnRSteikatEnX6bmm9RMQG7UbFIzAZmATGomIJOaSc0E5Ak1E5BvOqladFK16KRq0SfLgPwmIE8AmdRMQN5QcwNkUjMBmdTcqLkBMqn5ppOqRSdVi06qFuGPVC05qVp0UrXopGrRSdWik6pFJ1WLTqoWnVQtOqladFK16KRq0UnVopOqRSdVi06qFv0Pj4IvRts8T2MAAAAASUVORK5CYII="></div><a href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJQAAACUCAYAAAB1PADUAAAAAklEQVR4AewaftIAAATOSURBVO3BQY4cSRIEQdNA/f/Lun30UwCJ9GpyuCaCP1K15KRq0UnVopOqRSdVi06qFp1ULTqpWnRSteikatFJ1aKTqkUnVYtOqhadVC06qVr0yUtAfpOaGyC/Sc0E5A01E5DfpOaNk6pFJ1WLTqoWfbJMzSYgT6iZgNyomYA8AeRGzQ2QJ9RsArLppGrRSdWik6pFn3wZkCfUPAHkCTUTkBs1E5BJzQ2QbwLyhJpvOqladFK16KRq0Sf/GDVvqJmAPAFkUjMBmdT8S06qFp1ULTqpWvTJ/zk1N2omIBOQSc0TQCY1/2UnVYtOqhadVC365MvU/ElAnlBzo+YNNROQN9T8TU6qFp1ULTqpWvTJMiB/MzUTkBsgk5oJyKRmAjKpeQPI3+ykatFJ1aKTqkWfvKTmbwLkBsifBGRSc6Pmv+SkatFJ1aKTqkX4Iy8AmdRMQDapeQPIpOYNIDdq3gCySc03nVQtOqladFK16JOX1ExAbtRMQG7U3ADZBOQJNTdAfpOaJ4BMat44qVp0UrXopGrRJy8BmdTcAJnUTEAmIDdqJiCTmhsgbwCZ1NyomYBMap4A8oaaTSdVi06qFp1ULfrkDwMyqbkBcqNmAjKpeULNBGRSc6NmAvIGkEnNBGRSMwGZ1Gw6qVp0UrXopGrRJy+pmYC8AeRGzQTkRs0TaiYgTwCZ1NyoeULNE0AmNd90UrXopGrRSdUi/JFFQG7UTEAmNW8AeULNE0Bu1ExAbtRMQN5Q8wSQSc0bJ1WLTqoWnVQt+uTL1LwB5EbNpGYCMql5Q80NkBs1N2omIJOaGyA3aiY1m06qFp1ULTqpWvTJS0AmNTdAnlBzA2RScwPkRs0EZFIzAZnU/CYgk5obIJOaTSdVi06qFp1ULfrkl6l5Asik5gk1E5BJzY2aJ4BMaiYgk5oJyKRmAjKpmYDcqPmmk6pFJ1WLTqoW4Y+8AGRSMwGZ1HwTkEnNE0CeUPMEkG9SMwGZ1ExAJjVvnFQtOqladFK16JM/DMikZgLyTUDeADKpuVEzAZnUTEC+Sc2mk6pFJ1WLTqoWffJlaiYgN0AmNU8A2aRmAjKpuQFyo2YCcqNmAnKjZgIyqdl0UrXopGrRSdWiT74MyKTmBsgE5EbNDZAn1ExAngByo2YC8gSQJ4DcAJnUvHFSteikatFJ1SL8kf8wIDdqJiA3am6AvKFmAjKpeQLIJjVvnFQtOqladFK16JOXgPwmNZOaCciNmjfU3ACZ1ExAngAyqXlDzTedVC06qVp0UrXok2VqNgG5ATKpeQLIpGYCMqmZgExqNql5Qs0NkEnNppOqRSdVi06qFn3yZUCeUPM3UfMGkEnNBGQCsgnIpGYCMql546Rq0UnVopOqRZ/8Y4BMam7UTECeUDMBuQEyqdkE5Ak1m06qFp1ULTqpWvTJP0bNBOQNNROQCciNmgnIE0A2AZnUbDqpWnRSteikatEnX6bmm9RMQG7UbFIzAZmATGomIJOaSc0E5Ak1E5BvOqladFK16KRq0SfLgPwmIE8AmdRMQN5QcwNkUjMBmdTcqLkBMqn5ppOqRSdVi06qFuGPVC05qVp0UrXopGrRSdWik6pFJ1WLTqoWnVQtOqladFK16KRq0UnVopOqRSdVi06qFv0Pj4IvRts8T2MAAAAASUVORK5CYII=" download="Marleo-Contact.png">QR-code downloaden</a><a href="/contact/" target="_blank" rel="noopener">Contactpagina ↗</a></details><details><summary>Academy · aan de slag</summary><p>1. Open een lead bij Pipeline. Controleer bron, eerdere contacten en afmeldingen.</p><p>2. Kies die lead bij Studio. Vul een bevestigde dienst in en gebruik een foto waarvoor je toestemming hebt. Het voorbeeld blijft lokaal.</p><p>3. Bekijk de websitecontrole. Deel een rapport pas nadat je het domein en de meetperiode hebt gecontroleerd.</p><p>4. Volg een klantvraag op via Support. Werk de taak bij en vink ze af zodra het probleem is opgelost.</p></details>`
  const get=id=>box.querySelector('#op-'+id),client=()=>customers[get('c').value],msg=t=>get('msg').textContent=t
  get('c').onchange=()=>{const c=client();get('info').textContent=c?((d.tasks||[]).filter(t=>t.customerId===c.id&&!t.done).length+' open taken · '+(d.invoices||[]).filter(i=>i.customerId===c.id&&i.type==='offerte').length+' offertes'):'';msg('');get('sub').value=''}
  box.querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>{
@@ -238,12 +491,14 @@ function workOverview(){
 
 const mqStyle=document.createElement('style');mqStyle.textContent="#home-dashboard #mq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0;grid-column:1/-1;color:#202034}\n#mq section{min-width:0;background:white;border:1px solid #dedde6;border-radius:17px;padding:clamp(14px,2vw,24px)}\n#mq section h2{font-size:20px!important;color:#191927!important;margin:0 0 6px}#mq section p,#mq small{display:block;color:#545568!important;font:400 14px/1.5 system-ui!important;margin:4px 0 10px}\n#mq button,#mq a,#mq summary,#mq select,#mq input{box-sizing:border-box!important;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;width:100%;min-height:46px;padding:12px 3px!important;font:600 14px/1.35 system-ui!important;color:#242337!important;background:white!important;text-align:left;border:0!important;border-top:1px solid #e8e7ee!important;text-decoration:none}\n#mq span{min-width:0;overflow-wrap:anywhere;flex:1}#mq small{margin:2px 0 0}#mq strong{font-size:12px;color:#625339}#mq strong[data-k=Online]{color:#05664d}#mq strong[data-k=Controleren]{color:#ae163c}\n#mq .mq-actions{display:flex;gap:7px;margin:10px 0 0;flex-wrap:wrap}#mq .mq-actions>*{flex:1 1 124px;min-width:0;justify-content:center;padding:9px!important;border-radius:10px!important;border:1px solid #cdcdd9!important;font-size:16px!important}\n#mq .mq-actions button{background:#242135!important;color:white!important;font-size:14px!important}#mq :is(a,button,summary):hover{background:#fff1ed!important;color:#912340!important}#mq summary{color:#982047!important}\n#mq-list,#mq-next,#mq-later{max-height:300px;overflow:auto;scrollbar-width:thin}#mq-list{margin-top:10px}\n@media(max-width:940px){#home-dashboard #mq{grid-template-columns:minmax(0,1fr)}}\n@media(max-width:760px){html body.hq-studio #appView #mainArea{min-width:0!important;width:100%!important;max-width:100vw!important;box-sizing:border-box!important;margin-left:0!important;padding-inline:12px!important;overflow-x:auto!important}\nbody.hq-studio #mainArea :is(.home-welcome,.topbar,.cc-head,.st-head,.sb-heading){flex-wrap:wrap!important;gap:10px!important}\nbody.hq-studio #mainArea :is(.home-columns,.home-agent-grid,.ws-grid,.cc-grid){display:grid!important;grid-template-columns:minmax(0,1fr)!important}\nbody.hq-studio #mainArea :is(.home-panel,.home-columns>*,.panelbox,.cc-workspace,.st-page,#home-dashboard){min-width:0!important;max-width:100%!important;box-sizing:border-box!important;overflow-wrap:anywhere}\nbody.hq-studio #mainArea :is(.home-panel,.panelbox,.cc-table-wrap){overflow-x:auto}\nbody.hq-studio :is(#mainArea,#mBox) :is(input,textarea,select){min-width:0!important;max-width:100%!important;font-size:16px!important}\nbody.hq-studio :is(#mainArea,#mBox,#sidebar) :is(.btn,.home-row,.navmenu button){min-height:44px!important;white-space:normal!important}\nbody.hq-studio #mBackdrop #mBox{box-sizing:border-box!important;max-width:100vw!important;max-height:95dvh!important}body.hq-studio #mBox #mBody{overflow:auto!important;min-height:0}\nbody.hq-studio #sidebar.open{max-width:92vw!important;overflow-y:auto!important;max-height:100dvh!important}\nbody.hq-studio #mainArea .home-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}body.hq-studio #mainArea .home-summary button{min-width:0!important;white-space:normal!important;overflow-wrap:anywhere}}";document.head.append(mqStyle);
 function dashboard(){
- if(!allowed()||window.VIEW!=='studio')return;
+ if(!allowed())return;
+ if(window.VIEW==='studio')return ppHome();
+ if(window.VIEW!=='workbench')return;
  const s=dashboardData(window.DATA||{},team?.items||[]),ready=!!team;
  if(!document.getElementById('home-dashboard')){
-  homeParts.clear();root().innerHTML=`<div id="home-dashboard"><header class="home-welcome"><div><span class="home-eyebrow">MIJN WERKRUIMTE / OVERZICHT</span><h1>Vandaag bij Marleo</h1><p>Jouw acties, websites en verkoop op één plek.</p></div><button class="home-secondary" id="home-refresh" aria-label="Overzicht vernieuwen" title="Overzicht vernieuwen">Overzicht vernieuwen</button></header><div id="mq"><section><h2>Wat vraagt jouw aandacht?</h2><p>Open een concept of lead om het te bekijken. Er wordt niets automatisch verstuurd vanuit dit overzicht.</p><button id="open-workbench" onclick="document.getElementById(\x27ops-desk\x27).scrollIntoView({block:\x27start\x27})">Naar werkbank · klanten, scanner en Studio ↓</button><div id="mq-review"></div><div id="mq-next"></div><details><summary>Planning en afgewerkte agenttaken</summary><div id="mq-later"></div></details><details><summary>Wat hebben mijn agents gedaan?</summary><div id="mq-history"></div></details><div class="mq-actions"><button data-go="tasks">Alle taken</button><button data-go="agentcenter">Agentactiviteit</button></div></section><section><h2>Mijn websites</h2><p id="mq-count" aria-live="polite"></p><div class="mq-actions"><input type="search" aria-label="Zoek website" placeholder="Zoek klant of domein"><select aria-label="Filter op status"><option value="">Alle statussen</option><option>Controleren</option><option>Online</option><option>Geen meting</option><option>Verouderd</option><option>Pauze</option><option>Portfolio</option></select></div><div id="mq-list"></div><div class="mq-actions"><button data-go="monitor">Uptime en beheer</button><button data-go="websites">Portfolio</button></div></section><section id="ops-desk" style="grid-column:1/-1;scroll-margin-top:100px"></section></div><div id="home-summary" class="home-summary"></div><div class="home-columns"><section class="home-panel home-agenda"><header><div><h2>Overige opvolging</h2><p>Opvolgingen, open taken en resultaten om te controleren</p></div><button class="home-link" data-go="tasks">Alle taken →</button></header><div id="home-actions" class="home-list"></div></section><section class="home-panel home-agents"><header><div><h2>Je digitale team</h2><p>Je agents en hun actuele status</p></div><button class="home-link" data-go="agentcenter">Open agents →</button></header><div id="home-agent-grid" class="home-agent-grid"></div><div id="home-status" class="home-status" role="status"></div></section><section class="home-panel home-customers"><header><div><h2>Recente deals</h2><p>Bedrijven in je pipeline en hun volgende opvolging</p></div><button class="home-link" data-go="pipeline">Alle deals →</button></header><div id="home-customers"></div></section><section class="home-panel home-correspondence"><header><div><h2>Recente correspondentie</h2><p>Geregistreerde agentacties en verzendingen</p></div><button class="home-link" data-go="communication">Alle berichten →</button></header><div id="home-activity" class="home-list"></div></section><section class="home-panel home-pipeline"><header><div><h2>Je verkooppipeline</h2><p>Van eerste contact tot offerte</p></div><button class="home-link" data-go="pipeline">Open deals →</button></header><div id="home-pipeline"></div></section></div><footer class="home-footer">Statusupdates verversen automatisch. Een geplande agent is niet voortdurend aan het werk.</footer></div>`;
+  homeParts.clear();root().innerHTML=`<div id="home-dashboard"><header class="home-welcome"><div><span class="home-eyebrow">MIJN WERKRUIMTE / OVERZICHT</span><h1>Werkbank</h1><p>Jouw acties, websites en verkoop op één plek.</p></div><button class="home-secondary" id="home-refresh" aria-label="Overzicht vernieuwen" title="Overzicht vernieuwen">Overzicht vernieuwen</button></header><div id="mq"><section><h2>Wat vraagt jouw aandacht?</h2><p>Open een concept of lead om het te bekijken. Er wordt niets automatisch verstuurd vanuit dit overzicht.</p><button id="open-workbench" onclick="document.getElementById(\x27ops-desk\x27).scrollIntoView({block:\x27start\x27})">Naar werkbank · klanten, scanner en Studio ↓</button><div id="mq-review"></div><div id="mq-next"></div><details><summary>Planning en afgewerkte agenttaken</summary><div id="mq-later"></div></details><details><summary>Wat hebben mijn agents gedaan?</summary><div id="mq-history"></div></details><div class="mq-actions"><button data-go="tasks">Alle taken</button><button data-go="agentcenter">Agentactiviteit</button></div></section><section><h2>Mijn websites</h2><p id="mq-count" aria-live="polite"></p><div class="mq-actions"><input type="search" aria-label="Zoek website" placeholder="Zoek klant of domein"><select aria-label="Filter op status"><option value="">Alle statussen</option><option>Controleren</option><option>Online</option><option>Geen meting</option><option>Verouderd</option><option>Pauze</option><option>Portfolio</option></select></div><div id="mq-list"></div><div class="mq-actions"><button data-go="monitor">Uptime en beheer</button><button data-go="websites">Portfolio</button></div></section><section id="ops-desk" style="grid-column:1/-1;scroll-margin-top:100px"></section></div><div id="home-summary" class="home-summary"></div><div class="home-columns"><section class="home-panel home-agenda"><header><div><h2>Overige opvolging</h2><p>Opvolgingen, open taken en resultaten om te controleren</p></div><button class="home-link" data-go="tasks">Alle taken →</button></header><div id="home-actions" class="home-list"></div></section><section class="home-panel home-agents"><header><div><h2>Je digitale team</h2><p>Je agents en hun actuele status</p></div><button class="home-link" data-go="agentcenter">Open agents →</button></header><div id="home-agent-grid" class="home-agent-grid"></div><div id="home-status" class="home-status" role="status"></div></section><section class="home-panel home-customers"><header><div><h2>Recente deals</h2><p>Bedrijven in je pipeline en hun volgende opvolging</p></div><button class="home-link" data-go="pipeline">Alle deals →</button></header><div id="home-customers"></div></section><section class="home-panel home-correspondence"><header><div><h2>Recente correspondentie</h2><p>Geregistreerde agentacties en verzendingen</p></div><button class="home-link" data-go="communication">Alle berichten →</button></header><div id="home-activity" class="home-list"></div></section><section class="home-panel home-pipeline"><header><div><h2>Je verkooppipeline</h2><p>Van eerste contact tot offerte</p></div><button class="home-link" data-go="pipeline">Open deals →</button></header><div id="home-pipeline"></div></section></div><footer class="home-footer">Statusupdates verversen automatisch. Een geplande agent is niet voortdurend aan het werk.</footer></div>`;
   document.getElementById('home-dashboard').onclick=e=>{const route=e.target.closest('[data-go]'),deal=e.target.closest('[data-deal]');if(route)window.go(route.dataset.go);else if(deal)window.vDeal(deal.dataset.deal);};
-  document.getElementById('home-refresh').onclick=async e=>{const b=e.currentTarget;document.getElementById("mq")._last=0;b.disabled=true;b.textContent='Bijwerken…';await loadTeam(true);if(window.VIEW==='studio')dashboard();b.disabled=false;b.textContent='Overzicht vernieuwen';};
+  document.getElementById('home-refresh').onclick=async e=>{const b=e.currentTarget;document.getElementById("mq")._last=0;b.disabled=true;b.textContent='Bijwerken…';await loadTeam(true);if(['studio','workbench'].includes(window.VIEW))dashboard();b.disabled=false;b.textContent='Overzicht vernieuwen';};
  }
  workOverview();opsDesk();
  prospectDesk();
@@ -282,18 +537,18 @@ function renderMailRows(){const list=document.getElementById('st-mail-results');
 function openMail(id){const r=mails.find(x=>x.id===id);if(!r)return;const review=r.source==='agent'&&r.status==='review';window.openM(r.title,`<dl class="st-mail-meta"><dt>Aan</dt><dd>${esc(r.to)}</dd><dt>Status</dt><dd>${esc(mailLabels[r.status]||r.status)}</dd><dt>Aangemaakt</dt><dd>${stamp(r.createdAt)}</dd><dt>Verzonden</dt><dd>${stamp(r.sentAt)}</dd><dt>Afgeleverd</dt><dd>${r.deliveredAt?stamp(r.deliveredAt):'Niet bevestigd'}</dd></dl>${r.error?'<p class="st-alert st-error">'+esc(r.error)+'</p>':''}${review?'<p class="st-alert">Controleer ontvanger, aanbod en tekst. Goedkeuren verstuurt deze ene mail.</p><label>Ontvanger<input id="st-review-to" type="email" value="'+esc(r.to)+'"></label><label>Onderwerp<input id="st-review-subject" value="'+esc(r.title)+'"></label><label>Bericht<textarea id="st-review-body" rows="12">'+esc(r.body)+'</textarea></label>':'<div class="st-mail-body">'+esc(r.body||'Voor dit oudere bericht is geen tekstversie opgeslagen. De verzendregistratie staat hierboven.')+'</div>'}<p class="st-footnote">${r.source==='agent'?'Agentmail via hello@marleo.tech.':'Verstuurd of ingepland via de HQ-verzenddienst.'} Verzonden betekent dat de verzenddienst het bericht heeft aanvaard; dit bewijst geen ontvangst of lezing.</p><p id="st-review-error" role="status"></p>`,review?'<button class="btn subtle" id="st-review-reject">Afwijzen</button> <button class="btn" id="st-review-approve">Goedkeuren en versturen</button> <button class="btn subtle" onclick="closeM()">Sluiten</button>':'<button class="btn subtle" onclick="closeM()">Sluiten</button>',true);
  if(review){for(const decision of ['approve','reject'])document.getElementById('st-review-'+decision).onclick=async()=>{const buttons=[...document.querySelectorAll('#mFoot button')];buttons.forEach(b=>b.disabled=true);try{const recipient=document.getElementById('st-review-to'),subject=document.getElementById('st-review-subject'),body=document.getElementById('st-review-body');if(!recipient.reportValidity())throw Error('Controleer het e-mailadres.');const res=await window.sb.functions.invoke('hq-team',{body:{action:'review',id:r.sourceId,decision,recipient:recipient.value,subject:subject.value,body:body.value}});if(res.error||!res.data?.ok)throw Error(res.data?.error||'De wijziging is niet bevestigd. Vernieuw eerst voor je opnieuw probeert.');window.closeM();await loadMails(true);}catch(e){document.getElementById('st-review-error').textContent=e.message;}finally{buttons.forEach(b=>b.disabled=false);}};}}
 const previousBuild=window.buildMenu;window.buildMenu=function(){const r=previousBuild.apply(this,arguments);nav();return r;};
-const previousGo=window.go;window.go=function(view){if(!allowed())return previousGo.apply(this,arguments);if(view==='dashboard'||view==='home')view='studio';let result;if(['studio','communication','pipeline','webhub','contactreports','agentcenter','n8nimports'].includes(view)){window.VIEW=view;document.body.classList.remove('hq-leadfinder');document.getElementById('sidebar')?.classList.remove('open');if(view==='studio'){
+const previousGo=window.go;window.go=function(view){if(!allowed())return previousGo.apply(this,arguments);if(view==='dashboard'||view==='home')view='studio';let result;if(['studio','workbench','communication','pipeline','webhub','contactreports','agentcenter','n8nimports'].includes(view)){window.VIEW=view;document.body.classList.remove('hq-leadfinder');document.getElementById('sidebar')?.classList.remove('open');if(view==='studio'||view==='workbench'){
  dashboard();
  if(!team||Date.now()-lastTeam>=25000){
-  const home=document.getElementById('home-dashboard');
-  loadTeam().then(()=>{if(window.VIEW==='studio'&&home?.isConnected)dashboard();});
+  const home=document.querySelector('#paper,#home-dashboard');
+  loadTeam().then(()=>{if(window.VIEW===view&&home?.isConnected)dashboard();});
  }
 }else if(view==='webhub')webHub();else if(view==='pipeline')(renderSalesBoard(),prospectDesk());else if(view==='contactreports')renderContactReports();else if(view==='agentcenter')result=window.MarleoAgentCenter?.render();else if(view==='n8nimports')result=window.MarleoN8nImports?.render();else communication();}else result=previousGo.call(this,view);nav();return result;};
 // Keep refreshes quiet. Only the overview is redrawn; never a customer form or open dialog.
-setInterval(async()=>{if(!allowed()||document.hidden||window.VIEW!=='studio'||document.getElementById('mBackdrop')?.classList.contains('open'))return;await loadTeam();if(window.VIEW==='studio')dashboard();},30000);
-let initialized=false;function boot(){if(!allowed())return;nav();if(!initialized){initialized=true;if(window.VIEW!=='dashboard'&&window.VIEW!=='controlcenter')return;const wanted=new URLSearchParams(location.search).get('view');if(['studio','home','pipeline','webhub','communication'].includes(wanted))window.go(wanted==='home'?'studio':wanted);else if(!wanted&&['dashboard','controlcenter','studio'].includes(window.VIEW))window.go('studio');}}
+setInterval(async()=>{if(!allowed()||document.hidden||!['studio','workbench'].includes(window.VIEW)||document.getElementById('mBackdrop')?.classList.contains('open'))return;await loadTeam();if(['studio','workbench'].includes(window.VIEW))dashboard();},30000);
+let initialized=false;function boot(){if(!allowed())return;nav();if(!initialized){initialized=true;if(window.VIEW!=='dashboard'&&window.VIEW!=='controlcenter')return;const wanted=new URLSearchParams(location.search).get('view');if(['studio','workbench','home','pipeline','webhub','communication','invoices','reports','quotes','customers','tasks','agenda','expenses','monitor','websites','agentcenter','goals','settings'].includes(wanted))window.go(wanted==='home'?'studio':wanted);else if(!wanted&&['dashboard','controlcenter','studio'].includes(window.VIEW))window.go('studio');}}
 if(document.getElementById('appView')?.classList.contains('active'))queueMicrotask(boot);else{const entry=new MutationObserver(()=>{if(document.getElementById('appView')?.classList.contains('active')){entry.disconnect();boot();}});entry.observe(document.getElementById('appView'),{attributes:true,attributeFilter:['class']});}
-window.MarleoStudio={refreshShell:nav,handles:v=>['studio','communication','pipeline','webhub','contactreports','agentcenter','n8nimports'].includes(v),render:v=>{if(['agentcenter','n8nimports'].includes(v)){window.VIEW=v;const result=v==='agentcenter'?window.MarleoAgentCenter?.render():window.MarleoN8nImports?.render();nav();return result;}window.VIEW=v;v==='studio'?dashboard():v==='webhub'?webHub():v==='pipeline'?(renderSalesBoard(),prospectDesk()):v==='contactreports'?renderContactReports():communication();nav();},openMail,refresh:()=>loadTeam(true),briefHTML};
+window.MarleoStudio={refreshShell:nav,handles:v=>['studio','workbench','communication','pipeline','webhub','contactreports','agentcenter','n8nimports'].includes(v),render:v=>{if(['agentcenter','n8nimports'].includes(v)){window.VIEW=v;const result=v==='agentcenter'?window.MarleoAgentCenter?.render():window.MarleoN8nImports?.render();nav();return result;}window.VIEW=v;['studio','workbench'].includes(v)?dashboard():v==='webhub'?webHub():v==='pipeline'?(renderSalesBoard(),prospectDesk()):v==='contactreports'?renderContactReports():communication();nav();},openMail,refresh:()=>loadTeam(true),briefHTML};
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.getElementById('sidebar')?.classList.remove('open');document.getElementById('brand-more')?.setAttribute('aria-expanded','false');}});
 const healthWatch=new MutationObserver(()=>{const label=document.getElementById('st-system-health'),strip=document.getElementById('hq-health-strip');if(label&&strip){const text=strip.textContent.split(' · ')[0]||'Systeemstatus';if(label.textContent!==text)label.textContent=text;}});healthWatch.observe(root(),{childList:true,subtree:true,characterData:true});
