@@ -121,7 +121,7 @@ function websiteRound(box,list){
  show();
 }
 
-import {renderSalesBoard,renderContactReports} from './sales-board.mjs?v=20261211-regions13';
+import {renderSalesBoard,renderContactReports} from './sales-board.mjs?v=20261228-scope1';
 import {esc,day,money,stamp,shortText,briefHTML,dashboardData,normalizeMail,filterMails,mailLabels} from './studio-core.mjs?v=20261211-1';
 const OWNER='77f6201e-8836-46b8-9c7a-0c118c4db61e';
 const allowed=()=>window.SESSION?.role==='admin'&&window.CLOUD?.uid===OWNER;
@@ -155,18 +155,22 @@ const ppIcons={
 };
 const pi=k=>ppIcons[k] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ppIcons[k]}"/></svg>`:icon(k);
 const ppGroups=[
- ['Werkruimte',[['studio','Overzicht','home'],['stats','Statistieken','stats'],['tasks','Taken','task'],['agenda','Agenda','calendar'],['communication','E-mail','mail']]],
- ['Financiën',[['invoices','Facturen','invoice'],['quotes','Offertes','quote'],['expenses','Uitgaven','card'],['reports','Financieel rapport','stats'],['goals','Maanddoel','focus']]],
- ['Relaties',[['customers','Klanten','users'],['pipeline','Pipeline','pipe'],['websites','Websites','globe'],['monitor','Websitecontrole','activity']]],
- ['Automatisering',[['workbench','Werkbank','desk'],['agentcenter','Agents','agent']]],
+ ['Werkruimte',[['studio','Overzicht','home'],['workbench','Werkbank','desk'],['tasks','Taken','task'],['agenda','Agenda','calendar'],['communication','E-mail','mail']]],
+ ['Relaties',[['agents','Bedrijven & leads','users'],['pipeline','Pipeline','pipe'],['customers','Klanten','users']]],
+ ['Websites',[['monitor','Websitecontrole','activity'],['websites','Mijn portfolio','globe']]],
+ ['Financiën',[['invoices','Facturen','invoice'],['quotes','Offertes','quote'],['stats','Statistieken','stats'],['expenses','Uitgaven','card'],['reports','Financieel rapport','stats'],['goals','Maanddoel','focus']]],
+ ['Automatisering',[['agentcenter','Agents','agent']]],
  ['Meer financiën',[['bank','Bank','bank'],['vat','Btw-overzicht','file'],['catalog','Catalogus','list']]],
- ['Verkoop',[['webhub','Websiteklanten','globe'],['agents','Bedrijven','users'],...growth]]
+ ['Verkoop',[['webhub','Websiteklanten','globe'],...growth]]
 ];
 function ppDrawer(open){
  const side=ppById('sidebar');
  side.classList.toggle('open',open);
  ppById('brand-more')?.setAttribute('aria-expanded',String(open));
- if(open)requestAnimationFrame(()=>ppById('brand-close')?.focus());
+ if(open)requestAnimationFrame(()=>{
+    ppById('brand-close')?.focus({preventScroll:true});
+    ppById('navmenu')?.querySelector('[aria-current=page]')?.scrollIntoView({block:'nearest'});
+  });
 }
 function nav(){
  if(!allowed())return;
@@ -178,7 +182,7 @@ function nav(){
  const button=([id,label,k])=>`<button data-st-nav data-v="${esc(id)}">${pi(k||'file')}<span>${esc(label)}</span></button>`;
  if(navKey!==key||!el.querySelector('[data-st-nav]')||el.firstElementChild?.className!=='st-nav-group'){
   navKey=key; el.setAttribute('role','navigation');el.setAttribute('aria-label','Marleo HQ');
-  el.innerHTML=[...ppGroups,['Overige modules',rest.map(x=>[x[0],x[1],'file'])]].map(([label,list],i)=>i<4?
+  el.innerHTML=[...ppGroups,['Overige modules',rest.map(x=>[x[0],x[1],'file'])]].map(([label,list],i)=>i<5?
     `<div class="st-nav-group">${label}</div>${list.map(button).join('')}`:
     `<details class="pp-more"><summary>${label}${pi('down')}</summary>${list.map(button).join('')}</details>`).join('')+button(['settings','Instellingen','settings']);
   el.onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;ppDrawer(false);if(b.dataset.v===window.VIEW&&ppDetail){window.MarleoNavigation?.back(window.VIEW);return;}if(b.dataset.v==='tasks')window.TASKTAB='todo';if(b.dataset.v==='invoices'){window.MarleoNavigation?.capture();window.INVFILTER='alle';window.INVQ='';ppSort='';ppPage=0;}if(window.VIEW!==b.dataset.v||['invoices','tasks'].includes(b.dataset.v))window.go(b.dataset.v);};
@@ -679,7 +683,7 @@ function opsDesk(){
  if(box._sig===signature)return
  box._sig=signature
  const opts=(a,f)=>a.map((x,i)=>'<option value="'+i+'">'+esc(f(x))+'</option>').join('')
- box.innerHTML=`<h2>Werkbank</h2><p>Maak een concept of plan een actie. Alleen zichtbaar in HQ.</p>
+ box.innerHTML=`<h2>Klantentools</h2><p>Plan werk, maak een rapport of bereid een voorstel voor.</p>
  <details><summary>Klanten · support, partners en offertes</summary>
  <label>Klant<select id="op-c"><option value="">Kies een klant</option>${opts(customers,x=>x.name)}</select></label>
  <div id="op-info"></div><label>Onderwerp<input id="op-sub" maxlength="160" placeholder="Bijv. contactformulier aanpassen"></label>
@@ -687,7 +691,7 @@ function opsDesk(){
  <label>Optionele diensten · richtprijzen per maand<select id="op-price">${opts(['Monitoring €9','Technische controles €19','Google Business €29','AI-chatbot €39','E-mailmarketing €49','SEO €79','AI-receptie €99','Social media €149','CRM €99'],x=>x)}</select></label>
  <button data-job="Abonnement">Prijsvoorstel voorbereiden</button><small>Controleer kosten en btw. Start geen abonnement of factuur.</small>
  <p role="status" id="op-msg"></p></details>
- <details><summary>Scanner · status en rapporten</summary><label>Website<select id="op-site">${opts(sites,x=>x.name||x.url)}</select></label><div id="op-links"></div><button id="op-report">Meetrapport afgelopen 30 dagen maken</button><p style="white-space:pre-line" id="op-out" role="status"></p><a href="/website-audit/" target="_blank" rel="noopener">Andere website scannen ↗</a></details>
+ <details><summary>Scanner · status en rapporten</summary><label>Website<select id="op-site">${opts(sites,x=>x.name||x.url)}</select></label><div id="op-links"></div><button id="op-report" ${sites.length?'':'disabled'}>Meetrapport afgelopen 30 dagen maken</button><p style="white-space:pre-line" id="op-out" role="status"></p><a href="/website-audit/" target="_blank" rel="noopener">Andere website scannen ↗</a></details>
  <details><summary>Studio · lokaal websitevoorbeeld</summary><label>Nieuwe lead<select id="op-lead"><option value="">Kies een lead</option>${opts(leads,x=>[x.naam,x.plaats].filter(Boolean).join(' · '))}</select></label><label>Belangrijkste dienst<input id="op-service" maxlength="100" placeholder="Bijv. dakrenovatie"></label><label>Eigen projectfoto<input id="op-img" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="op-make">Voorbeeld maken</button><div id="op-preview"></div></details>
  <details><summary>Connect · digitale contactkaart</summary><div style="background:#f8f8f8;color:#161616;padding:22px;border-radius:14px;text-align:center"><strong style="font-size:24px;color:#111">marleo.tech</strong><p style="color:#111!important">Websites · CRM · AI · IT</p><img width="200" style="max-width:100%;image-rendering:pixelated" alt="QR-code Marleo contactpagina" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJQAAACUCAYAAAB1PADUAAAAAklEQVR4AewaftIAAATOSURBVO3BQY4cSRIEQdNA/f/Lun30UwCJ9GpyuCaCP1K15KRq0UnVopOqRSdVi06qFp1ULTqpWnRSteikatFJ1aKTqkUnVYtOqhadVC06qVr0yUtAfpOaGyC/Sc0E5A01E5DfpOaNk6pFJ1WLTqoWfbJMzSYgT6iZgNyomYA8AeRGzQ2QJ9RsArLppGrRSdWik6pFn3wZkCfUPAHkCTUTkBs1E5BJzQ2QbwLyhJpvOqladFK16KRq0Sf/GDVvqJmAPAFkUjMBmdT8S06qFp1ULTqpWvTJ/zk1N2omIBOQSc0TQCY1/2UnVYtOqhadVC365MvU/ElAnlBzo+YNNROQN9T8TU6qFp1ULTqpWvTJMiB/MzUTkBsgk5oJyKRmAjKpeQPI3+ykatFJ1aKTqkWfvKTmbwLkBsifBGRSc6Pmv+SkatFJ1aKTqkX4Iy8AmdRMQDapeQPIpOYNIDdq3gCySc03nVQtOqladFK16JOX1ExAbtRMQG7U3ADZBOQJNTdAfpOaJ4BMat44qVp0UrXopGrRJy8BmdTcAJnUTEAmIDdqJiCTmhsgbwCZ1NyomYBMap4A8oaaTSdVi06qFp1ULfrkDwMyqbkBcqNmAjKpeULNBGRSc6NmAvIGkEnNBGRSMwGZ1Gw6qVp0UrXopGrRJy+pmYC8AeRGzQTkRs0TaiYgTwCZ1NyoeULNE0AmNd90UrXopGrRSdUi/JFFQG7UTEAmNW8AeULNE0Bu1ExAbtRMQN5Q8wSQSc0bJ1WLTqoWnVQt+uTL1LwB5EbNpGYCMql5Q80NkBs1N2omIJOaGyA3aiY1m06qFp1ULTqpWvTJS0AmNTdAnlBzA2RScwPkRs0EZFIzAZnU/CYgk5obIJOaTSdVi06qFp1ULfrkl6l5Asik5gk1E5BJzY2aJ4BMaiYgk5oJyKRmAjKpmYDcqPmmk6pFJ1WLTqoW4Y+8AGRSMwGZ1HwTkEnNE0CeUPMEkG9SMwGZ1ExAJjVvnFQtOqladFK16JM/DMikZgLyTUDeADKpuVEzAZnUTEC+Sc2mk6pFJ1WLTqoWffJlaiYgN0AmNU8A2aRmAjKpuQFyo2YCcqNmAnKjZgIyqdl0UrXopGrRSdWiT74MyKTmBsgE5EbNDZAn1ExAngByo2YC8gSQJ4DcAJnUvHFSteikatFJ1SL8kf8wIDdqJiA3am6AvKFmAjKpeQLIJjVvnFQtOqladFK16JOXgPwmNZOaCciNmjfU3ACZ1ExAngAyqXlDzTedVC06qVp0UrXok2VqNgG5ATKpeQLIpGYCMqmZgExqNql5Qs0NkEnNppOqRSdVi06qFn3yZUCeUPM3UfMGkEnNBGQCsgnIpGYCMql546Rq0UnVopOqRZ/8Y4BMam7UTECeUDMBuQEyqdkE5Ak1m06qFp1ULTqpWvTJP0bNBOQNNROQCciNmgnIE0A2AZnUbDqpWnRSteikatEnX6bmm9RMQG7UbFIzAZmATGomIJOaSc0E5Ak1E5BvOqladFK16KRq0SfLgPwmIE8AmdRMQN5QcwNkUjMBmdTcqLkBMqn5ppOqRSdVi06qFuGPVC05qVp0UrXopGrRSdWik6pFJ1WLTqoWnVQtOqladFK16KRq0UnVopOqRSdVi06qFv0Pj4IvRts8T2MAAAAASUVORK5CYII="></div><a href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJQAAACUCAYAAAB1PADUAAAAAklEQVR4AewaftIAAATOSURBVO3BQY4cSRIEQdNA/f/Lun30UwCJ9GpyuCaCP1K15KRq0UnVopOqRSdVi06qFp1ULTqpWnRSteikatFJ1aKTqkUnVYtOqhadVC06qVr0yUtAfpOaGyC/Sc0E5A01E5DfpOaNk6pFJ1WLTqoWfbJMzSYgT6iZgNyomYA8AeRGzQ2QJ9RsArLppGrRSdWik6pFn3wZkCfUPAHkCTUTkBs1E5BJzQ2QbwLyhJpvOqladFK16KRq0Sf/GDVvqJmAPAFkUjMBmdT8S06qFp1ULTqpWvTJ/zk1N2omIBOQSc0TQCY1/2UnVYtOqhadVC365MvU/ElAnlBzo+YNNROQN9T8TU6qFp1ULTqpWvTJMiB/MzUTkBsgk5oJyKRmAjKpeQPI3+ykatFJ1aKTqkWfvKTmbwLkBsifBGRSc6Pmv+SkatFJ1aKTqkX4Iy8AmdRMQDapeQPIpOYNIDdq3gCySc03nVQtOqladFK16JOX1ExAbtRMQG7U3ADZBOQJNTdAfpOaJ4BMat44qVp0UrXopGrRJy8BmdTcAJnUTEAmIDdqJiCTmhsgbwCZ1NyomYBMap4A8oaaTSdVi06qFp1ULfrkDwMyqbkBcqNmAjKpeULNBGRSc6NmAvIGkEnNBGRSMwGZ1Gw6qVp0UrXopGrRJy+pmYC8AeRGzQTkRs0TaiYgTwCZ1NyoeULNE0AmNd90UrXopGrRSdUi/JFFQG7UTEAmNW8AeULNE0Bu1ExAbtRMQN5Q8wSQSc0bJ1WLTqoWnVQt+uTL1LwB5EbNpGYCMql5Q80NkBs1N2omIJOaGyA3aiY1m06qFp1ULTqpWvTJS0AmNTdAnlBzA2RScwPkRs0EZFIzAZnU/CYgk5obIJOaTSdVi06qFp1ULfrkl6l5Asik5gk1E5BJzY2aJ4BMaiYgk5oJyKRmAjKpmYDcqPmmk6pFJ1WLTqoW4Y+8AGRSMwGZ1HwTkEnNE0CeUPMEkG9SMwGZ1ExAJjVvnFQtOqladFK16JM/DMikZgLyTUDeADKpuVEzAZnUTEC+Sc2mk6pFJ1WLTqoWffJlaiYgN0AmNU8A2aRmAjKpuQFyo2YCcqNmAnKjZgIyqdl0UrXopGrRSdWiT74MyKTmBsgE5EbNDZAn1ExAngByo2YC8gSQJ4DcAJnUvHFSteikatFJ1SL8kf8wIDdqJiA3am6AvKFmAjKpeQLIJjVvnFQtOqladFK16JOXgPwmNZOaCciNmjfU3ACZ1ExAngAyqXlDzTedVC06qVp0UrXok2VqNgG5ATKpeQLIpGYCMqmZgExqNql5Qs0NkEnNppOqRSdVi06qFn3yZUCeUPM3UfMGkEnNBGQCsgnIpGYCMql546Rq0UnVopOqRZ/8Y4BMam7UTECeUDMBuQEyqdkE5Ak1m06qFp1ULTqpWvTJP0bNBOQNNROQCciNmgnIE0A2AZnUbDqpWnRSteikatEnX6bmm9RMQG7UbFIzAZmATGomIJOaSc0E5Ak1E5BvOqladFK16KRq0SfLgPwmIE8AmdRMQN5QcwNkUjMBmdTcqLkBMqn5ppOqRSdVi06qFuGPVC05qVp0UrXopGrRSdWik6pFJ1WLTqoWnVQtOqladFK16KRq0UnVopOqRSdVi06qFv0Pj4IvRts8T2MAAAAASUVORK5CYII=" download="Marleo-Contact.png">QR-code downloaden</a><a href="/contact/" target="_blank" rel="noopener">Contactpagina ↗</a></details><details><summary>Academy · aan de slag</summary><p>1. Open een lead bij Pipeline. Controleer bron, eerdere contacten en afmeldingen.</p><p>2. Kies die lead bij Studio. Vul een bevestigde dienst in en gebruik een foto waarvoor je toestemming hebt. Het voorbeeld blijft lokaal.</p><p>3. Bekijk de websitecontrole. Deel een rapport pas nadat je het domein en de meetperiode hebt gecontroleerd.</p><p>4. Volg een klantvraag op via Support. Werk de taak bij en vink ze af zodra het probleem is opgelost.</p></details>`
  const get=id=>box.querySelector('#op-'+id),client=()=>customers[get('c').value],msg=t=>get('msg').textContent=t
@@ -705,11 +709,12 @@ function opsDesk(){
  const site=()=>sites[get('site').value]
  get('site').onchange=()=>{get('out').textContent='';get('links').innerHTML=site()?'<a href="/website-audit/?url='+encodeURIComponent(site().url)+'" target="_blank" rel="noopener">Gratis website-audit openen ↗</a>':''}
  get('site').onchange()
+ if(!sites.length)get('links').textContent='Voeg eerst een website toe bij Websitecontrole.'
  get('report').onclick=async()=>{const s=site(),o=get('out');if(!s)return;o.textContent='Metingen ophalen…'
  try{const {data,error}=await window.sb.from('monitor_checks').select('ok,ms,checked_at').eq('user_id',OWNER).eq('url',s.url).gte('checked_at',new Date(Date.now()-2592000000).toISOString()).order('checked_at',{ascending:false}).limit(1000)
  if(error)throw error;if(site()!==s)return
  const times=data.filter(x=>Number.isFinite(x.ms)),ok=data.filter(x=>x.ok===true).length
- o.textContent=s.name+' · '+s.url+'\n'+(data.length?ok+' van '+data.length+' controles geslaagd. Laatste meting '+stamp(data[0].checked_at)+'. '+(times.length?'Gemiddelde responstijd '+Math.round(times.reduce((a,t)=>a+t.ms,0)/times.length)+' ms. ':'')+(ok<data.length?'Controleer de afwijkingen bij Uptime en beheer.':'')+(data.length===1000?' Alleen laatste 1000 controles.':''):'Geen metingen voor dit adres in de afgelopen 30 dagen.')
+ o.textContent=(s.name?s.name+' · ':'')+s.url+'\n'+(data.length?ok+' van '+data.length+' controles geslaagd. Laatste meting '+stamp(data[0].checked_at)+'. '+(times.length?'Gemiddelde responstijd '+Math.round(times.reduce((a,t)=>a+t.ms,0)/times.length)+' ms. ':'')+(ok<data.length?'Controleer de afwijkingen bij Websitecontrole.':'')+(data.length===1000?' Alleen laatste 1000 controles.':''):'Geen metingen voor dit adres in de afgelopen 30 dagen.')
  }catch{if(site()===s)o.textContent='Metingen konden niet worden opgehaald.'}}
  get('make').onclick=()=>{const l=leads[get('lead').value],a=get('service').value.trim(),p=get('preview'),file=get('img').files[0]
  if(!l||!a){p.textContent='Kies een lead en vul een dienst in.';return}
@@ -718,69 +723,153 @@ function opsDesk(){
  p.innerHTML='<iframe title="Voorbeeld" sandbox style="width:100%;height:360px;border:0"></iframe><a download="Marleo-concept.html">HTML downloaden</a>';p.firstChild.srcdoc=html;const u=URL.createObjectURL(new Blob([html],{type:'text/html'}));p.lastChild.href=u;setTimeout(()=>URL.revokeObjectURL(u),600000)}
  if(!file)return show('');const r=new FileReader();r.onload=()=>show(r.result);r.readAsDataURL(file)}
 }
+const mqStyle=document.createElement('style');mqStyle.textContent="@media(max-width:760px){html body.hq-studio #appView #mainArea{min-width:0!important;width:100%!important;max-width:100vw!important;box-sizing:border-box!important;margin-left:0!important;padding-inline:12px!important;overflow-x:auto!important}\nbody.hq-studio #mainArea :is(.home-welcome,.topbar,.cc-head,.st-head,.sb-heading){flex-wrap:wrap!important;gap:10px!important}\nbody.hq-studio #mainArea :is(.home-columns,.home-agent-grid,.ws-grid,.cc-grid){display:grid!important;grid-template-columns:minmax(0,1fr)!important}\nbody.hq-studio #mainArea :is(.home-panel,.home-columns>*,.panelbox,.cc-workspace,.st-page,#home-dashboard){min-width:0!important;max-width:100%!important;box-sizing:border-box!important;overflow-wrap:anywhere}\nbody.hq-studio #mainArea :is(.home-panel,.panelbox,.cc-table-wrap){overflow-x:auto}\nbody.hq-studio :is(#mainArea,#mBox) :is(input,textarea,select){min-width:0!important;max-width:100%!important;font-size:16px!important}\nbody.hq-studio :is(#mainArea,#mBox,#sidebar) :is(.btn,.home-row,.navmenu button){min-height:44px!important;white-space:normal!important}\nbody.hq-studio #mBackdrop #mBox{box-sizing:border-box!important;max-width:100vw!important;max-height:95dvh!important}body.hq-studio #mBox #mBody{overflow:auto!important;min-height:0}\nbody.hq-studio #sidebar.open{max-width:92vw!important;overflow-y:auto!important;max-height:100dvh!important}\nbody.hq-studio #mainArea .home-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}body.hq-studio #mainArea .home-summary button{min-width:0!important;white-space:normal!important;overflow-wrap:anywhere}}";document.head.append(mqStyle);
+const wbTabs=[['overview','Overzicht','home'],['leads','Leads','users'],['sites','Websites','globe'],['tools','Tools','desk']];
+const wbHeading=(title,route,label)=>`<header><h2>${title}</h2>${route?`<button class="wb-link" data-go="${route}">${label} ${pi('arrow')}</button>`:''}</header>`;
+const wbEmpty=text=>`<p class="wb-empty">${text}</p>`;
+const wbRow=(target,id,label,hint,iconKey,late=false)=>`<button class="wb-row" data-${target}="${esc(id)}"><i${late?' class="wb-late"':''}>${pi(iconKey)}</i><span><b>${esc(label)}</b><small>${esc(hint)}</small></span>${pi('right')}</button>`;
+const wbMore=(rows,n=5)=>rows.slice(0,n).join('')+(rows.length>n?`<details><summary>Nog ${rows.length-n} tonen</summary>${rows.slice(n).join('')}</details>`:'');
+const wbSummary=items=>items.map(([name,value,route])=>`<button data-go="${route}"><span>${name}</span><strong>${value}</strong>${pi('right')}</button>`).join('');
+// Keep filters and tab in the in-memory navigation snapshot, never in the URL or local storage.
+let wbRestore=null;
+function wbSnapshot(){
+ const host=ppById('home-dashboard');
+ if(!host)return null;
+ const state=host.querySelector('#alex-desk')?._state;
+ return {panel:host.dataset.wbPanel,leads:state?{...state}:host._wbLeads,query:ppById('wb-query')?.value,status:ppById('wb-status')?.value};
+}
+function wbStart(){
+ homeParts.clear();
+ root().innerHTML=`<div id="home-dashboard">
+ <header class="wb-head"><h1>Werkbank</h1><button id="wb-refresh" aria-label="Overzicht vernieuwen" title="Overzicht vernieuwen">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5v6h-6M3 19v-6h6M4 8a9 9 0 0 1 14-3l3 5M20 16a9 9 0 0 1-14 3l-3-5"/></svg><span>Vernieuwen</span></button></header>
+ <nav class="wb-nav" aria-label="Onderdelen van de werkbank">${wbTabs.map(([key,label,k])=>`<button data-wb="${key}" aria-controls="wb-${key}">${pi(k)}${label}</button>`).join('')}</nav>
+ <div id="wb-overview" class="wb-pane" hidden>
+   <div id="home-summary" aria-label="Open werk"></div>
+   <div class="wb-grid">
+    <div class="wb-stack">
+     <section class="wb-card">${wbHeading('Te doen','tasks','Alle taken')}<div id="home-actions"></div></section>
+     <section class="wb-card">${wbHeading('Dagselectie','websiteleads','Leads zoeken')}<div id="mq-next"></div>
+       <details id="wb-other"><summary>Planning en afgeronde taken</summary><div id="mq-later"></div></details>
+     </section>
+     <section class="wb-card">${wbHeading('Agentstatus','agentcenter','Agents')}<div id="home-agent-grid"></div><p id="home-status" role="status"></p></section>
+    </div>
+    <div class="wb-stack">
+     <section class="wb-card">${wbHeading('Pipeline','pipeline','Alle deals')}<div id="home-pipeline"></div></section>
+     <section class="wb-card">${wbHeading('Recente deals','pipeline','Pipeline')}<div id="home-customers"></div></section>
+     <section class="wb-card">${wbHeading('Agentactiviteit','communication','Berichten')}<div id="home-activity"></div></section>
+    </div>
+   </div>
+ </div>
+ <div id="wb-leads" class="wb-pane" hidden><div class="wb-tools">
+ <button data-go="websiteleads">${pi('search')} Leads zoeken</button><button data-go="pipeline">${pi('pipe')} Pipeline</button></div></div>
+ <div id="wb-sites" class="wb-pane wb-card" hidden>
+   ${wbHeading('Mijn websites','monitor','Websitecontrole')}<p id="mq-count" aria-live="polite"></p>
+   <div class="wb-filters"><input type="search" id="wb-query" aria-label="Zoek website" placeholder="Klant of domein"><select id="wb-status" aria-label="Filter op status"><option value="">Alle statussen</option><option>Controleren</option><option>Online</option><option>Geen meting</option><option>Verouderd</option><option>Pauze</option><option>Portfolio</option></select></div>
+   <div id="mq-list"></div><div class="wb-tools"><button data-go="websites">Portfolio ${pi('arrow')}</button><button data-go="monitor">Metingen en beheer ${pi('arrow')}</button></div>
+ </div>
+ <div id="wb-tools" class="wb-pane wb-card" hidden><div id="ops-desk"></div></div>
+ </div>`;
+ const host=ppById('home-dashboard'),saved=window.MarleoNavigation?.restoring()?wbRestore:null;
+ wbRestore=null;
+ host.dataset.wbPanel=wbTabs.some(([key])=>key===saved?.panel)?saved.panel:'overview';
+ host._wbLeads=saved?.leads;
+ ppById('wb-query').value=saved?.query||'';
+ ppById('wb-status').value=saved?.status||'';
+ host.onclick=e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  const {wb,go,mtask,deal}=b.dataset;
+  if(wb){
+   host.dataset.wbPanel=wb;
+   dashboard();
+   window.scrollTo({top:0,behavior:'instant'});root().scrollTop=0;
+  }else if(go)window.go(go);
+  else if(mtask)window.mTaskEdit(mtask);
+  else if(deal)window.vDeal(deal);
+ };
+ ppById('wb-refresh').onclick=async e=>{
+  const b=e.currentTarget;
+  ppById('wb-sites')._last=0;b.disabled=true;b.querySelector('span').textContent='Bijwerken…';
+  try{await loadTeam(true);if(host.isConnected&&window.VIEW==='workbench')dashboard();}
+  finally{b.disabled=false;b.querySelector('span').textContent='Vernieuwen'}
+ };
+}
 function workOverview(){
- const el=document.getElementById('mq'),d=window.DATA||{},today=day()
- if(!el)return
- const tasks=(d.tasks||[]).filter(t=>/^(emma|max|ops|desk|report)-/.test(t.key||'')).sort((a,b)=>a.due.localeCompare(b.due))
- const leads=(d.deals||[]).filter(x=>x.kanaal==='Dagselectie'&&x.stage==='nieuw'&&x.created&&day(new Date(+x.created))===today)
- const open=tasks.filter(t=>!t.done&&t.due<=today)
- const item=t=>'<button data-mtask="'+esc(t.id)+'"><span>'+esc(t.title)+'<small>'+esc(t.due)+(t.done?' · Afgerond':t.due<today?' · Achterstallig':' · Open')+'</small></span>Bekijken →</button>'
- homePart('mq-next',open.map(item).join('')+leads.map(x=>'<button data-deal="'+esc(x.id)+'"><span>'+esc(x.naam)+'<small>Alex · '+esc(x.plaats)+' · '+(x.note?.includes('Concept Alex')?'Bericht nakijken':'Lead bekijken')+'</small></span>Open →</button>').join('')||'<p>Geen open dagselectie of agenttaken voor vandaag.</p>')
- homePart('mq-later',tasks.filter(t=>!open.includes(t)).reverse().slice(0,30).sort((a,b)=>Number(a.done)-Number(b.done)||a.due.localeCompare(b.due)).map(item).join('')||'<p>Geen andere resultaten.</p>')
- el.onclick=e=>{const b=e.target.closest('[data-mtask]');if(b)window.mTaskEdit(b.dataset.mtask)}
- const source=d.monitor||[],key=JSON.stringify(source)
+ const el=ppById('wb-sites'),source=window.DATA?.monitor||[],key=JSON.stringify(source)
  if(el._key===key&&Date.now()-el._last<60000)return
  el._key=key;el._last=Date.now()
- const query=el.querySelector('input'),filter=el.querySelector('select'),list=el.querySelector('#mq-list'),status=el.querySelector('#mq-count')
- let checks=new Map(),msg='Metingen ophalen…'
+ const query=ppById('wb-query'),filter=ppById('wb-status'),list=ppById('mq-list'),status=ppById('mq-count')
+ const checks=new Map(),request=el._request={}
+ let msg='Metingen ophalen…'
  function draw(){
- const all=source.map(s=>{
- const u=s.url.replace(/\/+$/,''),v=checks.get(u)
- const k=s.active===false?'Pauze':!v?'Geen meting':Date.now()-Date.parse(v.checked_at)>7200000?'Verouderd':v.ok?'Online':'Controleren'
- return {name:s.name,url:u,k,hint:v?stamp(v.checked_at)+' · '+(v.status||'geen HTTP-status')+(v.ms!=null?' · '+v.ms+' ms':''):'Nog geen recente meting'}
- })
- all.push({name:'Air Masters Stables',url:'https://marleo.tech/bekijk/air-masters-stables/',k:'Portfolio',hint:'Alleen voorbeeld · geen live domein'})
- const count=t=>all.filter(x=>x.k===t).length
- const visible=all.filter(x=>(!filter.value||x.k===filter.value)&&(x.name+' '+x.url).toLowerCase().includes(query.value.toLowerCase().trim()))
- status.textContent=all.length+' projecten · '+(msg||count('Online')+' online · '+count('Controleren')+' controleren · '+(count('Geen meting')+count('Verouderd'))+' zonder recente meting')+' · '+visible.length+' getoond'
- list.innerHTML=visible.sort((a,b)=>Number(b.k==='Controleren')-Number(a.k==='Controleren')||a.name.localeCompare(b.name)).map(x=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(/^https?:\/\//i.test(x.url)?x.url:'#')+'"><span>'+esc(x.name||x.url)+'<small>'+esc(x.url.replace(/^https?:\/\//,'')+(/\.(dev|netlify.app)$/.test(x.url)?' · voorbeeld':'') )+'</small><small>'+esc(x.hint)+'</small></span><strong data-k="'+x.k+'">'+x.k+' ↗</strong></a>').join('')||'<p>Geen projecten voor dit filter.</p>'
+  const all=source.map(s=>{
+   const url=window.monNorm(s.url),v=checks.get(url)
+   const k=s.active===false?'Pauze':msg?'—':!v?'Geen meting':Date.now()-Date.parse(v.checked_at)>7200000?'Verouderd':v.ok?'Online':'Controleren'
+   return {name:s.name||(s.cust?window.custName(s.cust):'')||'',url,k,hint:v?stamp(v.checked_at)+(v.status?' · HTTP '+v.status:'')+(v.ms!=null?' · '+v.ms+' ms':''):msg||'Geen meting in de laatste 24 uur'}
+  })
+  const count=t=>all.filter(x=>x.k===t).length
+  const unknown=count('Geen meting')+count('Verouderd')
+  const info=msg||[count('Online')+' online',count('Controleren')+' te controleren',unknown?unknown+' zonder recente meting':'',count('Pauze')?count('Pauze')+' gepauzeerd':''].filter(Boolean).join(' · ')
+  all.push({name:'Air Masters Stables',url:'https://marleo.tech/bekijk/air-masters-stables/',k:'Portfolio',hint:'Voorbeeld in het portfolio'})
+  const visible=all.filter(x=>(!filter.value||x.k===filter.value)&&(x.name+' '+x.url).toLowerCase().includes(query.value.toLowerCase().trim()))
+  const order=['Controleren','Verouderd','Geen meting','Online','Pauze','Portfolio']
+  visible.sort((a,b)=>order.indexOf(a.k)-order.indexOf(b.k)||a.name.localeCompare(b.name))
+  status.textContent=info+((query.value||filter.value)?' · '+visible.length+' gevonden':'')
+  list.innerHTML=visible.map(x=>{
+   const url=x.url.replace(/^https?:\/\//i,'')
+   return `<a target="_blank" rel="noopener noreferrer" href="${esc(x.url)}"><span><b>${esc(x.name||url)}</b>${x.name?`<small>${esc(url)}</small>`:''}</span><strong data-k="${x.k}">${x.k}</strong><small>${esc(x.hint)}</small>${pi('arrow')}</a>`
+  }).join('')||wbEmpty('Geen websites voor dit filter.')
  }
  query.oninput=filter.onchange=draw;draw()
  ;(async()=>{try{const r=await window.sb.from('monitor_checks').select('url,ok,status,ms,checked_at').eq('user_id',OWNER).gte('checked_at',new Date(Date.now()-86400000).toISOString()).order('checked_at',{ascending:false}).limit(1000)
  if(r.error)throw r.error
- for(const x of r.data)if(!checks.has(x.url))checks.set(x.url,x)
+ for(const x of r.data){const url=window.monNorm(x.url);if(!checks.has(url))checks.set(url,x)}
  msg=''
- }catch{msg='Metingen niet beschikbaar'}if(el.isConnected&&el._key===key)draw()})()
+ }catch{msg='Metingen niet beschikbaar'}if(el.isConnected&&el._request===request)draw()})()
 }
-
-const mqStyle=document.createElement('style');mqStyle.textContent="#home-dashboard #mq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0;grid-column:1/-1;color:#202034}\n#mq section{min-width:0;background:white;border:1px solid #dedde6;border-radius:17px;padding:clamp(14px,2vw,24px)}\n#mq section h2{font-size:20px!important;color:#191927!important;margin:0 0 6px}#mq section p,#mq small{display:block;color:#545568!important;font:400 14px/1.5 system-ui!important;margin:4px 0 10px}\n#mq button,#mq a,#mq summary,#mq select,#mq input{box-sizing:border-box!important;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;width:100%;min-height:46px;padding:12px 3px!important;font:600 14px/1.35 system-ui!important;color:#242337!important;background:white!important;text-align:left;border:0!important;border-top:1px solid #e8e7ee!important;text-decoration:none}\n#mq span{min-width:0;overflow-wrap:anywhere;flex:1}#mq small{margin:2px 0 0}#mq strong{font-size:12px;color:#625339}#mq strong[data-k=Online]{color:#05664d}#mq strong[data-k=Controleren]{color:#ae163c}\n#mq .mq-actions{display:flex;gap:7px;margin:10px 0 0;flex-wrap:wrap}#mq .mq-actions>*{flex:1 1 124px;min-width:0;justify-content:center;padding:9px!important;border-radius:10px!important;border:1px solid #cdcdd9!important;font-size:16px!important}\n#mq .mq-actions button{background:#242135!important;color:white!important;font-size:14px!important}#mq :is(a,button,summary):hover{background:#fff1ed!important;color:#912340!important}#mq summary{color:#982047!important}\n#mq-list,#mq-next,#mq-later{max-height:300px;overflow:auto;scrollbar-width:thin}#mq-list{margin-top:10px}\n@media(max-width:940px){#home-dashboard #mq{grid-template-columns:minmax(0,1fr)}}\n@media(max-width:760px){html body.hq-studio #appView #mainArea{min-width:0!important;width:100%!important;max-width:100vw!important;box-sizing:border-box!important;margin-left:0!important;padding-inline:12px!important;overflow-x:auto!important}\nbody.hq-studio #mainArea :is(.home-welcome,.topbar,.cc-head,.st-head,.sb-heading){flex-wrap:wrap!important;gap:10px!important}\nbody.hq-studio #mainArea :is(.home-columns,.home-agent-grid,.ws-grid,.cc-grid){display:grid!important;grid-template-columns:minmax(0,1fr)!important}\nbody.hq-studio #mainArea :is(.home-panel,.home-columns>*,.panelbox,.cc-workspace,.st-page,#home-dashboard){min-width:0!important;max-width:100%!important;box-sizing:border-box!important;overflow-wrap:anywhere}\nbody.hq-studio #mainArea :is(.home-panel,.panelbox,.cc-table-wrap){overflow-x:auto}\nbody.hq-studio :is(#mainArea,#mBox) :is(input,textarea,select){min-width:0!important;max-width:100%!important;font-size:16px!important}\nbody.hq-studio :is(#mainArea,#mBox,#sidebar) :is(.btn,.home-row,.navmenu button){min-height:44px!important;white-space:normal!important}\nbody.hq-studio #mBackdrop #mBox{box-sizing:border-box!important;max-width:100vw!important;max-height:95dvh!important}body.hq-studio #mBox #mBody{overflow:auto!important;min-height:0}\nbody.hq-studio #sidebar.open{max-width:92vw!important;overflow-y:auto!important;max-height:100dvh!important}\nbody.hq-studio #mainArea .home-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}body.hq-studio #mainArea .home-summary button{min-width:0!important;white-space:normal!important;overflow-wrap:anywhere}}";document.head.append(mqStyle);
 function dashboard(){
  if(!allowed())return;
  if(window.VIEW==='studio')return ppHome();
  if(window.VIEW!=='workbench')return;
- const s=dashboardData(window.DATA||{},team?.items||[]),ready=!!team;
- if(!document.getElementById('home-dashboard')){
-  homeParts.clear();root().innerHTML=`<div id="home-dashboard"><header class="home-welcome"><div><span class="home-eyebrow">MIJN WERKRUIMTE / OVERZICHT</span><h1>Werkbank</h1><p>Jouw acties, websites en verkoop op één plek.</p></div><button class="home-secondary" id="home-refresh" aria-label="Overzicht vernieuwen" title="Overzicht vernieuwen">Overzicht vernieuwen</button></header><div id="mq"><section><h2>Wat vraagt jouw aandacht?</h2><p>Open een concept of lead om het te bekijken. Er wordt niets automatisch verstuurd vanuit dit overzicht.</p><button id="open-workbench" onclick="document.getElementById(\x27ops-desk\x27).scrollIntoView({block:\x27start\x27})">Naar werkbank · klanten, scanner en Studio ↓</button><div id="mq-review"></div><div id="mq-next"></div><details><summary>Planning en afgewerkte agenttaken</summary><div id="mq-later"></div></details><details><summary>Wat hebben mijn agents gedaan?</summary><div id="mq-history"></div></details><div class="mq-actions"><button data-go="tasks">Alle taken</button><button data-go="agentcenter">Agentactiviteit</button></div></section><section><h2>Mijn websites</h2><p id="mq-count" aria-live="polite"></p><div class="mq-actions"><input type="search" aria-label="Zoek website" placeholder="Zoek klant of domein"><select aria-label="Filter op status"><option value="">Alle statussen</option><option>Controleren</option><option>Online</option><option>Geen meting</option><option>Verouderd</option><option>Pauze</option><option>Portfolio</option></select></div><div id="mq-list"></div><div class="mq-actions"><button data-go="monitor">Uptime en beheer</button><button data-go="websites">Portfolio</button></div></section><section id="ops-desk" style="grid-column:1/-1;scroll-margin-top:100px"></section></div><div id="home-summary" class="home-summary"></div><div class="home-columns"><section class="home-panel home-agenda"><header><div><h2>Overige opvolging</h2><p>Opvolgingen, open taken en resultaten om te controleren</p></div><button class="home-link" data-go="tasks">Alle taken →</button></header><div id="home-actions" class="home-list"></div></section><section class="home-panel home-agents"><header><div><h2>Je digitale team</h2><p>Je agents en hun actuele status</p></div><button class="home-link" data-go="agentcenter">Open agents →</button></header><div id="home-agent-grid" class="home-agent-grid"></div><div id="home-status" class="home-status" role="status"></div></section><section class="home-panel home-customers"><header><div><h2>Recente deals</h2><p>Bedrijven in je pipeline en hun volgende opvolging</p></div><button class="home-link" data-go="pipeline">Alle deals →</button></header><div id="home-customers"></div></section><section class="home-panel home-correspondence"><header><div><h2>Recente correspondentie</h2><p>Geregistreerde agentacties en verzendingen</p></div><button class="home-link" data-go="communication">Alle berichten →</button></header><div id="home-activity" class="home-list"></div></section><section class="home-panel home-pipeline"><header><div><h2>Je verkooppipeline</h2><p>Van eerste contact tot offerte</p></div><button class="home-link" data-go="pipeline">Open deals →</button></header><div id="home-pipeline"></div></section></div><footer class="home-footer">Statusupdates verversen automatisch. Een geplande agent is niet voortdurend aan het werk.</footer></div>`;
-  document.getElementById('home-dashboard').onclick=e=>{const route=e.target.closest('[data-go]'),deal=e.target.closest('[data-deal]');if(route)window.go(route.dataset.go);else if(deal)window.vDeal(deal.dataset.deal);};
-  document.getElementById('home-refresh').onclick=async e=>{const b=e.currentTarget;document.getElementById("mq")._last=0;b.disabled=true;b.textContent='Bijwerken…';await loadTeam(true);if(['studio','workbench'].includes(window.VIEW))dashboard();b.disabled=false;b.textContent='Overzicht vernieuwen';};
+ if(!ppById('home-dashboard'))wbStart();
+ const host=ppById('home-dashboard'),pane=host.dataset.wbPanel;
+ for(const tab of host.querySelectorAll('[data-wb]')){
+  const current=tab.dataset.wb===pane;
+  tab.setAttribute('aria-pressed',String(current));
+  ppById('wb-'+tab.dataset.wb).hidden=!current;
  }
- workOverview();opsDesk();
- prospectDesk();
- homePart('mq-review',(!ready?'<p>'+ (teamError?'Agentstatus niet beschikbaar':'Agentresultaten ophalen…')+'</p>':s.review.length?'<button data-go="agentcenter">'+s.review.length+' resultaten wachten op je beoordeling →</button>':'')+(s.due.length?'<button data-go="pipeline">'+s.due.length+' deals op te volgen →</button>':''))
-
- const contacts=[...(window.DATA?.deals||[])].slice(-5).reverse();
- homePart('home-customers',contacts.length?`<div class="home-contact-scroll"><table class="home-contact-table"><thead><tr><th>Bedrijf / contact</th><th>Status</th><th>Volgende opvolging</th><th></th></tr></thead><tbody>${contacts.map(d=>`<tr><td><span class="contact-initial">${esc((d.naam||'?').slice(0,1).toUpperCase())}</span><b>${esc(d.naam||'Naam ontbreekt')}</b></td><td><span class="home-agent-state">${esc(({nieuw:'Nieuw',gecontacteerd:'Benaderd',gesprek:'In gesprek',demo:'Demo',offerte:'Offerte',gewonnen:'Klant',verloren:'Afgesloten'})[d.stage]||d.stage||'Nieuw')}</span></td><td>${esc(followDate(d.follow))}</td><td><button class="home-link" data-deal="${esc(d.id)}" aria-label="Open ${esc(d.naam||'contact')}">Openen →</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="home-empty">Je hebt nog geen deals. Maak een deal aan of zoek nieuwe leads.</p>');
- const pending=ready?s.review.length:'—';
- homePart('home-summary',`<button data-go="agentcenter"><span>Wacht op jouw controle</span><strong>${pending}</strong><small>Concepten & agentresultaten →</small></button><button data-go="tasks"><span>Open taken</span><strong>${s.tasks.length}</strong><small>Bekijk je actielijst →</small></button><button data-go="pipeline"><span>Opvolging nodig</span><strong>${s.due.length}</strong><small>Vandaag of achterstallig →</small></button>`);
- const definitions=[['research','Onderzoeksagent','Controleert bedrijven en contactgegevens.','search'],['sales','Verkoopagent','Bereidt voorstellen en opvolging voor.','users'],['marketing','Marketingagent','Maakt campagneconcepten voor je doelgroep.','mail'],['triage','Postvakagent','Controleert mailmetadata en open taken.','task']];
- homePart('home-agent-grid',definitions.map(([id,label,desc,k])=>{const a=team?.agents?.find(a=>a.id===id);const status=teamError?'Status verouderd':!ready?'Status ophalen…':!a?'Geen status':!a.enabled?'Gepauzeerd':a.status==='running'?(Date.now()-Date.parse(a.last_started)<1800000?'Aan het werk':'Status verouderd'):a.status==='error'?'Controle nodig':a.next_run?'Gepland':a.last_finished?'Afgerond':'Wacht';return `<button class="home-agent" data-go="agentcenter"><span class="home-agent-icon">${icon(k)}</span><span class="home-agent-state ${status==='Aan het werk'?'working':a?.status==='error'?'attention':''}">${esc(status)}</span><h3>${label}</h3><p>${desc}</p><small>${a?.last_finished?'Laatste uitvoering '+stamp(a.last_finished):'Details & werkvoorraad bekijken →'}</small></button>`;}).join(''));
- homePart('home-status',teamError?`<span class="home-error">${esc(teamError)} Gebruik ‘Overzicht vernieuwen’ om opnieuw te proberen.</span>`:ready?`${s.review.length} resultaten wachten op je controle. Laatste statuscontrole: ${stamp(lastTeam)}.`:'De actuele agentstatus wordt opgehaald. Je kunt ondertussen gewoon verder werken.');
- const actions=[...(ready&&s.review.length?[{label:s.review.length+' agentresultaten controleren',hint:'Bekijk de inhoud voordat je goedkeurt',route:'agentcenter'}]:[]),...s.due.slice(0,3).map(d=>({label:d.naam||'Bedrijf opvolgen',hint:'Opvolging · '+followDate(d.follow),deal:d.id})),...s.tasks.filter(t=>!/^(emma|max)-/.test(t.key||"")).slice(0,4).map(t=>({label:t.title||t.text||'Open taak',hint:t.due?'Taak · '+followDate(t.due):'Nog geen datum',route:'tasks'}))].slice(0,5);
- homePart('home-actions',actions.map((x,i)=>`<button class="home-row" ${x.deal?'data-deal="'+esc(x.deal)+'"':'data-go="'+x.route+'"'}><span class="home-number">${i+1}</span><span><b>${esc(x.label)}</b><small>${esc(x.hint)}</small></span><span>→</span></button>`).join('')||'<p class="home-empty">Geen open opvolgingen of taken. Je kunt nieuwe taken toevoegen vanuit Taken & opvolging.</p>');
+ if(pane==='leads')return prospectDesk();
+ if(pane==='sites')return workOverview();
+ if(pane==='tools')return opsDesk();
+ const d=window.DATA||{},s=dashboardData(d,team?.items||[]),ready=!!team,today=day();
+ homePart('home-summary',wbSummary([['Open taken',s.tasks.length,'tasks'],['Opvolgen',s.due.length,'pipeline'],['Nakijken',ready?s.review.length:'—','agentcenter']]));
+ const taskRow=t=>wbRow('mtask',t.id,t.title||t.text||'Taak',t.done?'Afgerond · '+followDate(t.due):t.due===today?'Vandaag':t.due&&t.due<today?'Achterstallig · '+followDate(t.due):followDate(t.due),'task',!t.done&&t.due&&t.due<today);
+ const due=s.due.sort((a,b)=>String(a.follow).localeCompare(String(b.follow)));
+ const dueRows=due.slice(0,3).map(x=>wbRow('deal',x.id,x.naam||'Bedrijf opvolgen','Opvolgen · '+(x.follow===today?'Vandaag':followDate(x.follow)),'pipe',x.follow<today));
+ const review=ready&&s.review.length?[wbRow('go','agentcenter',s.review.length===1?'1 agentresultaat nakijken':s.review.length+' agentresultaten nakijken','Open je agenten voor de details','agent')]:[];
+ const visibleTasks=s.tasks.slice(0,5-review.length-dueRows.length);
+ const focus=[...review,...dueRows,...visibleTasks.map(taskRow)];
+ homePart('home-actions',focus.join('')+(due.length>3?wbRow('go','pipeline','Alle '+due.length+' deals opvolgen','Vandaag en eerder','pipe'):'')||wbEmpty('Geen open taken of opvolgingen.'));
+ const tasks=(d.tasks||[]).filter(t=>/^(emma|max|ops|desk|report)-/.test(t.key||''));
+ const open=tasks.filter(t=>!t.done&&t.due&&t.due<=today&&!visibleTasks.includes(t)).sort((a,b)=>a.due.localeCompare(b.due));
+ const leads=(d.deals||[]).filter(x=>x.kanaal==='Dagselectie'&&x.stage==='nieuw'&&x.created&&day(new Date(+x.created))===today);
+ homePart('mq-next',wbMore([...open.map(taskRow),...leads.map(x=>wbRow('deal',x.id,x.naam||'Lead',[x.plaats,x.note?.includes('Concept Alex')?'Bericht nakijken':'Lead bekijken'].filter(Boolean).join(' · '),'users'))])||wbEmpty('Geen extra agenttaken of nieuwe leads voor vandaag.'));
+ const later=tasks.filter(t=>t.done||!t.due||t.due>today).sort((a,b)=>Number(a.done)-Number(b.done)||(a.done?-1:1)*String(a.due||'').localeCompare(String(b.due||'')));
+ homePart('mq-later',later.slice(0,30).map(taskRow).join('')||wbEmpty('Geen andere resultaten.'));
+ const contacts=[...(d.deals||[])].slice(-5).reverse();
+ const stages={nieuw:'Nieuw',gecontacteerd:'Benaderd',gesprek:'In gesprek',demo:'Demo',offerte:'Offerte',gewonnen:'Klant',verloren:'Afgesloten'};
+ homePart('home-customers',contacts.map(x=>wbRow('deal',x.id,x.naam||'Naam ontbreekt',(stages[x.stage]||x.stage||'Nieuw')+' · '+(x.follow?'Opvolgen op '+followDate(x.follow):'Geen opvolging gepland'),'users')).join('')||wbEmpty('Je hebt nog geen deals.'));
+ const definitions=[['research','Onderzoeksagent','search'],['sales','Verkoopagent','users'],['marketing','Marketingagent','mail'],['triage','Postvakagent','task']];
+ homePart('home-agent-grid',definitions.map(([id,label,k])=>{
+  const a=team?.agents?.find(a=>a.id===id);
+  const status=teamError?'Status verouderd':!ready?'Status ophalen…':!a?'Geen status':!a.enabled?'Gepauzeerd':a.status==='running'?(Date.now()-Date.parse(a.last_started)<1800000?'Aan het werk':'Status verouderd'):a.status==='error'?'Controle nodig':a.next_run?'Gepland':a.last_finished?'Afgerond':'Wacht';
+  return wbRow('go','agentcenter',label,status+(a?.last_finished?' · '+stamp(a.last_finished):''),k,status==='Controle nodig');
+ }).join(''));
+ homePart('home-status',teamError?'Status ophalen mislukt. Kies Vernieuwen.':ready?'Bijgewerkt op '+stamp(lastTeam):'Status ophalen…');
  const recent=(team?.items||[]).filter(i=>['sent','done','failed','uncertain'].includes(i.status)).sort((a,b)=>Date.parse(b.sent_at||b.updated_at||b.created_at)-Date.parse(a.sent_at||a.updated_at||a.created_at)).slice(0,4);
- homePart('mq-history',recent.map(i=>'<button data-go="'+(i.kind==='email'?'communication':'agentcenter')+'"><span>'+esc(i.subject||i.title||'Agentactie')+'<small>'+esc(stamp(i.sent_at||i.updated_at||i.created_at))+' · '+esc(({sent:'Verstuurd',done:'Afgerond',failed:'Mislukt',uncertain:'Resultaat controleren'})[i.status])+'</small></span>Details →</button>').join('')||'<p>Geen recente resultaten geladen.</p>')
- homePart('home-activity',recent.map(i=>`<button class="home-row" data-go="${i.kind==='email'?'communication':'agentcenter'}"><span class="home-agent-icon">${icon(i.kind==='email'?'mail':'task')}</span><span><b>${esc(shortText(i.subject||i.title,85))}</b><small>${esc(i.recipient||'Agentresultaat')} · ${stamp(i.sent_at||i.updated_at)}</small></span><span class="home-agent-state">${esc(mailLabels[i.status]||(i.status==='done'?'Afgerond':'Controle nodig'))}</span></button>`).join('')||`<p class="home-empty">${ready?'Nog geen afgeronde agentacties. Campagnemails vind je bij E-mail & campagnes.':teamError?'Activiteit kon niet worden opgehaald.':'Activiteit wordt opgehaald…'}</p>`);
- homePart('home-pipeline',`<div class="home-pipeline-total"><strong>${s.open.length}</strong><span>open deals</span><button class="home-link" data-go="websiteleads">Nieuwe leads zoeken →</button></div><div class="home-phases">${s.stages.map(x=>`<button data-go="pipeline"><span>${x.label}</span><b>${x.count}</b><i style="--phase-width:${s.open.length?Math.round(x.count/s.open.length*100):0}%"></i></button>`).join('')}</div><p class="home-note">Verzonden betekent aanvaard door de verzenddienst. Afleverbevestigingen vind je bij E-mail.</p>`);
+ homePart('home-activity',recent.map(i=>wbRow('go',i.kind==='email'?'communication':'agentcenter',shortText(i.subject||i.title,85)||'Agentactie',[({sent:'Verstuurd',done:'Afgerond',failed:'Mislukt',uncertain:'Resultaat controleren'})[i.status],i.recipient,stamp(i.sent_at||i.updated_at||i.created_at)].filter(Boolean).join(' · '),i.kind==='email'?'mail':'task',['failed','uncertain'].includes(i.status))).join('')||wbEmpty(ready?'Nog geen afgeronde acties.':teamError?'Activiteit niet beschikbaar.':'Activiteit ophalen…'));
+ homePart('home-pipeline',`<p>${s.open.length} open ${s.open.length===1?'deal':'deals'}</p>${s.stages.map(x=>`<button data-go="pipeline" class="wb-phase"><span>${x.label}</span><i><em style="width:${s.open.length?100*x.count/s.open.length:0}%"></em></i><b>${x.count}</b></button>`).join('')}`);
 }
 let mailState={tab:'all',q:'',from:'',to:'',filters:false},mails=[],mailLoaded=false,mailErrors=[],offset=0,more=false,mailBusy=false;
 async function loadMails(reset=true){if(mailBusy||!allowed())return;mailBusy=true;if(reset)offset=0;mailErrors=[];setMailMessage('Berichten ophalen…');try{const size=100;const results=await Promise.allSettled([window.sb.from('hq_team_items').select('id,kind,status,recipient,subject,body,detail,created_at,updated_at,sent_at,provider_id,error').eq('user_id',OWNER).eq('kind','email').order('created_at',{ascending:false}).range(offset,offset+size-1),window.sb.from('mail_queue').select('id,to_email,subject,body_text,status,error,created_at,sent_at,send_at,resend_id,delivered_at,bounced,deal_id').order('created_at',{ascending:false}).range(offset,offset+size-1)]);let found=[];more=false;results.forEach((result,i)=>{const source=i?'queue':'agent';if(result.status==='rejected'||result.value.error){mailErrors.push((i?'Geplande mails':'Agentmails')+' konden niet worden geladen.');return;}const rows=result.value.data||[];more=more||rows.length===size;found.push(...rows.map(r=>normalizeMail(r,source)));});mails=reset?found:[...new Map([...mails,...found].map(r=>[r.id,r])).values()];offset+=size;mailLoaded=true;if(window.VIEW==='communication')renderMailRows();}finally{mailBusy=false;setMailMessage(mailErrors.join(' ')||(mails.length+' berichten geladen. Gmail-berichten die niet in HQ geregistreerd zijn, staan alleen in Gmail.'));const b=document.getElementById('st-mail-more');if(b){b.disabled=!more;b.hidden=!more;}}}
@@ -807,7 +896,7 @@ const previousGo=window.go;window.go=function(view){if(!allowed())return previou
   const home=document.querySelector('#paper,#home-dashboard');
   loadTeam().then(()=>{if(window.VIEW===view&&home?.isConnected)dashboard();});
  }
-}else if(view==='webhub')webHub();else if(view==='pipeline')(renderSalesBoard(),prospectDesk());else if(view==='contactreports')renderContactReports();else if(view==='agentcenter')result=window.MarleoAgentCenter?.render();else if(view==='n8nimports')result=window.MarleoN8nImports?.render();else communication();}else result=previousGo.call(this,view);nav();return result;};
+}else if(view==='webhub')webHub();else if(view==='pipeline')renderSalesBoard(prospectDesk);else if(view==='contactreports')renderContactReports();else if(view==='agentcenter')result=window.MarleoAgentCenter?.render();else if(view==='n8nimports')result=window.MarleoN8nImports?.render();else communication();}else result=previousGo.call(this,view);nav();return result;};
 // Keep refreshes quiet. Only the overview is redrawn; never a customer form or open dialog.
 setInterval(async()=>{if(!allowed()||document.hidden||!['studio','workbench'].includes(window.VIEW)||document.getElementById('mBackdrop')?.classList.contains('open'))return;await loadTeam();if(['studio','workbench'].includes(window.VIEW))dashboard();},30000);
 window.addEventListener('hq-alert-resume',async()=>{
@@ -819,12 +908,13 @@ let initialized=false;function boot(){if(!allowed())return;nav();if(!initialized
 if(document.getElementById('appView')?.classList.contains('active'))queueMicrotask(boot);else{const entry=new MutationObserver(()=>{if(document.getElementById('appView')?.classList.contains('active')){entry.disconnect();boot();}});entry.observe(document.getElementById('appView'),{attributes:true,attributeFilter:['class']});}
 window.MarleoStudio={
  renderStats(){if(!allowed()||!ppReport())return false;ppHome();return true;},
- state:()=>({ppPeriod,ppOffset,ppTab,ppPage,sort:ppById('pp-sort')?.value||ppSort,ppMetric,detail:ppDetail,ppSlice}),
+ state:()=>({watch:window.hqWebsiteMonitor?.snapshot(),workbench:wbSnapshot(),ppPeriod,ppOffset,ppTab,ppPage,sort:ppById('pp-sort')?.value||ppSort,ppMetric,detail:ppDetail,ppSlice}),
  restore:s=>{
   if(!s)return;
+  wbRestore=s.workbench;window.hqWebsiteMonitor?.restore(s.watch);
   ({ppPeriod,ppOffset,ppTab,ppPage,sort:ppSort,ppMetric,detail:ppDetail,ppSlice}=s);
  },
- refreshShell:nav,handles:v=>['studio','workbench','communication','pipeline','webhub','contactreports','agentcenter','n8nimports'].includes(v),render:v=>{if(['agentcenter','n8nimports'].includes(v)){window.VIEW=v;const result=v==='agentcenter'?window.MarleoAgentCenter?.render():window.MarleoN8nImports?.render();nav();return result;}window.VIEW=v;['studio','workbench'].includes(v)?dashboard():v==='webhub'?webHub():v==='pipeline'?(renderSalesBoard(),prospectDesk()):v==='contactreports'?renderContactReports():communication();nav();},openMail,refresh:()=>loadTeam(true),briefHTML};
+ refreshShell:nav,handles:v=>['studio','workbench','communication','pipeline','webhub','contactreports','agentcenter','n8nimports'].includes(v),render:v=>{if(['agentcenter','n8nimports'].includes(v)){window.VIEW=v;const result=v==='agentcenter'?window.MarleoAgentCenter?.render():window.MarleoN8nImports?.render();nav();return result;}window.VIEW=v;['studio','workbench'].includes(v)?dashboard():v==='webhub'?webHub():v==='pipeline'?renderSalesBoard(prospectDesk):v==='contactreports'?renderContactReports():communication();nav();},openMail,refresh:()=>loadTeam(true),briefHTML};
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.getElementById('sidebar')?.classList.remove('open');document.getElementById('brand-more')?.setAttribute('aria-expanded','false');}});
 const healthWatch=new MutationObserver(()=>{const label=document.getElementById('st-system-health'),strip=document.getElementById('hq-health-strip');if(label&&strip){const text=strip.textContent.split(' · ')[0]||'Systeemstatus';if(label.textContent!==text)label.textContent=text;}});healthWatch.observe(root(),{childList:true,subtree:true,characterData:true});
@@ -973,8 +1063,8 @@ function prospectDesk(custom,subset){
  }).sort((a,b)=>Number(b.d.created||0)-Number(a.d.created||0));
  let box=host.querySelector('#alex-desk');
  const signature=JSON.stringify([today,list.map(x=>[x.d,x.site])]);if(box?._sig===signature)return;
- const old=box?._state||{},state={filter:old.filter||(custom?'new':list.some(x=>x.fresh&&x.day===today)?'today':'new'),q:old.q||'',limit:old.limit||3};
- if(!box){box=document.createElement('section');box.id='alex-desk';host.querySelector('header').after(box)}
+ const old=box?._state||host._wbLeads||{},state={filter:old.filter||(custom?'new':list.some(x=>x.fresh&&x.day===today)?'today':'new'),q:old.q||'',limit:old.limit||3};
+ if(!box){box=document.createElement('section');box.id='alex-desk';if(host.id==='home-dashboard')ppById('wb-leads').append(box);else if(host.id==='sales-board'&&host.querySelector('#sb-prospects'))host.querySelector('#sb-prospects').append(box);else host.querySelector('header').after(box)}
  box._state=state;box._sig=signature;
  const filters=[
  ['today','Vandaag nieuw',x=>x.fresh&&x.day===today],['new','Alle nieuwe',x=>x.fresh],['none','Zonder website',x=>x.fresh&&x.type==='none'],['notfound','Geen site gevonden',x=>x.fresh&&x.type==='notfound'],['improve','Site verbeteren',x=>x.fresh&&x.type==='improve'],['crm','CRM / IT / AI',x=>x.fresh&&x.type==='crm'],['check','Site controleren',x=>x.fresh&&x.type==='check'],['due','Opvolgen',x=>x.due],['draft','Met concept',x=>x.fresh&&x.draft],['all','Alle open',()=>true]];
@@ -1029,6 +1119,15 @@ html body #mainArea #alex-desk .ax-text{white-space:pre-line!important}
  <div class="ax-tabs">${filters.map(([id,label,test])=>`<button data-tab="${id}">${label} · ${list.filter(test).length}</button>`).join('')}</div>
  <p aria-live="polite"></p><div class="ax-list"></div>`;
  const filterPicker=compactFilter(box.querySelector(':scope > .ax-tabs'),'Filter prospects',[...box.querySelectorAll('[data-tab]')],i=>choose(filters[i][0]));
+ if(host.id==='home-dashboard'){
+   const heading=box.querySelector(':scope > .ax-flex h2');
+   heading.textContent='Leads van Alex';
+   const identified=list.filter(x=>x.day===today&&x.d.kanaal==='Dagselectie').length;
+   box.querySelector('.ax-today').textContent=identified?identified+' open in de dagselectie':'';
+   const toolbar=document.createElement('div');toolbar.className='wb-filters';
+   box.querySelector('.ax-today').after(toolbar);
+   toolbar.append(box.querySelector('.ax-flex input'),filterPicker);
+ }
  const hide=box.querySelector(".ax-hide");hide.onclick=()=>{const folded=box.classList.toggle("ax-fold");hide.textContent=folded?"Prospects tonen":"Inklappen";hide.setAttribute("aria-expanded",String(!folded))};if(box.classList.contains("ax-fold")){box.classList.remove("ax-fold");hide.click()};
  const search=box.querySelector('input'),out=box.querySelector('.ax-list');search.value=state.q;
  function draw(){

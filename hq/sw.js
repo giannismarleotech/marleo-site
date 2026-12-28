@@ -1,5 +1,5 @@
 /* Marleo HQ service worker: push-meldingen + offline cache */
-var CACHE='marleo-hq-workspace-v32-mobile-lock';
+var CACHE='marleo-hq-workspace-v33-scope';
 self.addEventListener('install',function(e){self.skipWaiting()});
 self.addEventListener('activate',function(e){
   e.waitUntil((async function(){
@@ -28,7 +28,15 @@ self.addEventListener('activate',function(e){
         const shell=await fetch(self.registration.scope,{cache:'no-store'});
         if(shell.ok && !shell.redirected && (await shell.clone().text()).includes('name="hq-mobile-gate"')){
           await cache.put(self.registration.scope,shell);
-          await Promise.all(['mobile-lock.js?v=20261228-pin1','hq-sdk.35855c153b12.js','hq-core.15372e217222.js'].map(async name=>{
+          // A phone can go offline before the first unlock. Seed all changed
+          // shell dependencies, even when the previous workspace was cached.
+          await Promise.allSettled([
+            'mobile-lock.js?v=20261228-pin1','hq-sdk.35855c153b12.js','hq-core.15372e217222.js',
+            'website-catalog.json?v=20261123-sites',
+            ...['website-monitor.js','website-monitor.css','workbench.css','leads-view.css',
+                'leads-view.js','sales-view.css','enterprise.js','agent-center.js',
+                'n8n-imports.js','studio.js','sales-board.mjs'].map(f=>f+'?v=20261228-scope1')
+          ].map(async name=>{
             const url=new URL(name,self.registration.scope).href;
             if(!await cache.match(url))await cache.add(url);
           }));

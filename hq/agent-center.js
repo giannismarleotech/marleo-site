@@ -168,4 +168,4 @@ new MutationObserver(syncThemeLabel).observe(document.getElementById("sidebar")|
 
 
 
-import './studio.js?v=20261228-live3-d186a087cb';
+import './studio.js?v=20261228-scope1';
