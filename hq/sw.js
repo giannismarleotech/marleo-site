@@ -1,10 +1,10 @@
 /* Marleo HQ service worker: push-meldingen + offline cache */
-var CACHE='marleo-hq-workspace-v31-live';
+var CACHE='marleo-hq-workspace-v32-mobile-lock';
 self.addEventListener('install',function(e){self.skipWaiting()});
 self.addEventListener('activate',function(e){
   e.waitUntil((async function(){
     // An older worker can still own the first navigation after an update.
-    // Keep its last complete shell available until the new one has loaded.
+    // Reuse static assets, but only allow a guarded entry page in this cache.
     const keys=(await caches.keys()).filter(key=>key.startsWith('marleo-hq-')&&key!==CACHE);
     const previous=keys[keys.length-1];
     if(previous){
@@ -13,7 +13,8 @@ self.addEventListener('activate',function(e){
         const requests=await old.keys();
         for(const request of requests){
           const url=new URL(request.url);
-          if(url.href!==self.registration.scope&&!staticFile(url))continue;
+          // Never migrate an older, unguarded HTML shell. Static assets remain reusable.
+          if(!staticFile(url))continue;
           if(await change.match(request))continue;
           const file=await old.match(request);
           if(file?.ok)await change.put(request,file);
@@ -21,6 +22,19 @@ self.addEventListener('activate',function(e){
         await Promise.all(keys.map(key=>caches.delete(key)));
       }catch(_){/* Low storage must not block worker activation. */}
     }
+    try{
+      const cache=await caches.open(CACHE);
+      if(!await cache.match(self.registration.scope)){
+        const shell=await fetch(self.registration.scope,{cache:'no-store'});
+        if(shell.ok && !shell.redirected && (await shell.clone().text()).includes('name="hq-mobile-gate"')){
+          await cache.put(self.registration.scope,shell);
+          await Promise.all(['mobile-lock.js?v=20261228-pin1','hq-sdk.35855c153b12.js','hq-core.15372e217222.js'].map(async name=>{
+            const url=new URL(name,self.registration.scope).href;
+            if(!await cache.match(url))await cache.add(url);
+          }));
+        }
+      }
+    }catch(_){}
     await self.clients.claim();
   })());
 });
@@ -49,6 +63,7 @@ self.addEventListener('message',function(e){
         try{
           if(await cache.match(url))continue;
           var response=await fetch(url,{cache:'force-cache'});
+          if(url===self.registration.scope && !(await response.clone().text()).includes('name="hq-mobile-gate"'))continue;
           if(response.ok&&response.status===200&&!response.redirected)await cache.put(url,response);
         }catch(_){}
       }
@@ -67,7 +82,8 @@ self.addEventListener('fetch',function(e){
   var versioned=asset&&url.searchParams.has('v');
   var writes=[];
   function network(cache){
-    return fetch(new Request(request,{cache:'no-cache'})).then(function(response){
+    return fetch(new Request(request,{cache:'no-cache'})).then(async function(response){
+      if(navigation && response.ok && !(await response.clone().text()).includes('name="hq-mobile-gate"'))return null;
       if(cache&&response.ok&&response.status===200&&!response.redirected){
         var copy=response.clone();
         writes.push(cache.put(navigation?self.registration.scope:request,copy).catch(function(){}));
@@ -76,7 +92,7 @@ self.addEventListener('fetch',function(e){
     });
   }
   var result=caches.open(CACHE).catch(function(){return null}).then(async function(cache){
-    if(!cache)return network(null);
+    if(!cache)return (await network(null))||Response.error();
     if(navigation){
       // Check the newest shell every time. Keep slow connections off the
       // critical path when a previously installed workspace is available.

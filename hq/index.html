@@ -2,6 +2,27 @@
 <html class="hq-start" lang="nl" data-hq-ui="clarity" data-theme="light" data-paper>
 <head>
 <meta charset="UTF-8">
+<meta name="hq-mobile-gate" content="1">
+<script>
+window.hqMobileDevice=!!(navigator.userAgentData?.mobile || /iPhone|iPod|iPad|Android|IEMobile|Mobile|Silk/i.test(navigator.userAgent) ||
+  (navigator.maxTouchPoints>0 && (/Macintosh|MacIntel/.test(navigator.userAgent+' '+navigator.platform) ||
+   matchMedia('(pointer:coarse)').matches || matchMedia('(max-width:860px)').matches || navigator.standalone)));
+</script>
+<style>
+@layer hqGuard{
+  html[data-hq-locked],html[data-hq-locked] body{overflow:hidden!important;background:#fff!important}
+  html[data-hq-locked] body>:not(#hq-mobile-lock){display:none!important}
+  html #hq-mobile-lock:not([open]){display:none!important}
+  html[data-hq-locked] body>#hq-mobile-lock[open]{
+    display:block!important;position:fixed!important;inset:0!important;z-index:2147483647!important;
+    box-sizing:border-box!important;margin:0!important;padding:0!important;border:none!important;border-radius:0!important;
+    width:100%!important;height:100%!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+    background:#fff!important;color:#111!important;overflow:auto!important;overscroll-behavior:contain;
+    visibility:visible!important;opacity:1!important;transition:none!important;animation:none!important;transform:none!important;
+  }
+  #hq-mobile-lock::backdrop{background:#fff!important}
+}
+</style>
 <style>
 html.hq-start,html.hq-start body{background:#fff!important;color:#111!important;margin:0}
 html.hq-start body>:not(#hq-opening){display:none!important}
@@ -16,8 +37,9 @@ html.hq-start #hq-opening{display:grid;place-content:center;justify-items:center
 #sidebar .brand .hq-lockup svg{width:28px;height:32px}
 </style>
 <link rel="preconnect" href="https://ufzwdhbrmycjtlewstaw.supabase.co" crossorigin>
-<link rel="preload" as="script" href="hq-sdk.42fb6306498e.js" fetchpriority="high">
-<link rel="preload" as="script" href="hq-core.8a808afe1b68.js" fetchpriority="high">
+<link rel="preload" as="script" href="mobile-lock.js?v=20261228-pin1">
+<link rel="preload" as="script" href="hq-sdk.35855c153b12.js" fetchpriority="high">
+<link rel="preload" as="script" href="hq-core.15372e217222.js" fetchpriority="high">
 <link rel="preload" as="script" href="storage-cache.js?v=20261228-live3-d186a087cb">
 <link rel="preload" as="script" href="/assets/pdf-documents.js?v=20261223-quote1">
 <link rel="modulepreload" href="sync-dashboard.js?v=20261228-live3-d186a087cb">
@@ -26,7 +48,7 @@ html.hq-start #hq-opening{display:grid;place-content:center;justify-items:center
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Marleo HQ, CRM & boekhouding</title>
 <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<script src="hq-sdk.42fb6306498e.js" onerror="window.hqSDKFailed=true"></script>
+<script src="hq-sdk.35855c153b12.js" onerror="window.hqSDKFailed=true"></script>
 <link rel="stylesheet" href="paper.css?v=20261228-agents5">
 <link rel="preload" as="script" href="ledger.js?v=20261228-live3-d186a087cb">
 <meta name="robots" content="noindex,nofollow">
@@ -712,7 +734,7 @@ function hqReveal(){
 }
 function hqRetry(failed){
   if(failed)hqStartFailed=true;
-  if(!document.documentElement.classList.contains('hq-start'))return;
+  if(!document.documentElement.classList.contains('hq-start')||(!failed&&document.documentElement.hasAttribute('data-hq-locked')))return;
   var status=document.getElementById('hq-opening');
   var retry=document.createElement('button');
   retry.type='button';
@@ -761,10 +783,11 @@ setTimeout(function(){hqRetry(false)},12000)</script>
   </div>
 </div>
 <div id="toast"></div>
+<script src="mobile-lock.js?v=20261228-pin1" onerror="if(window.hqMobileDevice)hqRetry(true)"></script>
 <script src="/assets/pdf-documents.js?v=20261223-quote1"></script>
 <script src="ledger.js?v=20261228-live3-d186a087cb" onerror="hqRetry(true)"></script>
 <script src="storage-cache.js?v=20261228-live3-d186a087cb" onerror="hqRetry(true)"></script>
-<script src="hq-core.8a808afe1b68.js" onerror="hqRetry(true)"></script>
+<script src="hq-core.15372e217222.js" onerror="hqRetry(true)"></script>
 <script src="pipeline-quality.js?v=20261211-price15"></script>
 <script src="crm-directory.js?v=20261208-1"></script>
 <link rel="stylesheet" href="daylight.css?v=20261208-1">
